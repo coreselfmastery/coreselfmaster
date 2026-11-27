@@ -1,0 +1,101 @@
+package com.core.selfmastery.core.data
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+
+private val Context.settingsStore: DataStore<Preferences> by preferencesDataStore(name = "core_settings")
+
+enum class ThemeMode { SYSTEM, DARK, LIGHT }
+
+data class AppSettings(
+    val displayName: String = "",
+    val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val accentHex: String = "#F5C542",
+    // Hydration
+    val waterTargetMl: Int = 2500,
+    val waterReminderEnabled: Boolean = false,
+    val waterReminderStartMin: Int = 8 * 60,
+    val waterReminderEndMin: Int = 22 * 60,
+    val waterReminderIntervalMin: Int = 90,
+    // Sleep
+    val bedtimeMin: Int = 23 * 60,
+    val waketimeMin: Int = 6 * 60,
+    val bedtimeReminderEnabled: Boolean = false,
+    val windDownLeadMin: Int = 30,
+    // Discipline
+    val checkInReminderEnabled: Boolean = false,
+    val checkInReminderMin: Int = 21 * 60,
+) {
+    val usesDefaultHydration: Boolean get() = waterTargetMl == 2500
+}
+
+class SettingsRepository(private val store: DataStore<Preferences>) {
+
+    val settingsFlow: Flow<AppSettings> = store.data.map { p -> p.toSettings() }
+
+    private fun Preferences.toSettings(): AppSettings = AppSettings(
+        displayName = this[KEY_NAME] ?: "",
+        themeMode = runCatching { ThemeMode.valueOf(this[KEY_THEME] ?: "SYSTEM") }.getOrDefault(ThemeMode.SYSTEM),
+        accentHex = this[KEY_ACCENT] ?: "#F5C542",
+        waterTargetMl = this[KEY_WATER_TARGET] ?: 2500,
+        waterReminderEnabled = this[KEY_WATER_REMINDER] ?: false,
+        waterReminderStartMin = this[KEY_WATER_START] ?: (8 * 60),
+        waterReminderEndMin = this[KEY_WATER_END] ?: (22 * 60),
+        waterReminderIntervalMin = this[KEY_WATER_INTERVAL] ?: 90,
+        bedtimeMin = this[KEY_BEDTIME] ?: (23 * 60),
+        waketimeMin = this[KEY_WAKETIME] ?: (6 * 60),
+        bedtimeReminderEnabled = this[KEY_BEDTIME_REMINDER] ?: false,
+        windDownLeadMin = this[KEY_WIND_DOWN] ?: 30,
+        checkInReminderEnabled = this[KEY_CHECKIN_REMINDER] ?: false,
+        checkInReminderMin = this[KEY_CHECKIN_TIME] ?: (21 * 60),
+    )
+
+    suspend fun setDisplayName(value: String) = edit { it[KEY_NAME] = value }
+    suspend fun setThemeMode(value: ThemeMode) = edit { it[KEY_THEME] = value.name }
+    suspend fun setAccentHex(value: String) = edit { it[KEY_ACCENT] = value }
+
+    suspend fun setWaterTargetMl(value: Int) = edit { it[KEY_WATER_TARGET] = value.coerceIn(500, 6000) }
+    suspend fun setWaterReminderEnabled(value: Boolean) = edit { it[KEY_WATER_REMINDER] = value }
+    suspend fun setWaterReminderStartMin(value: Int) = edit { it[KEY_WATER_START] = value.coerceIn(0, 1439) }
+    suspend fun setWaterReminderEndMin(value: Int) = edit { it[KEY_WATER_END] = value.coerceIn(1, 1439) }
+    suspend fun setWaterReminderIntervalMin(value: Int) = edit { it[KEY_WATER_INTERVAL] = value.coerceIn(15, 360) }
+
+    suspend fun setBedtimeMin(value: Int) = edit { it[KEY_BEDTIME] = value.coerceIn(0, 1439) }
+    suspend fun setWaketimeMin(value: Int) = edit { it[KEY_WAKETIME] = value.coerceIn(0, 1439) }
+    suspend fun setBedtimeReminderEnabled(value: Boolean) = edit { it[KEY_BEDTIME_REMINDER] = value }
+    suspend fun setWindDownLeadMin(value: Int) = edit { it[KEY_WIND_DOWN] = value.coerceIn(0, 120) }
+
+    suspend fun setCheckInReminderEnabled(value: Boolean) = edit { it[KEY_CHECKIN_REMINDER] = value }
+    suspend fun setCheckInReminderMin(value: Int) = edit { it[KEY_CHECKIN_TIME] = value.coerceIn(0, 1439) }
+
+    private suspend fun edit(block: (androidx.datastore.preferences.core.MutablePreferences) -> Unit) {
+        store.edit { block(it) }
+    }
+
+    companion object {
+        private val KEY_NAME = stringPreferencesKey("display_name")
+        private val KEY_THEME = stringPreferencesKey("theme_mode")
+        private val KEY_ACCENT = stringPreferencesKey("accent_hex")
+        private val KEY_WATER_TARGET = intPreferencesKey("water_target_ml")
+        private val KEY_WATER_REMINDER = booleanPreferencesKey("water_reminder_enabled")
+        private val KEY_WATER_START = intPreferencesKey("water_reminder_start_min")
+        private val KEY_WATER_END = intPreferencesKey("water_reminder_end_min")
+        private val KEY_WATER_INTERVAL = intPreferencesKey("water_reminder_interval_min")
+        private val KEY_BEDTIME = intPreferencesKey("bedtime_min")
+        private val KEY_WAKETIME = intPreferencesKey("waketime_min")
+        private val KEY_BEDTIME_REMINDER = booleanPreferencesKey("bedtime_reminder_enabled")
+        private val KEY_WIND_DOWN = intPreferencesKey("wind_down_lead_min")
+        private val KEY_CHECKIN_REMINDER = booleanPreferencesKey("checkin_reminder_enabled")
+        private val KEY_CHECKIN_TIME = intPreferencesKey("checkin_reminder_min")
+
+        fun fromContext(context: Context): SettingsRepository = SettingsRepository(context.settingsStore)
+    }
+}

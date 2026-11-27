@@ -1,0 +1,302 @@
+package com.core.selfmastery.feature.fitness
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.FitnessCenter
+import androidx.compose.material.icons.outlined.Timer
+import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.core.selfmastery.core.data.WorkoutRepository
+import com.core.selfmastery.core.database.entity.WorkoutSession
+import com.core.selfmastery.core.design.components.CoreCard
+import com.core.selfmastery.core.design.components.EmptyState
+import com.core.selfmastery.core.design.components.PillChip
+import com.core.selfmastery.core.design.components.ScreenHeader
+import com.core.selfmastery.core.design.components.SectionHeader
+import com.core.selfmastery.core.util.TimeUtils
+import com.core.selfmastery.core.util.VM
+import com.core.selfmastery.di.AppContainer
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+/**
+ * In-session workout tracker: build the exercise list, run through sets with a
+ * rest countdown between them, save the session to history on finish.
+ */
+class WorkoutViewModel(container: AppContainer) : ViewModel() {
+    private val repo: WorkoutRepository = container.workoutRepository
+
+    fun save(name: String, durationMin: Int, summary: String, totalSets: Int) =
+        viewModelScope.launch {
+            repo.save(
+                WorkoutSession(
+                    date = TimeUtils.todayIso(),
+                    name = name,
+                    durationMin = durationMin,
+                    totalSets = totalSets,
+                    exerciseSummary = summary,
+                )
+            )
+        }
+
+    companion object {
+        val Factory = VM.factory { WorkoutViewModel(it) }
+    }
+}
+
+private data class SelectedExercise(val exercise: Exercise, val sets: Int, val reps: Int)
+
+@Composable
+fun WorkoutScreen(onNavigate: (String) -> Unit) {
+    val vm: WorkoutViewModel = viewModel(factory = WorkoutViewModel.Factory)
+
+    var selectedIds by rememberSaveable { mutableStateOf("") } // comma-separated exercise ids
+    val selected: List<String> = selectedIds.split(",").filter { it.isNotBlank() }
+    var phase by rememberSaveable { mutableStateOf("BUILD") } // BUILD | RUN | DONE
+    var currentExerciseIndex by rememberSaveable { mutableStateOf(0) }
+    var currentSet by rememberSaveable { mutableStateOf(1) }
+    var restLeft by rememberSaveable { mutableStateOf(0) }
+    var elapsedSec by rememberSaveable { mutableStateOf(0) }
+    var lastRest by rememberSaveable { mutableStateOf(60) }
+
+    // Session clock: one ticker while a workout runs.
+    LaunchedEffect(phase) {
+        while (phase == "RUN") {
+            delay(1000)
+            elapsedSec++
+            if (restLeft > 0) restLeft--
+        }
+    }
+
+    val chosen = selected.mapNotNull { id -> ExerciseLibrary.ALL.firstOrNull { it.id == id } }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp),
+    ) {
+        item {
+            ScreenHeader(
+                title = when (phase) {
+                    "RUN" -> "Session in progress"
+                    "DONE" -> "Session complete"
+                    else -> "Build your workout"
+                },
+                subtitle = when (phase) {
+                    "RUN" -> "%d:%02d elapsed".format(elapsedSec / 60, elapsedSec % 60)
+                    "DONE" -> "Logged to history."
+                    else -> "Pick exercises; the timer keeps you honest."
+                },
+                trailing = {
+                    IconButton(onClick = { onNavigate(com.core.selfmastery.navigation.Destinations.FITNESS) }) {
+                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back")
+                    }
+                },
+            )
+        }
+
+        when (phase) {
+            "BUILD" -> {
+                item { SectionHeader("Quick plans") }
+                items(Plans.ALL.size) { index ->
+                    val plan = Plans.ALL[index]
+                    OutlinedButton(
+                        onClick = { selectedIds = plan.exerciseIds.joinToString(",") },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 3.dp),
+                    ) {
+                        Text("${plan.name} (${plan.exerciseIds.size} exercises)")
+                    }
+                }
+
+                item { SectionHeader("Exercises") }
+                items(ExerciseLibrary.ALL.size, key = { ExerciseLibrary.ALL[it].id }) { index ->
+                    val exercise = ExerciseLibrary.ALL[index]
+                    val isSelected = selected.contains(exercise.id)
+                    Surface(
+                        onClick = {
+                            selectedIds = if (isSelected) {
+                                selected.filterNot { it == exercise.id }.joinToString(",")
+                            } else {
+                                (selected + exercise.id).joinToString(",")
+                            }
+                        },
+                        shape = RoundedCornerShape(14.dp),
+                        color = if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+                        else MaterialTheme.colorScheme.surfaceContainer,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 3.dp),
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text(exercise.name, style = MaterialTheme.typography.titleMedium)
+                                Text(
+                                    "${exercise.defaultSets} sets × ${exercise.defaultReps} reps • rest ${exercise.restSec}s",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            if (isSelected) {
+                                Icon(Icons.Outlined.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                            }
+                        }
+                    }
+                }
+
+                item {
+                    Spacer(Modifier.height(10.dp))
+                    Button(
+                        onClick = {
+                            if (selected.isNotEmpty()) {
+                                currentExerciseIndex = 0
+                                currentSet = 1
+                                elapsedSec = 0
+                                phase = "RUN"
+                            }
+                        },
+                        enabled = selected.isNotEmpty(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp),
+                    ) { Text("Start workout (${selected.size} exercises)") }
+                    Spacer(Modifier.height(20.dp))
+                }
+            }
+
+            "RUN" -> {
+                if (currentExerciseIndex < chosen.size) {
+                    val exercise = chosen[currentExerciseIndex]
+                    item {
+                        CoreCard(Modifier.padding(top = 8.dp)) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+                                Text(
+                                    "Exercise ${currentExerciseIndex + 1} of ${chosen.size}",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                Text(exercise.name, style = MaterialTheme.typography.headlineMedium)
+                                Text(
+                                    "Set $currentSet of ${exercise.defaultSets} • target ${exercise.defaultReps} reps",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                Spacer(Modifier.height(10.dp))
+                                if (restLeft > 0) {
+                                    Text(
+                                        "Rest: ${restLeft}s",
+                                        style = MaterialTheme.typography.displayMedium,
+                                        color = MaterialTheme.colorScheme.primary,
+                                    )
+                                    TextButton(onClick = { restLeft = 0 }) { Text("Skip rest") }
+                                } else {
+                                    Text(
+                                        "Work",
+                                        style = MaterialTheme.typography.headlineSmall,
+                                        color = MaterialTheme.colorScheme.primary,
+                                    )
+                                }
+                                Spacer(Modifier.height(10.dp))
+                                Text(
+                                    exercise.instructions,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                Spacer(Modifier.height(12.dp))
+                                Button(
+                                    onClick = {
+                                        if (currentSet < exercise.defaultSets) {
+                                            currentSet++
+                                            lastRest = exercise.restSec
+                                            restLeft = exercise.restSec
+                                        } else if (currentExerciseIndex < chosen.size - 1) {
+                                            currentExerciseIndex++
+                                            currentSet = 1
+                                            restLeft = exercise.restSec
+                                            lastRest = exercise.restSec
+                                        } else {
+                                            vm.save(
+                                                name = "Custom session",
+                                                durationMin = (elapsedSec / 60).coerceAtLeast(1),
+                                                summary = chosen.joinToString("; ") { "${it.name}: ${it.defaultSets}×${it.defaultReps}" },
+                                                totalSets = chosen.sumOf { it.defaultSets },
+                                            )
+                                            phase = "DONE"
+                                        }
+                                    },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(52.dp),
+                                ) {
+                                    Text(
+                                        if (currentSet < exercise.defaultSets) "Set done — rest"
+                                        else if (currentExerciseIndex < chosen.size - 1) "Exercise done — next"
+                                        else "Finish workout"
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            "DONE" -> {
+                item {
+                    CoreCard(Modifier.padding(top = 8.dp)) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+                            Icon(Icons.Outlined.FitnessCenter, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                            Spacer(Modifier.height(8.dp))
+                            Text(
+                                "%d:%02d of work logged".format(elapsedSec / 60, elapsedSec % 60),
+                                style = MaterialTheme.typography.titleLarge,
+                            )
+                            Text(
+                                "Discipline compounds. See you next session.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Spacer(Modifier.height(12.dp))
+                            Button(
+                                onClick = { onNavigate(com.core.selfmastery.navigation.Destinations.FITNESS) },
+                                modifier = Modifier.fillMaxWidth(),
+                            ) { Text("Back to fitness") }
+                        }
+                    }
+                    Spacer(Modifier.height(20.dp))
+                }
+            }
+        }
+    }
+}

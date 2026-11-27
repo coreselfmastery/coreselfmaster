@@ -1,0 +1,58 @@
+package com.core.selfmastery.navigation
+
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.LocalFireDepartment
+import androidx.compose.material.icons.outlined.FitnessCenter
+import androidx.compose.material.icons.outlined.Spa
+import androidx.compose.material.icons.outlined.LibraryMusic
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.LocalFireDepartment
+import androidx.compose.material.icons.rounded.FitnessCenter
+import androidx.compose.material.icons.rounded.Spa
+import androidx.compose.material.icons.rounded.LibraryMusic
+import androidx.compose.ui.graphics.vector.ImageVector
+
+object Destinations {
+    // Bottom navigation
+    const val HOME = "home"
+    const val DISCIPLINE = "discipline"
+    const val FITNESS = "fitness"
+    const val WELLNESS = "wellness"
+    const val LIBRARY = "library"
+
+    // Secondary destinations
+    const val TASKS = "tasks"
+    const val JOURNAL = "journal"
+    const val EMERGENCY = "emergency"
+    const val BREATHING = "breathing" // ?technique={id}
+    const val MEDITATION = "meditation"
+    const val HYDRATION = "hydration"
+    const val NUTRITION = "nutrition"
+    const val SLEEP = "sleep"
+    const val MUSIC = "music"
+    const val ANALYTICS = "analytics"
+    const val SETTINGS = "settings"
+    const val SEARCH = "search"
+    const val WORKOUT = "workout"
+    const val SOUNDCAPES = "soundscapes"
+    const val FREQUENCIES = "frequencies"
+
+    val topLevel = listOf(HOME, DISCIPLINE, FITNESS, WELLNESS, LIBRARY)
+
+    fun breathing(techniqueId: String? = null): String =
+        if (techniqueId == null) BREATHING else "$BREATHING?technique=$techniqueId"
+}
+
+enum class TopLevelDestination(
+    val route: String,
+    val label: String,
+    val selectedIcon: ImageVector,
+    val unselectedIcon: ImageVector,
+) {
+    HOME(Destinations.HOME, "Home", Icons.Rounded.Home, Icons.Outlined.Home),
+    DISCIPLINE(Destinations.DISCIPLINE, "Discipline", Icons.Rounded.LocalFireDepartment, Icons.Outlined.LocalFireDepartment),
+    FITNESS(Destinations.FITNESS, "Fitness", Icons.Rounded.FitnessCenter, Icons.Outlined.FitnessCenter),
+    WELLNESS(Destinations.WELLNESS, "Wellness", Icons.Rounded.Spa, Icons.Outlined.Spa),
+    LIBRARY(Destinations.LIBRARY, "Library", Icons.Rounded.LibraryMusic, Icons.Outlined.LibraryMusic),
+}

@@ -1,0 +1,57 @@
+package com.core.selfmastery.di
+
+import android.content.Context
+import com.core.selfmastery.core.alarm.AlarmScheduler
+import com.core.selfmastery.core.alarm.NotificationHelper
+import com.core.selfmastery.core.audio.MusicController
+import com.core.selfmastery.core.audio.NoiseEngine
+import com.core.selfmastery.core.audio.ToneEngine
+import com.core.selfmastery.core.data.DisciplineRepository
+import com.core.selfmastery.core.data.JournalRepository
+import com.core.selfmastery.core.data.MusicRepository
+import com.core.selfmastery.core.data.NutritionRepository
+import com.core.selfmastery.core.data.PracticeRepository
+import com.core.selfmastery.core.data.SettingsRepository
+import com.core.selfmastery.core.data.TaskRepository
+import com.core.selfmastery.core.data.WaterRepository
+import com.core.selfmastery.core.data.WorkoutRepository
+import com.core.selfmastery.core.database.CoreDatabase
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+
+/**
+ * Manual dependency container — one instance per process, owned by [com.core.selfmastery.CoreApp].
+ * Kept deliberately simple: no DI framework to configure, everything lazy and testable.
+ *
+ * Power note: every dependency is lazy — nothing (database, players, engines) is
+ * constructed until the owner actually opens the screen that needs it.
+ */
+class AppContainer(context: Context) {
+
+    private val appContext = context.applicationContext
+
+    /** Main-scoped scope for UI-facing singletons like the music controller. */
+    val appScope: CoroutineScope by lazy { CoroutineScope(SupervisorJob() + Dispatchers.Main) }
+
+    val database: CoreDatabase by lazy { CoreDatabase.build(appContext) }
+    val settingsRepository: SettingsRepository by lazy { SettingsRepository.fromContext(appContext) }
+
+    val disciplineRepository: DisciplineRepository by lazy { DisciplineRepository(database.disciplineDao()) }
+    val waterRepository: WaterRepository by lazy { WaterRepository(database.waterDao()) }
+    val taskRepository: TaskRepository by lazy { TaskRepository(database.taskDao()) }
+    val journalRepository: JournalRepository by lazy { JournalRepository(database.journalDao()) }
+    val workoutRepository: WorkoutRepository by lazy { WorkoutRepository(database.workoutDao()) }
+    val practiceRepository: PracticeRepository by lazy { PracticeRepository(database.practiceDao()) }
+    val nutritionRepository: NutritionRepository by lazy { NutritionRepository(database.mealDao()) }
+    val musicRepository: MusicRepository by lazy { MusicRepository(database.trackDao()) }
+
+    val alarmScheduler: AlarmScheduler by lazy { AlarmScheduler(appContext) }
+    val notificationHelper: NotificationHelper by lazy { NotificationHelper(appContext) }
+
+    val musicController: MusicController by lazy { MusicController(appContext, appScope) }
+    val toneEngine: ToneEngine by lazy { ToneEngine() }
+    val whiteNoise: NoiseEngine by lazy { NoiseEngine() }
+    val pinkNoise: NoiseEngine by lazy { NoiseEngine() }
+    val brownNoise: NoiseEngine by lazy { NoiseEngine() }
+}
