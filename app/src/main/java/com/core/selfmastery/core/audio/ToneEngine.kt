@@ -119,7 +119,7 @@ class ToneEngine {
     }
 
     fun setVolume(volume: Float) {
-        track?.volume = volume.coerceIn(0f, 1f)
+        track?.setVolume(volume.coerceIn(0f, 1f))
     }
 
     fun stop() {

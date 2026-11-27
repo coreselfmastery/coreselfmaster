@@ -91,7 +91,7 @@ class NoiseEngine {
             .build()
         newTrack.write(pcm, 0, pcm.size)
         newTrack.setLoopPoints(0, samples, -1)
-        newTrack.volume = volume.coerceIn(0f, 1f)
+        newTrack.setVolume(volume.coerceIn(0f, 1f))
 
         requestFocus(context)
         newTrack.play()
@@ -100,7 +100,7 @@ class NoiseEngine {
     }
 
     fun setVolume(volume: Float) {
-        track?.volume = volume.coerceIn(0f, 1f)
+        track?.setVolume(volume.coerceIn(0f, 1f))
     }
 
     fun stop() {

@@ -91,6 +91,7 @@ dependencies {
     implementation(libs.work.runtime.ktx)
     implementation(libs.media3.exoplayer)
     implementation(libs.media3.common)
+    implementation(libs.media3.session)
     implementation(libs.kotlinx.coroutines.android)
 
     testImplementation(libs.junit)

@@ -96,12 +96,14 @@ fun ProgressRing(
         animationSpec = tween(durationMillis = 700),
         label = "ringProgress",
     )
+    val trackColor = MaterialTheme.colorScheme.outline
+    val fillColor = MaterialTheme.colorScheme.primary
     Box(modifier.size(120.dp), contentAlignment = Alignment.Center) {
         androidx.compose.foundation.Canvas(modifier = Modifier.size(120.dp)) {
             val strokePx = stroke.toPx()
             val inset = strokePx / 2
             drawArc(
-                color = MaterialTheme.colorScheme.outline,
+                color = trackColor,
                 startAngle = -90f,
                 sweepAngle = 360f,
                 useCenter = false,
@@ -110,7 +112,7 @@ fun ProgressRing(
                 style = androidx.compose.ui.graphics.drawscope.Stroke(width = strokePx, cap = StrokeCap.Round),
             )
             drawArc(
-                color = MaterialTheme.colorScheme.primary,
+                color = fillColor,
                 startAngle = -90f,
                 sweepAngle = 360f * animated,
                 useCenter = false,

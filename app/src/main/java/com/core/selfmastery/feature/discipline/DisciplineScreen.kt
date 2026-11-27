@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.core.selfmastery.core.data.DisciplineStats
+import com.core.selfmastery.core.database.entity.DisciplineEntry
 import com.core.selfmastery.core.design.components.CoreCard
 import com.core.selfmastery.core.design.components.EmptyState
 import com.core.selfmastery.core.design.components.ScreenHeader

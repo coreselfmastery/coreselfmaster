@@ -59,7 +59,17 @@ class ReminderPlannerTest {
     @Test
     fun `degenerate window falls back to daily at start`() {
         val next = ReminderPlanner.nextWaterReminder(now, startMin = 22 * 60, endMin = 8 * 60, intervalMin = 90)
+        // start (22:00) is still ahead of now (14:00), so the daily occurrence is today.
+        assertEquals(LocalDateTime.of(2026, 3, 20, 22, 0), next)
+    }
+
+    @Test
+    fun `degenerate window with start already past rolls to tomorrow`() {
+        val lateEvening = LocalDateTime.of(2026, 3, 20, 23, 0)
+        val next = ReminderPlanner.nextWaterReminder(lateEvening, startMin = 22 * 60, endMin = 8 * 60, intervalMin = 90)
+        // 22:00 already passed today — must not schedule an alarm in the past.
         assertEquals(LocalDateTime.of(2026, 3, 21, 22, 0), next)
+        assertTrue(next.isAfter(lateEvening))
     }
 
     @Test

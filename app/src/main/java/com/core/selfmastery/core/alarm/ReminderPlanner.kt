@@ -33,7 +33,10 @@ object ReminderPlanner {
         val closesToday = now.toLocalDate().atStartOfDay().plusMinutes(end.toLong())
 
         return when {
-            end <= start -> opensToday // degenerate window, fire once per day at start
+            // Degenerate window (end <= start): fire once per day at start, using the
+            // standard daily logic so a start time already past today rolls to tomorrow
+            // instead of scheduling an alarm in the past.
+            end <= start -> nextDailyOccurrence(now, start)
             nowMin < start -> opensToday
             nowMin >= end -> opensToday.plusDays(1)
             else -> {
