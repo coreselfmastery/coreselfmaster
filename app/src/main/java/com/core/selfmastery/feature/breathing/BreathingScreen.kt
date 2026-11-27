@@ -38,7 +38,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
@@ -73,10 +73,14 @@ fun BreathingScreen(initialTechniqueId: String, onNavigate: (String) -> Unit) {
     var session by remember { mutableStateOf<BreathingSession?>(null) }
     var tick by remember { mutableIntStateOf(0) }
 
-    // One ticker only while a session runs — no CPU when idle.
+    // One ticker only while a session runs — no CPU when idle. Ticks are
+    // aligned to the monotonic clock (SystemClock.elapsedRealtime) so the
+    // animation never drifts from the engine, even after frame hiccups.
     LaunchedEffect(running) {
+        var nextTickAt = android.os.SystemClock.elapsedRealtime() + 1000
         while (running) {
-            delay(1000)
+            delay((nextTickAt - android.os.SystemClock.elapsedRealtime()).coerceAtLeast(0))
+            nextTickAt += 1000
             session?.let { s ->
                 s.tick()
                 tick++
@@ -152,6 +156,11 @@ fun BreathingScreen(initialTechniqueId: String, onNavigate: (String) -> Unit) {
         }
 
         item {
+            com.core.selfmastery.feature.music.ContextMusicSection(
+                title = "Breathing music",
+                categoryName = "Relaxation",
+            )
+
             SectionHeader("Why it works")
             CoreCard {
                 Text(
@@ -278,7 +287,11 @@ private fun SessionPlayer(
                 Box(
                     modifier = Modifier
                         .size(180.dp)
-                        .scale(scale)
+                        .graphicsLayer {
+                            // GPU layer scaling: no recomposition per animation frame.
+                            scaleX = scale
+                            scaleY = scale
+                        }
                         .clip(CircleShape)
                         .background(
                             androidx.compose.ui.graphics.Brush.radialGradient(

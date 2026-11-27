@@ -12,6 +12,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.core.selfmastery.MainActivity
 import com.core.selfmastery.R
+import com.core.selfmastery.feature.alarm.AlarmActivity
 
 class NotificationHelper(private val context: Context) {
 
@@ -19,6 +20,7 @@ class NotificationHelper(private val context: Context) {
         const val CHANNEL_REMINDERS = "reminders"
         const val CHANNEL_ALARM = "alarms"
         private const val CHANNEL_GROUP = "core_notifications"
+        const val ALARM_NOTIFICATION_PREFIX = "alarm_"
     }
 
     init {
@@ -32,7 +34,7 @@ class NotificationHelper(private val context: Context) {
             "Reminders",
             NotificationManager.IMPORTANCE_DEFAULT,
         ).apply {
-            description = "Hydration, wind-down and discipline reminders"
+            description = "Hydration, wind-down, discipline and custom reminders"
         }
         val alarms = NotificationChannel(
             CHANNEL_ALARM,
@@ -41,6 +43,7 @@ class NotificationHelper(private val context: Context) {
         ).apply {
             description = "High-priority wake alarms"
             enableVibration(true)
+            setBypassDnd(true)
         }
         manager.createNotificationChannel(reminders)
         manager.createNotificationChannel(alarms)
@@ -59,7 +62,14 @@ class NotificationHelper(private val context: Context) {
         }
     }
 
-    fun show(id: Int, channel: String, title: String, text: String) {
+    fun show(
+        id: Int,
+        channel: String,
+        title: String,
+        text: String,
+        snoozeMinutes: Int? = null,
+        snoozeReminderId: Long? = null,
+    ) {
         if (!canPostNotifications()) return
         val tapIntent = PendingIntent.getActivity(
             context,
@@ -67,7 +77,8 @@ class NotificationHelper(private val context: Context) {
             Intent(context, MainActivity::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
-        val notification = NotificationCompat.Builder(context, channel)
+
+        val builder = NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_stat_core)
             .setContentTitle(title)
             .setContentText(text)
@@ -75,11 +86,97 @@ class NotificationHelper(private val context: Context) {
             .setContentIntent(tapIntent)
             .setAutoCancel(true)
             .setGroup(CHANNEL_GROUP)
-            .build()
+
+        if (snoozeMinutes != null && snoozeReminderId != null) {
+            val snoozeIntent = Intent(context, AlarmReceiver::class.java).apply {
+                action = AlarmReceiver.ACTION_SNOOZE_CUSTOM_REMINDER
+                putExtra(AlarmReceiver.EXTRA_REMINDER_ID, snoozeReminderId)
+                putExtra(AlarmReceiver.EXTRA_SNOOZE_MINUTES, snoozeMinutes)
+            }
+            val snoozePi = PendingIntent.getBroadcast(
+                context,
+                5000 + snoozeReminderId.toInt(),
+                snoozeIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+            builder.addAction(0, "Snooze $snoozeMinutes min", snoozePi)
+        }
+
         try {
-            NotificationManagerCompat.from(context).notify(id, notification)
+            NotificationManagerCompat.from(context).notify(id, builder.build())
         } catch (_: SecurityException) {
             // Permission revoked between check and notify — ignore.
         }
     }
+
+    /**
+     * Posts the high-priority alarm notification whose full-screen intent
+     * launches [AlarmActivity] (full-screen when the device is locked,
+     * heads-up otherwise). The activity takes over ringing from there.
+     */
+    fun showAlarmRing(alarmId: Long, label: String, snoozeMinutes: Int) {
+        if (!canPostNotifications()) return
+
+        val fullScreenIntent = PendingIntent.getActivity(
+            context,
+            (6000 + alarmId).toInt(),
+            Intent(context, AlarmActivity::class.java).apply {
+                putExtra(AlarmActivity.EXTRA_ALARM_ID, alarmId)
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+
+        val dismissIntent = PendingIntent.getBroadcast(
+            context,
+            (7000 + alarmId).toInt(),
+            Intent(context, AlarmReceiver::class.java).apply {
+                action = AlarmReceiver.ACTION_DISMISS_ALARM
+            },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+
+        val snoozeIntent = PendingIntent.getBroadcast(
+            context,
+            (8000 + alarmId).toInt(),
+            Intent(context, AlarmReceiver::class.java).apply {
+                action = AlarmReceiver.ACTION_SNOOZE_ALARM
+                putExtra(AlarmReceiver.EXTRA_ALARM_ID, alarmId)
+                putExtra(AlarmReceiver.EXTRA_SNOOZE_MINUTES, snoozeMinutes)
+            },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+
+        val notification = NotificationCompat.Builder(context, CHANNEL_ALARM)
+            .setSmallIcon(R.drawable.ic_stat_core)
+            .setContentTitle(label)
+            .setContentText("Wake up — tap to open")
+            .setPriority(NotificationCompat.PRIORITY_MAX)
+            .setCategory(NotificationCompat.CATEGORY_ALARM)
+            .setOngoing(true)
+            .setFullScreenIntent(fullScreenIntent, true)
+            .setContentIntent(fullScreenIntent)
+            .addAction(0, "Snooze $snoozeMinutes min", snoozeIntent)
+            .addAction(0, "Stop", dismissIntent)
+            .build()
+
+        try {
+            NotificationManagerCompat.from(context).notify(alarmNotificationId(alarmId), notification)
+        } catch (_: SecurityException) {
+            // Permission revoked — the activity (if foreground) still rings.
+        }
+    }
+
+    fun cancelAlarmRing(alarmId: Long) = cancel(alarmNotificationId(alarmId))
+
+    fun cancelAllAlarms() {
+        val manager = NotificationManagerCompat.from(context)
+        manager.activeNotifications
+            .filter { it.tag?.startsWith(ALARM_NOTIFICATION_PREFIX) == true }
+            .forEach { manager.cancel(it.tag, it.id) }
+    }
+
+    private fun alarmNotificationId(alarmId: Long): Int = (9000 + alarmId).toInt()
+
+    fun cancel(id: Int) = NotificationManagerCompat.from(context).cancel(id)
 }

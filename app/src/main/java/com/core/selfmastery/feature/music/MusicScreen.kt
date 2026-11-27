@@ -5,6 +5,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,16 +23,21 @@ import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Bedtime
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.LibraryMusic
 import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.Pause
 import androidx.compose.material.icons.outlined.PlayArrow
+import androidx.compose.material.icons.outlined.QueueMusic
 import androidx.compose.material.icons.outlined.SkipNext
 import androidx.compose.material.icons.outlined.SkipPrevious
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -51,7 +57,9 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.core.selfmastery.core.audio.MusicController
 import com.core.selfmastery.core.data.MusicRepository
-import com.core.selfmastery.core.database.entity.TrackEntity
+import com.core.selfmastery.core.database.entity.AudioTrack
+import com.core.selfmastery.core.database.entity.MusicCategory
+import com.core.selfmastery.core.database.entity.Playlist
 import com.core.selfmastery.core.design.components.CoreCard
 import com.core.selfmastery.core.design.components.EmptyState
 import com.core.selfmastery.core.design.components.PillChip
@@ -59,6 +67,8 @@ import com.core.selfmastery.core.design.components.ScreenHeader
 import com.core.selfmastery.core.design.components.SectionHeader
 import com.core.selfmastery.core.util.VM
 import com.core.selfmastery.di.AppContainer
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -66,7 +76,13 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 data class MusicUiState(
-    val tracks: List<TrackEntity> = emptyList(),
+    val tracks: List<AudioTrack> = emptyList(),
+    val categories: List<MusicCategory> = emptyList(),
+    val playlists: List<Playlist> = emptyList(),
+    /** trackId -> names of every category the track belongs to. */
+    val trackCategories: Map<Long, List<String>> = emptyMap(),
+    /** playlistId -> ordered tracks of that playlist. */
+    val playlistTracks: Map<Long, List<AudioTrack>> = emptyMap(),
     val nowPlaying: MusicController.NowPlaying = MusicController.NowPlaying("", "", false, 0, 0),
     val ready: Boolean = false,
 )
@@ -75,12 +91,60 @@ class MusicViewModel(container: AppContainer) : ViewModel() {
     private val repo: MusicRepository = container.musicRepository
     private val controller = container.musicController
 
+    init {
+        // Built-in categories are seeded lazily on first music use.
+        viewModelScope.launch { repo.ensureBuiltinCategories() }
+    }
+
+    /** trackId -> category names, recomputed when assignments change. */
+    private val trackCategoriesFlow: Flow<Map<Long, List<String>>> = combine(
+        repo.observeCategories(),
+        repo.observeAllTrackCategories(),
+    ) { categories, refs ->
+        val nameById = categories.associate { it.id to it.name }
+        refs.groupBy({ it.trackId }) { ref -> nameById[ref.categoryId].orEmpty() }
+            .mapValues { (_, names) -> names.filter { it.isNotBlank() } }
+    }
+
+    /** playlistId -> ordered tracks, recomputed when playlists change. */
+    private val playlistTracksFlow: Flow<Map<Long, List<AudioTrack>>> = combine(
+        repo.observeAllTracks(),
+        repo.observeAllPlaylistTracks(),
+    ) { tracks, refs ->
+        val trackById = tracks.associateBy { it.id }
+        refs.groupBy({ it.playlistId }) { ref -> trackById[ref.trackId] }
+            .mapValues { (_, list) -> list.filterNotNull() }
+    }
+
+    private data class LibraryMaps(
+        val trackCategories: Map<Long, List<String>> = emptyMap(),
+        val playlistTracks: Map<Long, List<AudioTrack>> = emptyMap(),
+    )
+
+    private val libraryMapsFlow: Flow<LibraryMaps> = combine(
+        trackCategoriesFlow,
+        playlistTracksFlow,
+    ) { trackCategories, playlistTracks -> LibraryMaps(trackCategories, playlistTracks) }
+
+    private val playbackFlow: Flow<Pair<MusicController.NowPlaying, Boolean>> =
+        combine(controller.nowPlaying, controller.ready) { np, r -> np to r }
+
     val uiState: StateFlow<MusicUiState> = combine(
-        repo.observeAll(),
-        controller.nowPlaying,
-        controller.ready,
-    ) { tracks, nowPlaying, ready ->
-        MusicUiState(tracks, nowPlaying, ready)
+        repo.observeAllTracks(),
+        repo.observeCategories(),
+        repo.observePlaylists(),
+        libraryMapsFlow,
+        playbackFlow,
+    ) { tracks, categories, playlists, maps, playback ->
+        MusicUiState(
+            tracks = tracks,
+            categories = categories,
+            playlists = playlists,
+            trackCategories = maps.trackCategories,
+            playlistTracks = maps.playlistTracks,
+            nowPlaying = playback.first,
+            ready = playback.second,
+        )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MusicUiState())
 
     fun import(uris: List<Uri>, resolver: android.content.ContentResolver) {
@@ -90,11 +154,11 @@ class MusicViewModel(container: AppContainer) : ViewModel() {
                     // Keep permission across restarts so the track keeps playing.
                     resolver.takePersistableUriPermission(
                         uri,
-                        Intent_FLAG_GRANT_READ,
+                        android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION,
                     )
                 }
                 val title = queryTitle(resolver, uri)
-                repo.add(title, uri.toString(), "Personal")
+                repo.add(title, uri.toString())
             }
         }
     }
@@ -110,7 +174,7 @@ class MusicViewModel(container: AppContainer) : ViewModel() {
             uri.lastPathSegment ?: "Track"
         }.getOrDefault("Track")
 
-    fun play(tracks: List<TrackEntity>, index: Int) {
+    fun play(tracks: List<AudioTrack>, index: Int) {
         controller.playQueue(
             uris = tracks.map { it.uri },
             titles = tracks.map { it.title },
@@ -123,19 +187,25 @@ class MusicViewModel(container: AppContainer) : ViewModel() {
     fun previous() = controller.previous()
     fun setSleepTimer(minutes: Int?) = controller.setSleepTimer(minutes)
     fun toggleFavorite(id: Long) = viewModelScope.launch { repo.toggleFavorite(id) }
-    fun setCategory(id: Long, category: String) = viewModelScope.launch { repo.setCategory(id, category) }
     fun delete(id: Long) = viewModelScope.launch { repo.delete(id) }
 
+    fun assignCategory(trackId: Long, categoryName: String) =
+        viewModelScope.launch { repo.assignCategory(trackId, categoryName) }
+
+    fun createPlaylist(name: String, addTrackId: Long? = null) = viewModelScope.launch {
+        val id = repo.createPlaylist(name)
+        if (id > 0 && addTrackId != null) repo.addToPlaylist(id, addTrackId)
+    }
+
+    fun addToPlaylist(playlistId: Long, trackId: Long) =
+        viewModelScope.launch { repo.addToPlaylist(playlistId, trackId) }
+
+    fun deletePlaylist(id: Long) = viewModelScope.launch { repo.deletePlaylist(id) }
+
     companion object {
-        const val Intent_FLAG_GRANT_READ = android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
         val Factory = VM.factory { MusicViewModel(it) }
     }
 }
-
-val MusicCategories = listOf(
-    "Personal", "Relaxation", "Meditation", "Deep focus", "Study", "Workout",
-    "Motivation", "Sleep", "Nature", "Ambient",
-)
 
 @Composable
 fun MusicScreen(onNavigate: (String) -> Unit) {
@@ -145,6 +215,9 @@ fun MusicScreen(onNavigate: (String) -> Unit) {
 
     var filter by rememberSaveable { mutableStateOf("All") }
     var sleepTimerMin by rememberSaveable { mutableStateOf<Int?>(null) }
+    var categorizeTrack by rememberSaveable { mutableStateOf<Long?>(null) }
+    var playlistForTrack by rememberSaveable { mutableStateOf<Long?>(null) }
+    var showNewPlaylist by rememberSaveable { mutableStateOf(false) }
 
     val importer = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenMultipleDocuments()
@@ -153,14 +226,16 @@ fun MusicScreen(onNavigate: (String) -> Unit) {
     val visible = when (filter) {
         "All" -> state.tracks
         "Favorites" -> state.tracks.filter { it.isFavorite }
-        else -> state.tracks.filter { it.category == filter }
+        else -> state.tracks.filter { track ->
+            filter in state.trackCategories[track.id].orEmpty()
+        }
     }
 
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.padding(horizontal = 16.dp)) {
             ScreenHeader(
                 title = "Music",
-                subtitle = "Your files. Your sound.",
+                subtitle = "Your files. Your categories. Your playlists.",
                 trailing = {
                     IconButton(onClick = { onNavigate(com.core.selfmastery.navigation.Destinations.LIBRARY) }) {
                         Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back")
@@ -171,79 +246,14 @@ fun MusicScreen(onNavigate: (String) -> Unit) {
 
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                start = 16.dp, end = 16.dp, bottom = 24.dp,
-            ),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
         ) {
-            item {
-                CoreCard(Modifier.padding(top = 8.dp)) {
-                    Column {
-                        Text(
-                            state.nowPlaying.title.ifBlank { "Nothing playing" },
-                            style = MaterialTheme.typography.titleMedium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Text(
-                            if (state.nowPlaying.isPlaying) "Playing now" else "Paused",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            IconButton(onClick = { vm.previous() }) {
-                                Icon(Icons.Outlined.SkipPrevious, contentDescription = "Previous")
-                            }
-                            Surface(
-                                onClick = { vm.playPause() },
-                                shape = RoundedCornerShape(50),
-                                color = MaterialTheme.colorScheme.primary,
-                            ) {
-                                Icon(
-                                    if (state.nowPlaying.isPlaying) Icons.Outlined.Pause else Icons.Outlined.PlayArrow,
-                                    contentDescription = "Play or pause",
-                                    tint = MaterialTheme.colorScheme.onPrimary,
-                                    modifier = Modifier.padding(14.dp),
-                                )
-                            }
-                            IconButton(onClick = { vm.next() }) {
-                                Icon(Icons.Outlined.SkipNext, contentDescription = "Next")
-                            }
-                        }
-                        Spacer(Modifier.height(8.dp))
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            TextButton(onClick = { importer.launch(arrayOf("audio/*")) }) {
-                                Icon(Icons.Outlined.Add, contentDescription = null)
-                                Text(" Import")
-                            }
-                            TextButton(onClick = {
-                                val next = when (sleepTimerMin) {
-                                    null -> 15; 15 -> 30; 30 -> 45; 45 -> 60; else -> null
-                                }
-                                sleepTimerMin = next
-                                vm.setSleepTimer(next)
-                            }) {
-                                Icon(Icons.Outlined.Bedtime, contentDescription = null)
-                                Text(sleepTimerMin?.let { " $it min" } ?: " Sleep timer")
-                            }
-                        }
-                    }
-                }
-            }
+            item { NowPlayingCard(state, vm, sleepTimerMin, importer) { sleepTimerMin = it } }
 
             item {
                 SectionHeader("Library")
-                androidx.compose.foundation.lazy.LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    items(listOf("All", "Favorites") + MusicCategories) { category ->
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(listOf("All", "Favorites") + state.categories.map { it.name }) { category ->
                         PillChip(
                             text = category,
                             selected = filter == category,
@@ -259,61 +269,61 @@ fun MusicScreen(onNavigate: (String) -> Unit) {
                         EmptyState(
                             Icons.Outlined.MusicNote,
                             "No tracks here yet",
-                            "Import MP3, WAV, FLAC or AAC files from your device.",
+                            "Import MP3, WAV, FLAC or AAC files from your device, " +
+                                "then assign them to as many categories as you like.",
                         )
                     }
                 }
             } else {
                 items(visible.size, key = { visible[it].id }) { index ->
                     val track = visible[index]
-                    Surface(
-                        color = MaterialTheme.colorScheme.surfaceContainer,
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 4.dp),
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                        ) {
-                            IconButton(onClick = { vm.play(visible, index) }) {
-                                Icon(
-                                    Icons.Outlined.PlayArrow,
-                                    contentDescription = "Play ${track.title}",
-                                    tint = MaterialTheme.colorScheme.primary,
-                                )
-                            }
-                            Column(Modifier.weight(1f)) {
-                                Text(
-                                    track.title,
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                                Text(
-                                    track.category,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                            IconButton(onClick = { vm.toggleFavorite(track.id) }) {
-                                Icon(
-                                    if (track.isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
-                                    contentDescription = "Favorite",
-                                    tint = if (track.isFavorite) MaterialTheme.colorScheme.primary
-                                    else MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                            IconButton(onClick = { vm.delete(track.id) }) {
-                                Icon(
-                                    Icons.Outlined.Delete,
-                                    contentDescription = "Remove",
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        }
+                    TrackRow(
+                        track = track,
+                        categoryLabel = state.trackCategories[track.id]
+                            ?.joinToString(", ").orEmpty().ifBlank { "Uncategorized" },
+                        onPlay = { vm.play(visible, index) },
+                        onFavorite = { vm.toggleFavorite(track.id) },
+                        onDelete = { vm.delete(track.id) },
+                        onCategorize = { categorizeTrack = track.id },
+                        onAddToPlaylist = { playlistForTrack = track.id },
+                    )
+                }
+            }
+
+            item {
+                SectionHeader("Playlists")
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.padding(bottom = 8.dp),
+                ) {
+                    Button(onClick = { showNewPlaylist = true }) {
+                        Icon(Icons.Outlined.Add, contentDescription = null)
+                        Text(" New playlist")
                     }
+                }
+            }
+
+            if (state.playlists.isEmpty()) {
+                item {
+                    Text(
+                        "Playlists reference your imported files — one song can live in " +
+                            "meditation, yoga and the gym without duplicating it.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            } else {
+                items(state.playlists.size, key = { state.playlists[it].id }) { index ->
+                    val playlist = state.playlists[index]
+                    PlaylistRow(
+                        playlist = playlist,
+                        trackCount = state.playlistTracks[playlist.id]?.size ?: 0,
+                        onPlay = {
+                            val list = state.playlistTracks[playlist.id].orEmpty()
+                            if (list.isNotEmpty()) vm.play(list, 0)
+                        },
+                        onDelete = { vm.deletePlaylist(playlist.id) },
+                    )
                 }
             }
 
@@ -327,4 +337,309 @@ fun MusicScreen(onNavigate: (String) -> Unit) {
             }
         }
     }
+
+    categorizeTrack?.let { trackId ->
+        CategorizeDialog(
+            categories = state.categories.map { it.name },
+            onDismiss = { categorizeTrack = null },
+            onAssign = { name ->
+                vm.assignCategory(trackId, name)
+                categorizeTrack = null
+            },
+        )
+    }
+
+    playlistForTrack?.let { trackId ->
+        ChoosePlaylistDialog(
+            playlists = state.playlists,
+            onDismiss = { playlistForTrack = null },
+            onPick = { playlistId ->
+                vm.addToPlaylist(playlistId, trackId)
+                playlistForTrack = null
+            },
+        )
+    }
+
+    if (showNewPlaylist) {
+        NameDialog(
+            title = "New playlist",
+            onDismiss = { showNewPlaylist = false },
+            onSave = {
+                vm.createPlaylist(it)
+                showNewPlaylist = false
+            },
+        )
+    }
+}
+
+@Composable
+private fun NowPlayingCard(
+    state: MusicUiState,
+    vm: MusicViewModel,
+    sleepTimerMin: Int?,
+    importer: androidx.activity.compose.ManagedActivityResultLauncher<Array<String>, List<Uri>>,
+    onSleepTimer: (Int?) -> Unit,
+) {
+    CoreCard(Modifier.padding(top = 8.dp)) {
+        Column {
+            Text(
+                state.nowPlaying.title.ifBlank { "Nothing playing" },
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                if (state.nowPlaying.isPlaying) "Playing now" else "Paused",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(8.dp))
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                IconButton(onClick = { vm.previous() }) {
+                    Icon(Icons.Outlined.SkipPrevious, contentDescription = "Previous")
+                }
+                Surface(
+                    onClick = { vm.playPause() },
+                    shape = RoundedCornerShape(50),
+                    color = MaterialTheme.colorScheme.primary,
+                ) {
+                    Icon(
+                        if (state.nowPlaying.isPlaying) Icons.Outlined.Pause else Icons.Outlined.PlayArrow,
+                        contentDescription = "Play or pause",
+                        tint = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier.padding(14.dp),
+                    )
+                }
+                IconButton(onClick = { vm.next() }) {
+                    Icon(Icons.Outlined.SkipNext, contentDescription = "Next")
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                TextButton(onClick = { importer.launch(arrayOf("audio/*")) }) {
+                    Icon(Icons.Outlined.Add, contentDescription = null)
+                    Text(" Import")
+                }
+                TextButton(onClick = {
+                    val next = when (sleepTimerMin) {
+                        null -> 15; 15 -> 30; 30 -> 45; 45 -> 60; else -> null
+                    }
+                    onSleepTimer(next)
+                    vm.setSleepTimer(next)
+                }) {
+                    Icon(Icons.Outlined.Bedtime, contentDescription = null)
+                    Text(sleepTimerMin?.let { " $it min" } ?: " Sleep timer")
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TrackRow(
+    track: AudioTrack,
+    categoryLabel: String,
+    onPlay: () -> Unit,
+    onFavorite: () -> Unit,
+    onDelete: () -> Unit,
+    onCategorize: () -> Unit,
+    onAddToPlaylist: () -> Unit,
+) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        shape = RoundedCornerShape(14.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+        ) {
+            IconButton(onClick = onPlay) {
+                Icon(
+                    Icons.Outlined.PlayArrow,
+                    contentDescription = "Play ${track.title}",
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+            }
+            Column(Modifier.weight(1f)) {
+                Text(
+                    track.title,
+                    style = MaterialTheme.typography.bodyLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    categoryLabel,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            IconButton(onClick = onCategorize) {
+                Icon(Icons.Outlined.LibraryMusic, contentDescription = "Assign to categories")
+            }
+            IconButton(onClick = onAddToPlaylist) {
+                Icon(Icons.Outlined.QueueMusic, contentDescription = "Add to playlist")
+            }
+            IconButton(onClick = onFavorite) {
+                Icon(
+                    if (track.isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                    contentDescription = "Favorite",
+                    tint = if (track.isFavorite) MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            IconButton(onClick = onDelete) {
+                Icon(
+                    Icons.Outlined.Delete,
+                    contentDescription = "Remove",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlaylistRow(
+    playlist: Playlist,
+    trackCount: Int,
+    onPlay: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        shape = RoundedCornerShape(14.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+        ) {
+            Icon(
+                Icons.Outlined.QueueMusic,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(start = 8.dp),
+            )
+            Column(
+                Modifier
+                    .weight(1f)
+                    .padding(horizontal = 10.dp),
+            ) {
+                Text(playlist.name, style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    if (trackCount == 0) "Empty playlist" else "$trackCount tracks",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            IconButton(onClick = onPlay) {
+                Icon(Icons.Outlined.PlayArrow, contentDescription = "Play playlist")
+            }
+            IconButton(onClick = onDelete) {
+                Icon(Icons.Outlined.Delete, contentDescription = "Delete playlist")
+            }
+        }
+    }
+}
+
+@Composable
+private fun CategorizeDialog(
+    categories: List<String>,
+    onDismiss: () -> Unit,
+    onAssign: (String) -> Unit,
+) {
+    var custom by rememberSaveable { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Assign to category") },
+        text = {
+            Column {
+                Text(
+                    "A track can belong to many categories — the same file works for " +
+                        "meditation, yoga and workouts.",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                Spacer(Modifier.height(10.dp))
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    items(categories) { name ->
+                        FilterChip(selected = false, onClick = { onAssign(name) }, label = { Text(name) })
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+                OutlinedTextField(
+                    value = custom,
+                    onValueChange = { custom = it },
+                    label = { Text("Or create a new category") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        },
+        confirmButton = {
+            Button(onClick = { if (custom.isNotBlank()) onAssign(custom) else onDismiss() }) {
+                Text("Assign")
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
+}
+
+@Composable
+private fun ChoosePlaylistDialog(
+    playlists: List<Playlist>,
+    onDismiss: () -> Unit,
+    onPick: (Long) -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Add to playlist") },
+        text = {
+            if (playlists.isEmpty()) {
+                Text("Create a playlist first from the Playlists section.")
+            } else {
+                Column {
+                    playlists.forEach { playlist ->
+                        TextButton(onClick = { onPick(playlist.id) }) {
+                            Text(playlist.name)
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } },
+    )
+}
+
+@Composable
+internal fun NameDialog(title: String, onDismiss: () -> Unit, onSave: (String) -> Unit) {
+    var name by rememberSaveable { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            OutlinedTextField(
+                value = name,
+                onValueChange = { name = it },
+                label = { Text("Name") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        },
+        confirmButton = {
+            Button(onClick = { if (name.isNotBlank()) onSave(name) }) { Text("Save") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
 }

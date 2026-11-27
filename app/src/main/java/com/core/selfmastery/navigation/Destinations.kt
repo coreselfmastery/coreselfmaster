@@ -37,6 +37,8 @@ object Destinations {
     const val WORKOUT = "workout"
     const val SOUNDCAPES = "soundscapes"
     const val FREQUENCIES = "frequencies"
+    const val ALARMS = "alarms"
+    const val FOCUS = "focus"
 
     val topLevel = listOf(HOME, DISCIPLINE, FITNESS, WELLNESS, LIBRARY)
 

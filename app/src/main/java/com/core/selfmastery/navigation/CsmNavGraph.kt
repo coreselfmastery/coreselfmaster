@@ -165,6 +165,12 @@ fun CsmApp() {
             composable(Destinations.FREQUENCIES) {
                 com.core.selfmastery.feature.sounds.FrequenciesScreen(onNavigate = navigate)
             }
+            composable(Destinations.ALARMS) {
+                com.core.selfmastery.feature.alarm.AlarmsScreen(onNavigate = navigate)
+            }
+            composable(Destinations.FOCUS) {
+                com.core.selfmastery.feature.focus.FocusScreen(onNavigate = navigate)
+            }
         }
     }
 }

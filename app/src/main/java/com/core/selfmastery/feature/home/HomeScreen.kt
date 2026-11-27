@@ -13,8 +13,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AddTask
+import androidx.compose.material.icons.outlined.Alarm
+import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.Book
 import androidx.compose.material.icons.outlined.FitnessCenter
+import androidx.compose.material.icons.outlined.MusicNote
+import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.SelfImprovement
@@ -105,6 +109,22 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
                     1 -> onNavigate(Destinations.TASKS)
                     2 -> onNavigate(Destinations.JOURNAL)
                     3 -> onNavigate(Destinations.WORKOUT)
+                }
+            },
+        )
+        QuickActionRow(
+            actions = listOf(
+                Icons.Outlined.Alarm to "Alarms",
+                Icons.Outlined.Timer to "Focus",
+                Icons.Outlined.MusicNote to "Music",
+                Icons.Outlined.BarChart to "Stats",
+            ),
+            onItemClick = { index ->
+                when (index) {
+                    0 -> onNavigate(Destinations.ALARMS)
+                    1 -> onNavigate(Destinations.FOCUS)
+                    2 -> onNavigate(Destinations.MUSIC)
+                    3 -> onNavigate(Destinations.ANALYTICS)
                 }
             },
         )

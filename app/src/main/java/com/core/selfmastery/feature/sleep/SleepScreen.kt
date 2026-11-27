@@ -161,6 +161,13 @@ fun SleepScreen(onNavigate: (String) -> Unit) {
             }
         }
 
+        item {
+            com.core.selfmastery.feature.music.ContextMusicSection(
+                title = "Sleep music",
+                categoryName = "Sleep",
+            )
+        }
+
         item { SectionHeader("Sleep journal") }
         item {
             CoreCard {

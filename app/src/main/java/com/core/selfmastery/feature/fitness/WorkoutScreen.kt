@@ -138,6 +138,13 @@ fun WorkoutScreen(onNavigate: (String) -> Unit) {
                     }
                 }
 
+                item {
+                    com.core.selfmastery.feature.music.ContextMusicSection(
+                        title = "Workout music",
+                        categoryName = "Gym",
+                    )
+                }
+
                 item { SectionHeader("Exercises") }
                 items(ExerciseLibrary.ALL.size, key = { ExerciseLibrary.ALL[it].id }) { index ->
                     val exercise = ExerciseLibrary.ALL[index]

@@ -4,20 +4,34 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
+import com.core.selfmastery.core.database.dao.AlarmDao
 import com.core.selfmastery.core.database.dao.DisciplineDao
+import com.core.selfmastery.core.database.dao.FocusDao
 import com.core.selfmastery.core.database.dao.JournalDao
 import com.core.selfmastery.core.database.dao.MealDao
+import com.core.selfmastery.core.database.dao.MusicDao
 import com.core.selfmastery.core.database.dao.PracticeDao
+import com.core.selfmastery.core.database.dao.ReminderDao
+import com.core.selfmastery.core.database.dao.SubtaskDao
 import com.core.selfmastery.core.database.dao.TaskDao
-import com.core.selfmastery.core.database.dao.TrackDao
 import com.core.selfmastery.core.database.dao.WaterDao
 import com.core.selfmastery.core.database.dao.WorkoutDao
+import com.core.selfmastery.core.database.entity.AlarmEntity
+import com.core.selfmastery.core.database.entity.AudioTrack
 import com.core.selfmastery.core.database.entity.DisciplineEntry
+import com.core.selfmastery.core.database.entity.FocusSessionEntity
 import com.core.selfmastery.core.database.entity.JournalEntry
 import com.core.selfmastery.core.database.entity.MealEntry
+import com.core.selfmastery.core.database.entity.MusicCategory
+import com.core.selfmastery.core.database.entity.Playlist
+import com.core.selfmastery.core.database.entity.PlaylistTrackCrossRef
 import com.core.selfmastery.core.database.entity.PracticeSession
+import com.core.selfmastery.core.database.entity.ReminderEntity
+import com.core.selfmastery.core.database.entity.SubtaskEntity
 import com.core.selfmastery.core.database.entity.TaskEntity
-import com.core.selfmastery.core.database.entity.TrackEntity
+import com.core.selfmastery.core.database.entity.TrackCategoryCrossRef
 import com.core.selfmastery.core.database.entity.WaterEntry
 import com.core.selfmastery.core.database.entity.WorkoutSession
 
@@ -26,29 +40,182 @@ import com.core.selfmastery.core.database.entity.WorkoutSession
         DisciplineEntry::class,
         WaterEntry::class,
         TaskEntity::class,
+        SubtaskEntity::class,
         JournalEntry::class,
         WorkoutSession::class,
         PracticeSession::class,
         MealEntry::class,
-        TrackEntity::class,
+        AudioTrack::class,
+        MusicCategory::class,
+        TrackCategoryCrossRef::class,
+        Playlist::class,
+        PlaylistTrackCrossRef::class,
+        AlarmEntity::class,
+        ReminderEntity::class,
+        FocusSessionEntity::class,
     ],
-    version = 1,
+    version = 2,
     exportSchema = false,
 )
 abstract class CoreDatabase : RoomDatabase() {
     abstract fun disciplineDao(): DisciplineDao
     abstract fun waterDao(): WaterDao
     abstract fun taskDao(): TaskDao
+    abstract fun subtaskDao(): SubtaskDao
     abstract fun journalDao(): JournalDao
     abstract fun workoutDao(): WorkoutDao
     abstract fun practiceDao(): PracticeDao
     abstract fun mealDao(): MealDao
-    abstract fun trackDao(): TrackDao
+    abstract fun musicDao(): MusicDao
+    abstract fun alarmDao(): AlarmDao
+    abstract fun reminderDao(): ReminderDao
+    abstract fun focusDao(): FocusDao
 
     companion object {
+
+        /**
+         * v1 -> v2 (v0.1.0 -> v0.2.0). Non-destructive by design:
+         * - Music: single-category `tracks` becomes `audio_tracks` +
+         *   `music_categories` + `track_categories` (many-to-many) +
+         *   `playlists` + `playlist_tracks`. Old category strings are
+         *   preserved as category rows and linked; no audio re-import needed.
+         * - Tasks: adds `recurrence` and `sortOrder` columns; new `subtasks`.
+         * - New independent systems: `alarms`, `reminders`, `focus_sessions`.
+         */
+        val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `audio_tracks` (" +
+                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`title` TEXT NOT NULL, `uri` TEXT NOT NULL, " +
+                        "`isFavorite` INTEGER NOT NULL, `addedAt` INTEGER NOT NULL)"
+                )
+                db.execSQL(
+                    "INSERT INTO audio_tracks (id, title, uri, isFavorite, addedAt) " +
+                        "SELECT id, title, uri, isFavorite, addedAt FROM tracks"
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `music_categories` (" +
+                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`name` TEXT NOT NULL, `builtin` INTEGER NOT NULL, `sortOrder` INTEGER NOT NULL)"
+                )
+                db.execSQL(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS `index_music_categories_name` ON `music_categories` (`name`)"
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `track_categories` (" +
+                        "`trackId` INTEGER NOT NULL, `categoryId` INTEGER NOT NULL, " +
+                        "PRIMARY KEY(`trackId`, `categoryId`), " +
+                        "FOREIGN KEY(`trackId`) REFERENCES `audio_tracks`(`id`) " +
+                        "ON UPDATE NO ACTION ON DELETE CASCADE , " +
+                        "FOREIGN KEY(`categoryId`) REFERENCES `music_categories`(`id`) " +
+                        "ON UPDATE NO ACTION ON DELETE CASCADE )"
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_track_categories_trackId` ON `track_categories` (`trackId`)"
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_track_categories_categoryId` ON `track_categories` (`categoryId`)"
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `playlists` (" +
+                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`name` TEXT NOT NULL, `createdAt` INTEGER NOT NULL)"
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `playlist_tracks` (" +
+                        "`playlistId` INTEGER NOT NULL, `trackId` INTEGER NOT NULL, " +
+                        "`position` INTEGER NOT NULL, " +
+                        "PRIMARY KEY(`playlistId`, `trackId`), " +
+                        "FOREIGN KEY(`playlistId`) REFERENCES `playlists`(`id`) " +
+                        "ON UPDATE NO ACTION ON DELETE CASCADE , " +
+                        "FOREIGN KEY(`trackId`) REFERENCES `audio_tracks`(`id`) " +
+                        "ON UPDATE NO ACTION ON DELETE CASCADE )"
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_playlist_tracks_playlistId` ON `playlist_tracks` (`playlistId`)"
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_playlist_tracks_trackId` ON `playlist_tracks` (`trackId`)"
+                )
+
+                // Seed the built-in categories.
+                MusicCategory.BUILTIN.forEachIndexed { index, name ->
+                    db.execSQL(
+                        "INSERT OR IGNORE INTO music_categories (name, builtin, sortOrder) VALUES (?, 1, ?)",
+                        arrayOf(name, index)
+                    )
+                }
+
+                // Carry over v1 category strings as user categories and link them.
+                val cursor = db.query("SELECT DISTINCT category FROM tracks")
+                val oldCategories = mutableListOf<String>()
+                while (cursor.moveToNext()) oldCategories.add(cursor.getString(0))
+                cursor.close()
+                for (old in oldCategories) {
+                    val mapped = MusicCategory.fromV1(old)
+                    db.execSQL(
+                        "INSERT OR IGNORE INTO music_categories (name, builtin, sortOrder) VALUES (?, 0, 500)",
+                        arrayOf(mapped)
+                    )
+                }
+                db.execSQL(
+                    "INSERT OR IGNORE INTO track_categories (trackId, categoryId) " +
+                        "SELECT t.id, c.id FROM tracks t JOIN music_categories c " +
+                        "ON c.name COLLATE NOCASE = t.category COLLATE NOCASE"
+                )
+                db.execSQL("DROP TABLE tracks")
+
+                // Tasks: new columns + subtasks.
+                db.execSQL("ALTER TABLE tasks ADD COLUMN recurrence TEXT NOT NULL DEFAULT 'NONE'")
+                db.execSQL("ALTER TABLE tasks ADD COLUMN sortOrder INTEGER NOT NULL DEFAULT 0")
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `subtasks` (" +
+                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`taskId` INTEGER NOT NULL, `title` TEXT NOT NULL, " +
+                        "`done` INTEGER NOT NULL, `position` INTEGER NOT NULL, " +
+                        "FOREIGN KEY(`taskId`) REFERENCES `tasks`(`id`) " +
+                        "ON UPDATE NO ACTION ON DELETE CASCADE )"
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_subtasks_taskId` ON `subtasks` (`taskId`)"
+                )
+
+                // Alarms.
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `alarms` (" +
+                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`label` TEXT NOT NULL, `hour` INTEGER NOT NULL, `minute` INTEGER NOT NULL, " +
+                        "`daysMask` INTEGER NOT NULL, `enabled` INTEGER NOT NULL, " +
+                        "`vibrate` INTEGER NOT NULL, `challenge` TEXT NOT NULL, " +
+                        "`challengeLevel` INTEGER NOT NULL, `snoozeMinutes` INTEGER NOT NULL, " +
+                        "`ringMinutes` INTEGER NOT NULL, `gradualVolume` INTEGER NOT NULL, " +
+                        "`createdAt` INTEGER NOT NULL)"
+                )
+
+                // Custom reminders.
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `reminders` (" +
+                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`label` TEXT NOT NULL, `category` TEXT NOT NULL, " +
+                        "`minuteOfDay` INTEGER NOT NULL, `daysMask` INTEGER NOT NULL, " +
+                        "`enabled` INTEGER NOT NULL, `vibrate` INTEGER NOT NULL, " +
+                        "`snoozeMinutes` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL)"
+                )
+
+                // Focus sessions.
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `focus_sessions` (" +
+                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`startedAt` INTEGER NOT NULL, `plannedMin` INTEGER NOT NULL, " +
+                        "`actualMin` INTEGER NOT NULL, `taskId` INTEGER, `completed` INTEGER NOT NULL)"
+                )
+            }
+        }
+
         fun build(context: Context): CoreDatabase =
             Room.databaseBuilder(context, CoreDatabase::class.java, "core_self_mastery.db")
-                .fallbackToDestructiveMigration()
+                .addMigrations(MIGRATION_1_2)
                 .build()
     }
 }

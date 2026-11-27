@@ -34,7 +34,7 @@ import com.core.selfmastery.core.data.MusicRepository
 import com.core.selfmastery.core.data.TaskRepository
 import com.core.selfmastery.core.database.entity.JournalEntry
 import com.core.selfmastery.core.database.entity.TaskEntity
-import com.core.selfmastery.core.database.entity.TrackEntity
+import com.core.selfmastery.core.database.entity.AudioTrack
 import com.core.selfmastery.core.design.components.CoreCard
 import com.core.selfmastery.core.design.components.EmptyState
 import com.core.selfmastery.core.util.VM
@@ -49,7 +49,7 @@ data class SearchUiState(
     val query: String = "",
     val tasks: List<TaskEntity> = emptyList(),
     val journal: List<JournalEntry> = emptyList(),
-    val tracks: List<TrackEntity> = emptyList(),
+    val tracks: List<AudioTrack> = emptyList(),
 )
 
 class SearchViewModel(container: AppContainer) : ViewModel() {
@@ -63,7 +63,7 @@ class SearchViewModel(container: AppContainer) : ViewModel() {
         queryFlow,
         taskRepo.observeActive(),
         journalRepo.observeAll(),
-        musicRepo.observeAll(),
+        musicRepo.observeAllTracks(),
     ) { query, tasks, journal, tracks ->
         if (query.isBlank()) {
             SearchUiState(query)
@@ -148,7 +148,7 @@ fun SearchScreen(onNavigate: (String) -> Unit) {
                     item { ResultHeader("Music") }
                     items(state.tracks.size, key = { "track-${state.tracks[it].id}" }) { index ->
                         val track = state.tracks[index]
-                        ResultRow(icon = Icons.Outlined.MusicNote, title = track.title, subtitle = track.category)
+                        ResultRow(icon = Icons.Outlined.MusicNote, title = track.title, subtitle = "Music")
                     }
                 }
                 if (state.tasks.isEmpty() && state.journal.isEmpty() && state.tracks.isEmpty()) {

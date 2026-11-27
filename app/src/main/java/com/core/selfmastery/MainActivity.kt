@@ -3,7 +3,7 @@ package com.core.selfmastery
 import android.Manifest
 import android.os.Build
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import androidx.fragment.app.FragmentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -29,7 +29,7 @@ import com.core.selfmastery.core.data.ThemeMode
 import com.core.selfmastery.core.design.theme.CoreTheme
 import com.core.selfmastery.navigation.CsmApp
 
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

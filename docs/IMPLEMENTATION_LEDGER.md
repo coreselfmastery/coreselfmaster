@@ -45,3 +45,39 @@ Device verification checklist for the owner (after first install):
 2. Music keeps playing with screen off and shows lock-screen controls.
 3. Reboot the phone — reminders still fire.
 4. Dark ↔ light ↔ auto theme switch and accent change apply instantly.
+
+---
+
+# Implementation Ledger — v0.2.0 (Master Specification wave 1)
+
+Status of the systems added on top of v0.1.0 per the Master Development
+Directive. Same honesty rules: **Device-verified** only after the owner
+confirms on a real phone.
+
+| System | Status | Notes |
+|---|---|---|
+| Music: many-to-many categories (AudioTrack/MusicCategory/TrackCategory) | Complete | One file reusable across all categories; v1 categories migrated with data intact |
+| Music: playlists with ordered tracks | Complete | Create/rename/delete/play; add/remove tracks |
+| Contextual music (Meditation, Breathing, Sleep, Workout, Focus) | Complete | Shared Media3 player, never auto-plays |
+| Music: crossfades between tracks | Planned | Media3 has no built-in crossfade; not faked |
+| Alarm clock: multiple alarms, weekday masks, one-time alarms | Complete | Per-alarm PendingIntent identity; unit-tested scheduling math |
+| Alarm clock: 15-min bounded ringing, gradual volume, vibration | Complete | Auto-silence safety; bounded wake lock always released |
+| Alarm clock: wake-up challenges (math 3 levels, phrase) + emergency stop | Complete | Emergency stop never requires the challenge |
+| Alarm clock: snooze | Complete | Configurable per alarm + notification action |
+| Alarm recovery: boot, app update, clock change, timezone change | Complete | TIME_CHANGED + TIMEZONE_CHANGED receivers added |
+| Unified reminder engine: custom reminders (14 categories, days, snooze) | Complete | Separate from alarms; notification snooze actions |
+| Tasks: recurrence (daily/weekdays/weekly/monthly) | Complete | Completion keeps history and spawns next occurrence in one transaction |
+| Tasks: subtasks | Complete | Add/toggle/delete, cascade with parent |
+| Tasks: views (Today/Upcoming/Overdue/All/Completed) | Complete | Quick due chips (today/tomorrow/next week); full calendar picker planned |
+| Journal: AES-256-GCM encryption at rest (Android Keystore) | Complete | Legacy plaintext entries stay readable; backup disabled for privacy |
+| Journal: biometric/credential lock | Complete | Opt-in from journal header; needs device verification |
+| Focus: custom-duration timer + honest history | Complete | Finished and partial sessions both recorded |
+| Animation: graphicsLayer-backed circle scaling | Complete | Breathing + emergency circles; GPU layer, no per-frame recomposition |
+| Breathing: monotonic-clock tick alignment | Complete | elapsedRealtime-anchored; no drift from engine |
+| Database migration v1→v2 (no data loss) | Complete | Explicit migration; destructive fallback removed |
+| Widgets (Glance) | Planned | v0.3 as scheduled; not started |
+| Location-aware features | Planned | v0.3+; nothing implemented, nothing claimed |
+| Backup/export UI | Planned | v0.3 |
+
+Not device-verified yet: alarm firing under Doze on the owner's phone,
+biometric prompt UX, migration on a real v0.1.0 install.

@@ -180,6 +180,13 @@ fun MeditationScreen(onNavigate: (String) -> Unit) {
             }
         }
 
+        item {
+            com.core.selfmastery.feature.music.ContextMusicSection(
+                title = "Meditation music",
+                categoryName = "Meditation",
+            )
+        }
+
         item { SectionHeader("Choose a practice") }
         items(Techniques.size) { index ->
             val t = Techniques[index]

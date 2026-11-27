@@ -6,11 +6,14 @@ import com.core.selfmastery.core.alarm.NotificationHelper
 import com.core.selfmastery.core.audio.MusicController
 import com.core.selfmastery.core.audio.NoiseEngine
 import com.core.selfmastery.core.audio.ToneEngine
+import com.core.selfmastery.core.data.AlarmRepository
 import com.core.selfmastery.core.data.DisciplineRepository
+import com.core.selfmastery.core.data.FocusRepository
 import com.core.selfmastery.core.data.JournalRepository
 import com.core.selfmastery.core.data.MusicRepository
 import com.core.selfmastery.core.data.NutritionRepository
 import com.core.selfmastery.core.data.PracticeRepository
+import com.core.selfmastery.core.data.ReminderRepository
 import com.core.selfmastery.core.data.SettingsRepository
 import com.core.selfmastery.core.data.TaskRepository
 import com.core.selfmastery.core.data.WaterRepository
@@ -31,6 +34,9 @@ class AppContainer(context: Context) {
 
     private val appContext = context.applicationContext
 
+    /** Application context for system-facing helpers (alarm scheduling etc.). */
+    val context: Context get() = appContext
+
     /** Main-scoped scope for UI-facing singletons like the music controller. */
     val appScope: CoroutineScope by lazy { CoroutineScope(SupervisorJob() + Dispatchers.Main) }
 
@@ -39,12 +45,21 @@ class AppContainer(context: Context) {
 
     val disciplineRepository: DisciplineRepository by lazy { DisciplineRepository(database.disciplineDao()) }
     val waterRepository: WaterRepository by lazy { WaterRepository(database.waterDao()) }
-    val taskRepository: TaskRepository by lazy { TaskRepository(database.taskDao()) }
-    val journalRepository: JournalRepository by lazy { JournalRepository(database.journalDao()) }
+    val taskRepository: TaskRepository by lazy { TaskRepository(database.taskDao(), database.subtaskDao()) }
+    val journalRepository: JournalRepository by lazy {
+        JournalRepository(
+            dao = database.journalDao(),
+            encrypt = { com.core.selfmastery.core.security.JournalCrypto.encrypt(it) },
+            decrypt = { com.core.selfmastery.core.security.JournalCrypto.decrypt(it) },
+        )
+    }
     val workoutRepository: WorkoutRepository by lazy { WorkoutRepository(database.workoutDao()) }
     val practiceRepository: PracticeRepository by lazy { PracticeRepository(database.practiceDao()) }
     val nutritionRepository: NutritionRepository by lazy { NutritionRepository(database.mealDao()) }
-    val musicRepository: MusicRepository by lazy { MusicRepository(database.trackDao()) }
+    val musicRepository: MusicRepository by lazy { MusicRepository(database.musicDao()) }
+    val alarmRepository: AlarmRepository by lazy { AlarmRepository(database.alarmDao()) }
+    val reminderRepository: ReminderRepository by lazy { ReminderRepository(database.reminderDao()) }
+    val focusRepository: FocusRepository by lazy { FocusRepository(database.focusDao()) }
 
     val alarmScheduler: AlarmScheduler by lazy { AlarmScheduler(appContext) }
     val notificationHelper: NotificationHelper by lazy { NotificationHelper(appContext) }

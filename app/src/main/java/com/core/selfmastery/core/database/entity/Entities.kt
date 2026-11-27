@@ -1,7 +1,11 @@
 package com.core.selfmastery.core.database.entity
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
+import androidx.room.ForeignKey
+import androidx.room.Index
 import androidx.room.PrimaryKey
+import com.core.selfmastery.core.util.WeekDays
 
 /** One row per calendar day for the discipline / celibacy journey. */
 @Entity(tableName = "discipline_entries")
@@ -24,7 +28,17 @@ data class WaterEntry(
     val drinkType: String, // WATER, TEA, COFFEE, MILK, JUICE, OTHER
 )
 
-/** Personal task. */
+/** Recurrence modes for tasks. */
+object Recurrence {
+    const val NONE = "NONE"
+    const val DAILY = "DAILY"
+    const val WEEKDAYS = "WEEKDAYS"
+    const val WEEKLY = "WEEKLY"
+    const val MONTHLY = "MONTHLY"
+    val ALL = listOf(NONE, DAILY, WEEKDAYS, WEEKLY, MONTHLY)
+}
+
+/** Personal task with optional recurrence (added in schema v2). */
 @Entity(tableName = "tasks")
 data class TaskEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -36,6 +50,29 @@ data class TaskEntity(
     val completed: Boolean = false,
     val completedAt: Long? = null,
     val createdAt: Long = System.currentTimeMillis(),
+    @ColumnInfo(defaultValue = "NONE") val recurrence: String = Recurrence.NONE,
+    @ColumnInfo(defaultValue = "0") val sortOrder: Int = 0,
+)
+
+/** Subtask belonging to a task (schema v2). */
+@Entity(
+    tableName = "subtasks",
+    foreignKeys = [
+        ForeignKey(
+            entity = TaskEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["taskId"],
+            onDelete = ForeignKey.CASCADE,
+        )
+    ],
+    indices = [Index("taskId")],
+)
+data class SubtaskEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val taskId: Long,
+    val title: String,
+    val done: Boolean = false,
+    val position: Int = 0,
 )
 
 /** Private journal entry. */
@@ -91,13 +128,182 @@ data class MealEntry(
     val proteinG: Int? = null,
 )
 
-/** Imported personal audio track. */
-@Entity(tableName = "tracks")
-data class TrackEntity(
+// ---------------------------------------------------------------------------
+// Music system (schema v2) — many-to-many categories and playlists.
+// One physical audio file can belong to any number of categories/playlists.
+// ---------------------------------------------------------------------------
+
+/** Imported personal audio track (successor of the v1 `tracks` table). */
+@Entity(tableName = "audio_tracks")
+data class AudioTrack(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val title: String,
     val uri: String,
-    val category: String = "Personal",
     val isFavorite: Boolean = false,
     val addedAt: Long = System.currentTimeMillis(),
+)
+
+/** A music category. Built-in ones are seeded; the owner can add more. */
+@Entity(tableName = "music_categories", indices = [Index(value = ["name"], unique = true)])
+data class MusicCategory(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val builtin: Boolean = false,
+    val sortOrder: Int = 0,
+) {
+    companion object {
+        /** Built-in categories, in display order. */
+        val BUILTIN = listOf(
+            "Meditation", "Yoga", "Stretching", "Cardio", "Strength", "Calisthenics",
+            "Gym", "Combat", "Relaxation", "Sleep", "Deep Focus", "Study",
+            "Motivation", "Walking", "Nature", "Ambient",
+        )
+
+        /** Maps v0.1.0 category strings onto v0.2.0 category names. */
+        fun fromV1(raw: String): String = when (raw.trim().lowercase()) {
+            "personal" -> "Personal"
+            "relaxation" -> "Relaxation"
+            "meditation" -> "Meditation"
+            "deep focus" -> "Deep Focus"
+            "study" -> "Study"
+            "workout" -> "Gym"
+            "motivation" -> "Motivation"
+            "sleep" -> "Sleep"
+            "nature" -> "Nature"
+            "ambient" -> "Ambient"
+            else -> raw.trim().ifBlank { "Personal" }
+        }
+    }
+}
+
+/** Track <-> category membership. */
+@Entity(
+    tableName = "track_categories",
+    primaryKeys = ["trackId", "categoryId"],
+    foreignKeys = [
+        ForeignKey(
+            entity = AudioTrack::class,
+            parentColumns = ["id"],
+            childColumns = ["trackId"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+        ForeignKey(
+            entity = MusicCategory::class,
+            parentColumns = ["id"],
+            childColumns = ["categoryId"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
+    indices = [Index("trackId"), Index("categoryId")],
+)
+data class TrackCategoryCrossRef(
+    val trackId: Long,
+    val categoryId: Long,
+)
+
+/** A user playlist. */
+@Entity(tableName = "playlists")
+data class Playlist(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val createdAt: Long = System.currentTimeMillis(),
+)
+
+/** Ordered playlist membership. */
+@Entity(
+    tableName = "playlist_tracks",
+    primaryKeys = ["playlistId", "trackId"],
+    foreignKeys = [
+        ForeignKey(
+            entity = Playlist::class,
+            parentColumns = ["id"],
+            childColumns = ["playlistId"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+        ForeignKey(
+            entity = AudioTrack::class,
+            parentColumns = ["id"],
+            childColumns = ["trackId"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
+    indices = [Index("playlistId"), Index("trackId")],
+)
+data class PlaylistTrackCrossRef(
+    val playlistId: Long,
+    val trackId: Long,
+    val position: Int = 0,
+)
+
+// ---------------------------------------------------------------------------
+// Alarm clock (schema v2)
+// ---------------------------------------------------------------------------
+
+/** Wake-up challenge types. */
+object AlarmChallenge {
+    const val NONE = "NONE"
+    const val MATH = "MATH"
+    const val PHRASE = "PHRASE"
+    val ALL = listOf(NONE, MATH, PHRASE)
+}
+
+/**
+ * A wake-up alarm. `daysMask` is a MON..SUN bitmask (see [WeekDays]);
+ * 0 means a one-time alarm that fires at its next occurrence and disables itself.
+ */
+@Entity(tableName = "alarms")
+data class AlarmEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val label: String = "Alarm",
+    val hour: Int, // 0..23
+    val minute: Int, // 0..59
+    val daysMask: Int = WeekDays.EVERY_DAY,
+    val enabled: Boolean = true,
+    val vibrate: Boolean = true,
+    val challenge: String = AlarmChallenge.NONE,
+    val challengeLevel: Int = 1, // 1 easy .. 3 hard
+    val snoozeMinutes: Int = 9,
+    val ringMinutes: Int = 15,
+    val gradualVolume: Boolean = true,
+    val createdAt: Long = System.currentTimeMillis(),
+)
+
+/**
+ * A user-created reminder (informational, unlike a wake-up alarm).
+ * `daysMask` works like on [AlarmEntity]; 0 means one-time.
+ */
+@Entity(tableName = "reminders")
+data class ReminderEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val label: String,
+    val category: String = "Custom",
+    val minuteOfDay: Int, // 0..1439
+    val daysMask: Int = WeekDays.EVERY_DAY,
+    val enabled: Boolean = true,
+    val vibrate: Boolean = true,
+    val snoozeMinutes: Int = 5,
+    val createdAt: Long = System.currentTimeMillis(),
+) {
+    companion object {
+        val CATEGORIES = listOf(
+            "Hydration", "Meals", "Workout", "Meditation", "Breathing", "Sleep",
+            "Bedtime", "Wake-up", "Tasks", "Study", "Focus", "Discipline",
+            "Journal", "Custom",
+        )
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Focus sessions (schema v2)
+// ---------------------------------------------------------------------------
+
+/** A completed (or abandoned) focus session. */
+@Entity(tableName = "focus_sessions")
+data class FocusSessionEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val startedAt: Long,
+    val plannedMin: Int,
+    val actualMin: Int,
+    val taskId: Long? = null,
+    val completed: Boolean = false,
 )

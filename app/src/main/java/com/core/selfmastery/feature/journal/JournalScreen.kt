@@ -13,6 +13,8 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Book
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.LockOpen
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -29,6 +31,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
@@ -47,14 +50,27 @@ import com.core.selfmastery.core.util.VM
 import com.core.selfmastery.di.AppContainer
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-class JournalViewModel(container: AppContainer) : ViewModel() {
+class JournalViewModel(
+    container: AppContainer,
+    private val appContext: android.content.Context,
+) : ViewModel() {
     private val repo: JournalRepository = container.journalRepository
+    private val settings = container.settingsRepository
 
     val entries: StateFlow<List<JournalEntry>> =
         repo.observeAll().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val lockEnabled: StateFlow<Boolean> = settings.settingsFlow
+        .map { it.journalLockEnabled }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    fun setLockEnabled(enabled: Boolean) = viewModelScope.launch {
+        settings.setJournalLockEnabled(enabled)
+    }
 
     fun add(title: String?, text: String, kind: String) = viewModelScope.launch {
         repo.add(title, text, null, kind, kind)
@@ -62,8 +78,17 @@ class JournalViewModel(container: AppContainer) : ViewModel() {
 
     fun delete(id: Long) = viewModelScope.launch { repo.delete(id) }
 
+    /** Whether the device can authenticate with biometrics or device credential. */
+    fun canAuthenticate(): Boolean {
+        val manager = androidx.biometric.BiometricManager.from(appContext)
+        return manager.canAuthenticate(
+            androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_WEAK or
+                androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
+        ) == androidx.biometric.BiometricManager.BIOMETRIC_SUCCESS
+    }
+
     companion object {
-        val Factory = VM.factory { JournalViewModel(it) }
+        val Factory = VM.factory { JournalViewModel(it, it.context) }
     }
 }
 
@@ -71,6 +96,12 @@ class JournalViewModel(container: AppContainer) : ViewModel() {
 fun JournalScreen(onNavigate: (String) -> Unit) {
     val vm: JournalViewModel = viewModel(factory = JournalViewModel.Factory)
     val entries by vm.entries.collectAsStateWithLifecycle()
+    val lockEnabled by vm.lockEnabled.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+
+    // Lock gate: when enabled, journal content stays hidden until unlocked.
+    var unlocked by rememberSaveable { mutableStateOf(false) }
+    val needsUnlock = lockEnabled && !unlocked
 
     var showAdd by rememberSaveable { mutableStateOf(false) }
     var newTitle by rememberSaveable { mutableStateOf("") }
@@ -83,15 +114,69 @@ fun JournalScreen(onNavigate: (String) -> Unit) {
             Column(Modifier.padding(horizontal = 16.dp)) {
                 ScreenHeader(
                     title = "Private journal",
-                    subtitle = "Written by you, for you. Stored only on this device.",
+                    subtitle = "Written by you, for you. Encrypted on this device.",
                     trailing = {
-                        IconButton(onClick = { onNavigate(com.core.selfmastery.navigation.Destinations.HOME) }) {
-                            Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back")
+                        Row {
+                            IconButton(onClick = {
+                                if (vm.canAuthenticate()) vm.setLockEnabled(!lockEnabled)
+                            }) {
+                                Icon(
+                                    if (lockEnabled) Icons.Outlined.Lock else Icons.Outlined.LockOpen,
+                                    contentDescription = if (lockEnabled) "Disable biometric lock" else "Enable biometric lock",
+                                    tint = if (lockEnabled) MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            IconButton(onClick = { onNavigate(com.core.selfmastery.navigation.Destinations.HOME) }) {
+                                Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back")
+                            }
                         }
                     },
                 )
             }
 
+            if (needsUnlock) {
+                CoreCard(Modifier.padding(16.dp)) {
+                    Column(horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
+                        Icon(
+                            Icons.Outlined.Lock,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                        Spacer(Modifier.padding(8.dp))
+                        Text("Journal locked", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            "Entries are encrypted and hidden until you unlock with your fingerprint or device credential.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Spacer(Modifier.padding(10.dp))
+                        Button(onClick = {
+                            val executor = androidx.core.content.ContextCompat.getMainExecutor(context)
+                            val prompt = androidx.biometric.BiometricPrompt(
+                                context as androidx.fragment.app.FragmentActivity,
+                                executor,
+                                object : androidx.biometric.BiometricPrompt.AuthenticationCallback() {
+                                    override fun onAuthenticationSucceeded(result: androidx.biometric.BiometricPrompt.AuthenticationResult) {
+                                        unlocked = true
+                                    }
+                                },
+                            )
+                            val info = androidx.biometric.BiometricPrompt.PromptInfo.Builder()
+                                .setTitle("Unlock journal")
+                                .setSubtitle("Confirm it's you")
+                                .setAllowedAuthenticators(
+                                    androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_WEAK or
+                                        androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
+                                )
+                                .build()
+                            prompt.authenticate(info)
+                        }) { Text("Unlock") }
+                    }
+                }
+            }
+
+            val journalList: @Composable () -> Unit = {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(
@@ -171,6 +256,9 @@ fun JournalScreen(onNavigate: (String) -> Unit) {
                     }
                 }
             }
+            }
+
+            if (!needsUnlock) journalList()
         }
 
         androidx.compose.material3.ExtendedFloatingActionButton(

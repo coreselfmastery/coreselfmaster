@@ -36,7 +36,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -195,7 +195,10 @@ private fun BreathingCircle() {
     }
 
     val phase = EmergencyPattern[phaseIndex]
-    val targetScale = if (phase.expand || (phase.label == "Hold" && EmergencyPattern[(phaseIndex + EmergencyPattern.size - 1) % EmergencyPattern.size].expand)) 1f else 0.62f
+    // The circle is expanded during "Breathe in" and stays expanded through a
+    // following Hold; it contracts on "Breathe out" and stays contracted after.
+    val previous = EmergencyPattern[(phaseIndex + EmergencyPattern.size - 1) % EmergencyPattern.size]
+    val targetScale = if (phase.expand || (phase.label == "Hold" && previous.expand)) 1f else 0.62f
     val scale by animateFloatAsState(
         targetValue = targetScale,
         animationSpec = tween(durationMillis = phase.seconds * 1000, easing = androidx.compose.animation.core.LinearEasing),
@@ -210,14 +213,16 @@ private fun BreathingCircle() {
             Box(
                 modifier = Modifier
                     .size(190.dp)
-                    .scale(1f)
                     .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)),
             )
             Box(
                 modifier = Modifier
                     .size(170.dp)
-                    .scale(scale)
+                    .graphicsLayer {
+                        scaleX = scale
+                        scaleY = scale
+                    }
                     .clip(CircleShape)
                     .background(
                         androidx.compose.ui.graphics.Brush.radialGradient(

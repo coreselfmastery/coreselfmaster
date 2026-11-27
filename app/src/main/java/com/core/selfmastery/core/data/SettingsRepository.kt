@@ -33,6 +33,8 @@ data class AppSettings(
     // Discipline
     val checkInReminderEnabled: Boolean = false,
     val checkInReminderMin: Int = 21 * 60,
+    // Privacy
+    val journalLockEnabled: Boolean = false,
 ) {
     val usesDefaultHydration: Boolean get() = waterTargetMl == 2500
 }
@@ -56,6 +58,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         windDownLeadMin = this[KEY_WIND_DOWN] ?: 30,
         checkInReminderEnabled = this[KEY_CHECKIN_REMINDER] ?: false,
         checkInReminderMin = this[KEY_CHECKIN_TIME] ?: (21 * 60),
+        journalLockEnabled = this[KEY_JOURNAL_LOCK] ?: false,
     )
 
     suspend fun setDisplayName(value: String) = edit { it[KEY_NAME] = value }
@@ -76,6 +79,8 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
     suspend fun setCheckInReminderEnabled(value: Boolean) = edit { it[KEY_CHECKIN_REMINDER] = value }
     suspend fun setCheckInReminderMin(value: Int) = edit { it[KEY_CHECKIN_TIME] = value.coerceIn(0, 1439) }
 
+    suspend fun setJournalLockEnabled(value: Boolean) = edit { it[KEY_JOURNAL_LOCK] = value }
+
     private suspend fun edit(block: (androidx.datastore.preferences.core.MutablePreferences) -> Unit) {
         store.edit { block(it) }
     }
@@ -95,6 +100,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         private val KEY_WIND_DOWN = intPreferencesKey("wind_down_lead_min")
         private val KEY_CHECKIN_REMINDER = booleanPreferencesKey("checkin_reminder_enabled")
         private val KEY_CHECKIN_TIME = intPreferencesKey("checkin_reminder_min")
+        private val KEY_JOURNAL_LOCK = booleanPreferencesKey("journal_lock_enabled")
 
         fun fromContext(context: Context): SettingsRepository = SettingsRepository(context.settingsStore)
     }
