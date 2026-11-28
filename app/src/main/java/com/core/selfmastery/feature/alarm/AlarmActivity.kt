@@ -199,29 +199,32 @@ class AlarmActivity : ComponentActivity() {
             .apply { acquire(ringMinutes * 60_000L) }
 
         // Alarm sound: default system alarm sound, looping, USAGE_ALARM.
-        runCatching {
+        val soundStarted = runCatching {
             val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
                 ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
                 ?: Settings.System.DEFAULT_ALARM_ALERT_URI
                 ?: Settings.System.DEFAULT_NOTIFICATION_URI
-            if (uri != null) {
-                mediaPlayer = MediaPlayer().apply {
-                    setDataSource(applicationContext, uri)
-                    setAudioAttributes(
-                        AudioAttributes.Builder()
-                            .setUsage(AudioAttributes.USAGE_ALARM)
-                            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                            .build()
-                    )
-                    isLooping = true
-                    if (alarm.gradualVolume) setVolume(0.15f, 0.15f) else setVolume(1f, 1f)
-                    prepare()
-                    start()
-                }
-            } else {
-                // Last resort: a generated two-tone alarm, still fully offline.
-                fallbackTone = ToneEngine().apply { startTone(660.0, 880.0, 0.85f) }
+            if (uri == null) return@runCatching false
+            mediaPlayer = MediaPlayer().apply {
+                setDataSource(applicationContext, uri)
+                setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_ALARM)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                        .build()
+                )
+                isLooping = true
+                if (alarm.gradualVolume) setVolume(0.15f, 0.15f) else setVolume(1f, 1f)
+                prepare()
+                start()
             }
+            true
+        }.getOrDefault(false)
+        if (!soundStarted) {
+            // A broken system sound must never mean a silent alarm.
+            runCatching { mediaPlayer?.release() }
+            mediaPlayer = null
+            fallbackTone = ToneEngine().apply { startTone(660.0, 880.0, 0.85f) }
         }
 
         if (alarm.vibrate) startVibration()
