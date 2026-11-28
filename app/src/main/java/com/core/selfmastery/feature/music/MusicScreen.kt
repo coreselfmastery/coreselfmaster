@@ -235,7 +235,7 @@ fun MusicScreen(onNavigate: (String) -> Unit) {
             ScreenHeader(
                 title = "Music",
                 subtitle = "Your files. Your categories. Your playlists.",
-                onBack = { onNavigate(com.core.selfmastery.navigation.Destinations.LIBRARY) },
+                onBack = { onNavigate(com.core.selfmastery.navigation.Destinations.BACK) },
             )
         }
 

@@ -95,6 +95,7 @@ fun AlarmsScreen(onNavigate: (String) -> Unit) {
         Column(Modifier.padding(horizontal = 16.dp)) {
             ScreenHeader(
                 title = "Alarms",
+                onBack = { onNavigate(com.core.selfmastery.navigation.Destinations.BACK) },
                 subtitle = "Reliable wake-up with a challenge — and always a way out.",
                 trailing = {
                     IconButton(onClick = { showEditor = true }) {

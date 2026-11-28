@@ -122,7 +122,7 @@ fun JournalScreen(onNavigate: (String) -> Unit) {
                     eyebrow = "JOURNAL",
                     title = "Private journal",
                     subtitle = "Written by you, for you. Encrypted on this device.",
-                    onBack = { onNavigate(com.core.selfmastery.navigation.Destinations.HOME) },
+                    onBack = { onNavigate(com.core.selfmastery.navigation.Destinations.BACK) },
                     trailing = {
                         Row {
                             IconButton(onClick = {

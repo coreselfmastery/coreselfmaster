@@ -123,7 +123,7 @@ fun JapaScreen(onNavigate: (String) -> Unit) {
                     eyebrow = "LIFE • JAPA",
                     title = "Repeat the name",
                     subtitle = "One bead at a time. 108 completes a mala.",
-                    onBack = { onNavigate(Destinations.LIFE) },
+                    onBack = { onNavigate(com.core.selfmastery.navigation.Destinations.BACK) },
                 )
             }
             item {

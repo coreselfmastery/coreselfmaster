@@ -164,7 +164,7 @@ fun BreathingScreen(initialTechniqueId: String, onNavigate: (String) -> Unit) {
                 eyebrow = "BREATHING",
                 title = "Command the breath",
                 subtitle = "Slow exhales switch on the body's built-in brake.",
-                onBack = { onNavigate(Destinations.WELLNESS) },
+                onBack = { onNavigate(com.core.selfmastery.navigation.Destinations.BACK) },
                 trailing = {
                     IconButton(onClick = {
                         if (settings.voiceEnabled) {

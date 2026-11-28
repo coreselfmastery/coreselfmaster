@@ -162,7 +162,7 @@ fun TasksScreen(onNavigate: (String) -> Unit) {
             ScreenHeader(
                 title = "Tasks",
                 subtitle = "Plan the work. Work the plan. Repeat what matters.",
-                onBack = { onNavigate(com.core.selfmastery.navigation.Destinations.HOME) },
+                onBack = { onNavigate(com.core.selfmastery.navigation.Destinations.BACK) },
             )
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(TaskView.entries) { view ->

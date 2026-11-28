@@ -203,7 +203,7 @@ fun SettingsScreen(onNavigate: (String) -> Unit) {
             ScreenHeader(
                 title = "Settings",
                 subtitle = "Set it up once; let it serve you daily.",
-                onBack = { onNavigate(com.core.selfmastery.navigation.Destinations.HOME) },
+                onBack = { onNavigate(com.core.selfmastery.navigation.Destinations.BACK) },
             )
         }
 

@@ -127,7 +127,7 @@ fun HydrationScreen(onNavigate: (String) -> Unit) {
                 eyebrow = "HYDRATION",
                 title = "Water is discipline",
                 subtitle = "Small sips, repeated. The body keeps the score.",
-                onBack = { onNavigate(com.core.selfmastery.navigation.Destinations.HOME) },
+                onBack = { onNavigate(com.core.selfmastery.navigation.Destinations.BACK) },
             )
         }
 

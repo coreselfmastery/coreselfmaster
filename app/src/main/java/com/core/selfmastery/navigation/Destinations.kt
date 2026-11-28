@@ -24,6 +24,9 @@ object Destinations {
     const val LIBRARY = "library"
     const val LIFE = "life"
 
+    /** Pseudo-route: pop the back stack (falls back to Home). Never a real screen. */
+    const val BACK = "__back__"
+
     // Secondary destinations
     const val TASKS = "tasks"
     const val JOURNAL = "journal"

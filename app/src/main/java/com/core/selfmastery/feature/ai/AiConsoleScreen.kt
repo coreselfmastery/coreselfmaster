@@ -171,7 +171,7 @@ fun AiConsoleScreen(onNavigate: (String) -> Unit) {
                     eyebrow = "CORE AI",
                     title = "Ask. Log. Plan.",
                     subtitle = "On-device • rule-based • private. No cloud, no pretense.",
-                    onBack = { onNavigate(com.core.selfmastery.navigation.Destinations.HOME) },
+                    onBack = { onNavigate(com.core.selfmastery.navigation.Destinations.BACK) },
                     trailing = {
                         Row {
                             IconButton(onClick = { showVoice = true }) {

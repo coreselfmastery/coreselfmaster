@@ -84,12 +84,19 @@ fun CsmApp(
     val snackbarHost = remember { SnackbarHostState() }
 
     val navigate: (String) -> Unit = { route ->
-        val topLevel = Destinations.topLevel.contains(route.substringBefore('?'))
-        navController.navigate(route) {
-            if (topLevel) {
-                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                launchSingleTop = true
-                restoreState = true
+        if (route == Destinations.BACK) {
+            // Go back to wherever the person actually came from.
+            if (!navController.popBackStack()) {
+                navController.navigate(Destinations.HOME) { launchSingleTop = true }
+            }
+        } else {
+            val topLevel = Destinations.topLevel.contains(route.substringBefore('?'))
+            navController.navigate(route) {
+                if (topLevel) {
+                    popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                    launchSingleTop = true
+                    restoreState = true
+                }
             }
         }
     }

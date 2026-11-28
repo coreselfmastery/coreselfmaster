@@ -110,7 +110,7 @@ fun MeditationScreen(onNavigate: (String) -> Unit) {
                 eyebrow = "MEDITATION",
                 title = "Stillness is a strength drill",
                 subtitle = "Sit. Breathe. Return. Repeat.",
-                onBack = { onNavigate(com.core.selfmastery.navigation.Destinations.WELLNESS) },
+                onBack = { onNavigate(com.core.selfmastery.navigation.Destinations.BACK) },
             )
         }
 

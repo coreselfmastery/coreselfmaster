@@ -275,7 +275,7 @@ fun FocusScreen(onNavigate: (String) -> Unit) {
         ScreenHeader(
             title = "Focus",
             subtitle = "Deep work in blocks you choose — not forced Pomodoros.",
-            onBack = { onNavigate(com.core.selfmastery.navigation.Destinations.HOME) },
+            onBack = { onNavigate(com.core.selfmastery.navigation.Destinations.BACK) },
         )
 
         CoreCard(Modifier.padding(top = 8.dp)) {

@@ -150,7 +150,7 @@ fun WorkoutScreen(initialPlanId: String = "", onNavigate: (String) -> Unit) {
                     "DONE" -> "Logged to history."
                     else -> "Pick exercises; the timer keeps you honest."
                 },
-                onBack = { onNavigate(com.core.selfmastery.navigation.Destinations.FITNESS) },
+                onBack = { onNavigate(com.core.selfmastery.navigation.Destinations.BACK) },
             )
         }
 

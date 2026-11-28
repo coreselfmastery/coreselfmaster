@@ -98,6 +98,7 @@ fun RemindersScreen(onNavigate: (String) -> Unit) {
         Column(Modifier.padding(horizontal = 16.dp)) {
             ScreenHeader(
                 title = "Reminders",
+                onBack = { onNavigate(com.core.selfmastery.navigation.Destinations.BACK) },
                 subtitle = "Informational nudges — separate from your alarms.",
                 trailing = {
                     Row {
