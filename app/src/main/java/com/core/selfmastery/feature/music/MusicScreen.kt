@@ -38,6 +38,10 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Slider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import kotlinx.coroutines.delay
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -182,6 +186,8 @@ class MusicViewModel(container: AppContainer) : ViewModel() {
     }
 
     fun playPause() = controller.playPause()
+    fun seekTo(positionMs: Long) = controller.seekTo(positionMs)
+    fun setSpeed(speed: Float) = controller.setSpeed(speed)
     fun next() = controller.next()
     fun previous() = controller.previous()
     fun setSleepTimer(minutes: Int?) = controller.setSleepTimer(minutes)
@@ -383,11 +389,53 @@ private fun NowPlayingCard(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Text(
-                if (state.nowPlaying.isPlaying) "Playing now" else "Paused",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                EqualizerBars(active = state.nowPlaying.isPlaying)
+                Text(
+                    if (state.nowPlaying.isPlaying) "Playing now" else "Paused",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 10.dp),
+                )
+            }
+            val np = state.nowPlaying
+            var livePos by remember(np.title, np.positionMs, np.isPlaying) { mutableStateOf(np.positionMs) }
+            var dragging by remember { mutableStateOf(false) }
+            var dragPos by remember { mutableStateOf(0f) }
+            LaunchedEffect(np.title, np.positionMs, np.isPlaying) {
+                while (np.isPlaying) {
+                    delay(500)
+                    livePos = (livePos + 500).coerceAtMost(np.durationMs.coerceAtLeast(0))
+                }
+            }
+            if (np.durationMs > 0) {
+                Slider(
+                    value = if (dragging) dragPos else livePos.toFloat().coerceIn(0f, np.durationMs.toFloat()),
+                    onValueChange = {
+                        dragging = true
+                        dragPos = it
+                    },
+                    onValueChangeFinished = {
+                        dragging = false
+                        livePos = dragPos.toLong()
+                        vm.seekTo(dragPos.toLong())
+                    },
+                    valueRange = 0f..np.durationMs.toFloat(),
+                )
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        formatClock(if (dragging) dragPos.toLong() else livePos),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        formatClock(np.durationMs),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
             Spacer(Modifier.height(8.dp))
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
@@ -414,6 +462,23 @@ private fun NowPlayingCard(
                 }
             }
             Spacer(Modifier.height(8.dp))
+            var speed by remember { mutableStateOf(1f) }
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                listOf(0.75f, 1f, 1.25f, 1.5f).forEach { option ->
+                    com.core.selfmastery.core.design.components.PillChip(
+                        text = if (option == 1f) "1x" else "${option}x",
+                        selected = speed == option,
+                        onClick = {
+                            speed = option
+                            vm.setSpeed(option)
+                        },
+                    )
+                }
+            }
+            Spacer(Modifier.height(4.dp))
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.fillMaxWidth(),
@@ -637,4 +702,10 @@ internal fun NameDialog(title: String, onDismiss: () -> Unit, onSave: (String) -
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
+}
+
+
+private fun formatClock(ms: Long): String {
+    val totalSeconds = (ms / 1000).coerceAtLeast(0)
+    return "%d:%02d".format(totalSeconds / 60, totalSeconds % 60)
 }
