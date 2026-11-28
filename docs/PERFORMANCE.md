@@ -39,7 +39,11 @@ The owner's phone is low-end. The rule: **more features must never mean more dra
 - All animations are `graphicsLayer`-backed (`scale`, alpha, animated floats) — the
   breathing circle, bottle fill and progress rings animate on the render thread
   without recomposing layouts per frame.
-- Screen transitions are lightweight fades.
+- Press feedback is a `graphicsLayer` scale only; it never triggers relayout.
+- Motion durations and easings live in `core/design/theme/Motion.kt`. Screens do not
+  hardcode animation timings.
+- Screen transitions are short fades with a tiny horizontal offset. Turning on
+  Settings → Reduce motion collapses screen and component transitions to instant cuts.
 
 ## Startup
 

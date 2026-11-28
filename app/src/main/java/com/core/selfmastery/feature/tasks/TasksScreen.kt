@@ -9,11 +9,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.ExpandLess
@@ -161,11 +161,7 @@ fun TasksScreen(onNavigate: (String) -> Unit) {
             ScreenHeader(
                 title = "Tasks",
                 subtitle = "Plan the work. Work the plan. Repeat what matters.",
-                trailing = {
-                    IconButton(onClick = { onNavigate(com.core.selfmastery.navigation.Destinations.HOME) }) {
-                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back")
-                    }
-                },
+                onBack = { onNavigate(com.core.selfmastery.navigation.Destinations.HOME) },
             )
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(TaskView.entries) { view ->
@@ -200,7 +196,7 @@ fun TasksScreen(onNavigate: (String) -> Unit) {
                                 label = { Text("What needs doing?") },
                                 modifier = Modifier.fillMaxWidth(),
                             )
-                            Spacer(Modifier.padding(6.dp))
+                            Spacer(Modifier.height(6.dp))
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 listOf(0 to "Low", 1 to "Normal", 2 to "High").forEach { (value, label) ->
                                     PillChip(
@@ -210,7 +206,7 @@ fun TasksScreen(onNavigate: (String) -> Unit) {
                                     )
                                 }
                             }
-                            Spacer(Modifier.padding(4.dp))
+                            Spacer(Modifier.height(4.dp))
                             Text("Due", style = MaterialTheme.typography.labelMedium)
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 listOf(null to "Someday", 0 to "Today", 1 to "Tomorrow", 7 to "Next week").forEach { (offset, label) ->
@@ -221,7 +217,7 @@ fun TasksScreen(onNavigate: (String) -> Unit) {
                                     )
                                 }
                             }
-                            Spacer(Modifier.padding(4.dp))
+                            Spacer(Modifier.height(4.dp))
                             Text("Repeat", style = MaterialTheme.typography.labelMedium)
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 listOf(
@@ -238,7 +234,7 @@ fun TasksScreen(onNavigate: (String) -> Unit) {
                                     )
                                 }
                             }
-                            Spacer(Modifier.padding(6.dp))
+                            Spacer(Modifier.height(6.dp))
                             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Button(
                                     onClick = {

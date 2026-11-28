@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
@@ -98,7 +99,7 @@ fun SleepScreen(onNavigate: (String) -> Unit) {
             CoreCard(Modifier.padding(top = 14.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Outlined.Bedtime, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                    Spacer(Modifier.padding(6.dp))
+                    Spacer(Modifier.width(6.dp))
                     Column(Modifier.weight(1f)) {
                         Text(
                             "Bedtime ${TimeUtils.minutesOfDayToLabel(settings.bedtimeMin)}  •  Wake ${TimeUtils.minutesOfDayToLabel(settings.waketimeMin)}",

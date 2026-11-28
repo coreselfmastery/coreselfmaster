@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
@@ -145,14 +146,14 @@ fun NutritionScreen(onNavigate: (String) -> Unit) {
                             )
                         }
                     }
-                    Spacer(Modifier.padding(6.dp))
+                    Spacer(Modifier.height(6.dp))
                     OutlinedTextField(
                         value = description,
                         onValueChange = { description = it },
                         label = { Text("What did you eat?") },
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    Spacer(Modifier.padding(4.dp))
+                    Spacer(Modifier.height(4.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedTextField(
                             value = calories,
@@ -167,7 +168,7 @@ fun NutritionScreen(onNavigate: (String) -> Unit) {
                             modifier = Modifier.weight(1f),
                         )
                     }
-                    Spacer(Modifier.padding(6.dp))
+                    Spacer(Modifier.height(6.dp))
                     Button(
                         onClick = {
                             vm.add(

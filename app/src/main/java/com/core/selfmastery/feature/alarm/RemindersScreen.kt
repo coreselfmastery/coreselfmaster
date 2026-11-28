@@ -120,7 +120,7 @@ fun RemindersScreen(onNavigate: (String) -> Unit) {
             }
         } else {
             LazyColumn(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxWidth().weight(1f),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
             ) {
                 items(reminders.size, key = { reminders[it].id }) { index ->

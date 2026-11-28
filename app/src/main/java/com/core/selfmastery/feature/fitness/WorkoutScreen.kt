@@ -11,13 +11,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.FitnessCenter
 import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -115,11 +113,7 @@ fun WorkoutScreen(onNavigate: (String) -> Unit) {
                     "DONE" -> "Logged to history."
                     else -> "Pick exercises; the timer keeps you honest."
                 },
-                trailing = {
-                    IconButton(onClick = { onNavigate(com.core.selfmastery.navigation.Destinations.FITNESS) }) {
-                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back")
-                    }
-                },
+                onBack = { onNavigate(com.core.selfmastery.navigation.Destinations.FITNESS) },
             )
         }
 

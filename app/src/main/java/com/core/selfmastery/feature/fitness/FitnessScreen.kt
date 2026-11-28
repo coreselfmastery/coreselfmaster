@@ -10,21 +10,19 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.FitnessCenter
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -88,26 +86,29 @@ fun FitnessScreen(onNavigate: (String) -> Unit) {
             ScreenHeader(
                 title = "Fitness",
                 subtitle = "The body keeps the score.",
-                trailing = {
-                    IconButton(onClick = { onNavigate(com.core.selfmastery.navigation.Destinations.HOME) }) {
-                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back")
-                    }
-                },
             )
         }
 
         item {
-            Button(
+            com.core.selfmastery.core.design.components.CoreClickableCard(
                 onClick = { onNavigate(com.core.selfmastery.navigation.Destinations.WORKOUT) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(88.dp),
             ) {
-                androidx.compose.foundation.layout.Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Icon(Icons.Outlined.PlayArrow, contentDescription = null)
-                    Text("Build & start workout", maxLines = 1)
+                    com.core.selfmastery.core.design.components.IconBadge(
+                        Icons.Outlined.PlayArrow,
+                        size = 44.dp,
+                    )
+                    Column(Modifier.weight(1f)) {
+                        Text("Build & start workout", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            "Pick movements, set reps and rest — a guided session with a set-by-set timer.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
         }
@@ -119,7 +120,7 @@ fun FitnessScreen(onNavigate: (String) -> Unit) {
             CoreCard(Modifier.padding(vertical = 4.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Outlined.FitnessCenter, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                    Spacer(Modifier.padding(6.dp))
+                    Spacer(Modifier.width(6.dp))
                     Column(Modifier.weight(1f)) {
                         Text(plan.name, style = MaterialTheme.typography.titleMedium)
                         Text(

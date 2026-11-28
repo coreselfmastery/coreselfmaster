@@ -35,6 +35,8 @@ data class AppSettings(
     val checkInReminderMin: Int = 21 * 60,
     // Privacy
     val journalLockEnabled: Boolean = false,
+    // Accessibility / performance
+    val reduceMotion: Boolean = false,
 ) {
     val usesDefaultHydration: Boolean get() = waterTargetMl == 2500
 }
@@ -59,6 +61,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         checkInReminderEnabled = this[KEY_CHECKIN_REMINDER] ?: false,
         checkInReminderMin = this[KEY_CHECKIN_TIME] ?: (21 * 60),
         journalLockEnabled = this[KEY_JOURNAL_LOCK] ?: false,
+        reduceMotion = this[KEY_REDUCE_MOTION] ?: false,
     )
 
     suspend fun setDisplayName(value: String) = edit { it[KEY_NAME] = value }
@@ -81,6 +84,8 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
 
     suspend fun setJournalLockEnabled(value: Boolean) = edit { it[KEY_JOURNAL_LOCK] = value }
 
+    suspend fun setReduceMotion(value: Boolean) = edit { it[KEY_REDUCE_MOTION] = value }
+
     private suspend fun edit(block: (androidx.datastore.preferences.core.MutablePreferences) -> Unit) {
         store.edit { block(it) }
     }
@@ -101,6 +106,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         private val KEY_CHECKIN_REMINDER = booleanPreferencesKey("checkin_reminder_enabled")
         private val KEY_CHECKIN_TIME = intPreferencesKey("checkin_reminder_min")
         private val KEY_JOURNAL_LOCK = booleanPreferencesKey("journal_lock_enabled")
+        private val KEY_REDUCE_MOTION = booleanPreferencesKey("reduce_motion")
 
         fun fromContext(context: Context): SettingsRepository = SettingsRepository(context.settingsStore)
     }

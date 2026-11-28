@@ -1,5 +1,6 @@
 package com.core.selfmastery.feature.ai
 
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -165,8 +166,10 @@ fun AiConsoleScreen(onNavigate: (String) -> Unit) {
         ) {
             item {
                 ScreenHeader(
-                    title = "CORE AI",
+                    eyebrow = "CORE AI",
+                    title = "Ask. Log. Plan.",
                     subtitle = "On-device • rule-based • private. No cloud, no pretense.",
+                    onBack = { onNavigate(com.core.selfmastery.navigation.Destinations.HOME) },
                     trailing = {
                         IconButton(onClick = { showHistory = !showHistory }) {
                             Icon(Icons.Outlined.History, contentDescription = "Action history")
@@ -198,16 +201,8 @@ fun AiConsoleScreen(onNavigate: (String) -> Unit) {
 
             if (thinking) {
                 item {
-                    Surface(
-                        color = MaterialTheme.colorScheme.surfaceContainer,
-                        shape = RoundedCornerShape(18.dp),
-                    ) {
-                        Text(
-                            "working…",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                        )
+                    com.core.selfmastery.core.design.theme.LocalCoreMotion.current.let { motion ->
+                        if (motion.enabled) TypingBubble() else StaticThinkingBubble()
                     }
                 }
             }
@@ -276,19 +271,29 @@ fun AiConsoleScreen(onNavigate: (String) -> Unit) {
                 maxLines = 4,
                 modifier = Modifier.weight(1f),
             )
-            IconButton(
+            val canSend = input.isNotBlank() && !thinking
+            Surface(
                 onClick = {
-                    vm.send(input, selectedAgent, onNavigate)
-                    input = ""
+                    if (canSend) {
+                        vm.send(input, selectedAgent, onNavigate)
+                        input = ""
+                    }
                 },
-                enabled = input.isNotBlank() && !thinking,
+                enabled = canSend,
+                shape = CircleShape,
+                color = if (canSend) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.surfaceContainerHigh,
+                modifier = Modifier.size(48.dp),
             ) {
-                Icon(
-                    Icons.AutoMirrored.Outlined.Send,
-                    contentDescription = "Send",
-                    tint = if (input.isNotBlank() && !thinking) MaterialTheme.colorScheme.primary
-                    else MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        Icons.AutoMirrored.Outlined.Send,
+                        contentDescription = "Send",
+                        tint = if (canSend) MaterialTheme.colorScheme.onPrimary
+                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
             }
         }
     }
@@ -347,6 +352,63 @@ private fun MessageBubble(message: ChatMessage) {
                 )
             }
         }
+    }
+}
+
+/**
+ * Three dots that pulse while the engine is working. Only used for the brief
+ * moment between send and reply; it stops entirely when the reply arrives.
+ */
+@Composable
+private fun TypingBubble() {
+    val transition = androidx.compose.animation.core.rememberInfiniteTransition(label = "typing")
+    val alphas = List(3) { index ->
+        transition.animateFloat(
+            initialValue = 0.25f,
+            targetValue = 1f,
+            animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+                animation = androidx.compose.animation.core.tween(
+                    durationMillis = 520,
+                    delayMillis = index * 140,
+                ),
+                repeatMode = androidx.compose.animation.core.RepeatMode.Reverse,
+            ),
+            label = "dot$index",
+        )
+    }
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        shape = RoundedCornerShape(18.dp),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            alphas.forEach { alpha ->
+                Box(
+                    Modifier
+                        .size(7.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primary.copy(alpha = alpha.value)),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun StaticThinkingBubble() {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        shape = RoundedCornerShape(18.dp),
+    ) {
+        Text(
+            "working…",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+        )
     }
 }
 

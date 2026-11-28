@@ -9,12 +9,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
@@ -116,6 +117,7 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
     fun setName(v: String) = apply { it.setDisplayName(v) }
     fun setTheme(v: ThemeMode) = apply { it.setThemeMode(v) }
     fun setAccent(v: String) = apply { it.setAccentHex(v) }
+    fun setReduceMotion(v: Boolean) = apply { it.setReduceMotion(v) }
     fun setWaterTarget(v: Int) = apply { it.setWaterTargetMl(v) }
     fun setWaterReminder(v: Boolean) = apply { it.setWaterReminderEnabled(v) }
     fun setWaterStart(v: Int) = apply { it.setWaterReminderStartMin(v) }
@@ -159,11 +161,7 @@ fun SettingsScreen(onNavigate: (String) -> Unit) {
             ScreenHeader(
                 title = "Settings",
                 subtitle = "Set it up once; let it serve you daily.",
-                trailing = {
-                    IconButton(onClick = { onNavigate(com.core.selfmastery.navigation.Destinations.HOME) }) {
-                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back")
-                    }
-                },
+                onBack = { onNavigate(com.core.selfmastery.navigation.Destinations.HOME) },
             )
         }
 
@@ -203,7 +201,12 @@ fun SettingsScreen(onNavigate: (String) -> Unit) {
                     Spacer(Modifier.height(10.dp))
                     Text("Accent color", style = MaterialTheme.typography.labelLarge)
                     Spacer(Modifier.height(6.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                    ) {
                         AccentChoices.forEach { (color, label) ->
                             val selected = s.accentHex.equals("#" + color.hexCode(), ignoreCase = true)
                             androidx.compose.material3.Surface(
@@ -212,13 +215,20 @@ fun SettingsScreen(onNavigate: (String) -> Unit) {
                                 color = color,
                                 border = if (selected)
                                     androidx.compose.foundation.BorderStroke(3.dp, MaterialTheme.colorScheme.onSurface)
-                                else null,
+                                else
+                                    androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)),
                                 modifier = Modifier
-                                    .height(44.dp)
-                                    .padding(4.dp),
+                                    .size(40.dp),
                             ) {}
                         }
                     }
+                    Spacer(Modifier.height(12.dp))
+                    SettingSwitch(
+                        title = "Reduce motion",
+                        subtitle = "Shorten animations for a calmer, faster experience on this device.",
+                        checked = s.reduceMotion,
+                        onChecked = { vm.setReduceMotion(it) },
+                    )
                 }
             }
         }

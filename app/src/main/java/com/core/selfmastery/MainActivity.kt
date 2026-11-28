@@ -18,11 +18,14 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.core.selfmastery.core.data.ThemeMode
 import com.core.selfmastery.core.design.theme.CoreTheme
@@ -66,7 +69,20 @@ class MainActivity : FragmentActivity() {
                 ThemeMode.LIGHT -> false
             }
 
-            CoreTheme(darkTheme = darkTheme, accentColorHex = current.accentHex) {
+            // Keep status/navigation bar icons readable when the owner forces a
+            // theme that differs from the system setting.
+            val view = LocalView.current
+            SideEffect {
+                val controller = WindowCompat.getInsetsController(window, view)
+                controller.isAppearanceLightStatusBars = !darkTheme
+                controller.isAppearanceLightNavigationBars = !darkTheme
+            }
+
+            CoreTheme(
+                darkTheme = darkTheme,
+                accentColorHex = current.accentHex,
+                reducedMotion = current.reduceMotion,
+            ) {
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     NotificationPermissionGate()
                     CsmApp(

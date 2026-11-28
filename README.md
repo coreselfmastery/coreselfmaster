@@ -18,10 +18,10 @@ music, soundscapes and progress analytics in one premium, quiet, offline app.
 | Launcher name | CORE |
 | Full name | CORE SELF MASTERY |
 | Tagline | Build Discipline. Master Yourself. |
-| Accent | Core Gold `#F5C542` on Midnight Black `#101114` |
+| Accent | Core Gold `#F5C542` on Obsidian `#0A0B0E` |
 | Audience | Men training discipline, celibacy and self-mastery |
 
-## What's inside (v0.1.0)
+## What's inside (v0.5.0)
 
 - **Home** — greeting, discipline streak, hydration, tasks, stoic counsel of the day, wind-down plan.
 - **Discipline** — daily check-in, streak & best streak, 8-week history grid, milestones (7→365 days),
@@ -37,8 +37,12 @@ music, soundscapes and progress analytics in one premium, quiet, offline app.
   and a frequencies/binaural lab with honest labeling.
 - **Tasks** — priorities, completion history. **Journal** — private, local, searchable, kind.
 - **Progress** — weekly discipline, hydration, workout, mindfulness and task analytics.
-- **Settings** — theme, accent, name, hydration target & reminders, bedtime & wake time,
-  wind-down and check-in reminders, permission diagnostics.
+- **Settings** — theme (auto/dark/light), accent colour, display name, hydration target &
+  reminders, bedtime & wake time, wind-down and check-in reminders, reduce-motion switch,
+  backup & restore, permission diagnostics.
+- **Design system** — one type family, layered obsidian surfaces, gold accent, tokenised motion,
+  render-thread press feedback, animated progress rings and bars, and a bottom bar that keeps
+  its state. Everything degrades gracefully on a 3 GB phone.
 
 ## Tech stack
 

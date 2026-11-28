@@ -9,21 +9,21 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.GraphicEq
 import androidx.compose.material.icons.outlined.LibraryMusic
 import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.Waves
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import com.core.selfmastery.core.design.components.CoreCard
+import com.core.selfmastery.core.design.components.CoreClickableCard
+import com.core.selfmastery.core.design.components.IconBadge
 import com.core.selfmastery.core.design.components.ScreenHeader
 import com.core.selfmastery.core.design.components.SectionHeader
 import com.core.selfmastery.core.util.StoicQuotes
@@ -33,11 +33,14 @@ import com.core.selfmastery.navigation.Destinations
 fun LibraryScreen(onNavigate: (String) -> Unit) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(
+            start = 16.dp, end = 16.dp, bottom = 28.dp,
+        ),
     ) {
         item {
             ScreenHeader(
-                title = "Library",
+                eyebrow = "LIBRARY",
+                title = "Sound",
                 subtitle = "Sound is a tool. Choose it deliberately.",
             )
         }
@@ -47,7 +50,7 @@ fun LibraryScreen(onNavigate: (String) -> Unit) {
                 icon = Icons.Outlined.MusicNote,
                 title = "Music player",
                 description = "Your imported files, playlists by category, sleep timer and lock-screen controls.",
-                modifier = Modifier.padding(top = 8.dp),
+                modifier = Modifier.padding(top = 6.dp),
             ) { onNavigate(Destinations.MUSIC) }
         }
 
@@ -69,18 +72,7 @@ fun LibraryScreen(onNavigate: (String) -> Unit) {
 
         item {
             SectionHeader("Today's stoic counsel")
-            CoreCard {
-                Text(
-                    "\u201C${StoicQuotes.forDate().text}\u201D",
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-                Text(
-                    "— ${StoicQuotes.forDate().author}",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(top = 6.dp),
-                )
-            }
+            CounselCard()
             Spacer(Modifier.height(24.dp))
         }
     }
@@ -94,22 +86,14 @@ private fun LibraryTile(
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(vertical = 5.dp),
-    ) {
+    CoreClickableCard(onClick = onClick, modifier = modifier.padding(vertical = 5.dp)) {
         Row(
-            modifier = Modifier.padding(18.dp),
-            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-            Spacer(Modifier.padding(8.dp))
-            Column {
-                Text(title, style = MaterialTheme.typography.titleLarge)
+            IconBadge(icon, size = 44.dp)
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.titleMedium)
                 Text(
                     description,
                     style = MaterialTheme.typography.bodySmall,
@@ -117,5 +101,16 @@ private fun LibraryTile(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun CounselCard() {
+    val accent = MaterialTheme.colorScheme.primary
+    val quote = StoicQuotes.forDate()
+    CoreCard {
+        Text("\u201C", style = MaterialTheme.typography.displaySmall, color = accent, modifier = Modifier.height(34.dp))
+        Text(quote.text, style = MaterialTheme.typography.bodyLarge)
+        Text("— ${quote.author}", style = MaterialTheme.typography.labelLarge, color = accent)
     }
 }
