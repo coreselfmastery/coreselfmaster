@@ -3,6 +3,25 @@
 Development order follows the original 10-phase master plan. v0.1.0 ships phases 1–4 (condensed)
 plus the audio library. Honest statuses live in [IMPLEMENTATION_LEDGER.md](IMPLEMENTATION_LEDGER.md).
 
+## Delivered — v0.6.1 polish
+- Skippable first-run setup with offline promise, name, reason, theme and motion choice.
+- CORE VOICE typed fallback, spoken greeting and no duplicate old replies.
+- Memory-sequence wake-up challenge; notification quick actions for water and check-in.
+- Plain-language weekly read on Progress; TalkBack descriptions on charts.
+- Idle orb/waveform animations stop when not active.
+
+## Delivered — v0.6.0 experience pack
+- Consistent header/motion language across every screen, including back transitions.
+- Animated fitness form demos (Canvas) and spoken form cues.
+- Immersive full-screen alarm: live clock, time-aware sky, sound fallback, challenge gates,
+  snooze, emergency stop, 10-second test, optional spoken greeting.
+- CORE AI voice conversation screen: animated orb, waveform, on-device TTS, offline-preferred
+  speech input, typed fallback.
+- Discipline seasons (Foundation → Legend), personal pledge, structured urge journal,
+  urge-pattern charts and a 90-second urge-surf timer.
+- Animated charts and milestone celebrations on Home, Discipline and Progress.
+- Voice, quote-reminder, full-screen-alarm and pledge settings.
+
 ## v0.2 — Alarm clock & security
 - Full multi-alarm engine (profiles, labels, snooze, gradual volume, vibration patterns,
   wake-up challenges: math, phrase typing, sequence).

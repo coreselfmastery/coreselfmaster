@@ -1,8 +1,36 @@
-# Implementation Ledger — v0.1.0
+# Implementation Ledger — v0.1.0 baseline, updated through v0.6.1
 
 Honest status of every major system. Legend:
 **Complete** (works + persisted + error-handled) · **Partial** (works with limits, listed) ·
 **Planned** (not in this release) · **Device-verified** only after the owner confirms on the phone.
+
+## v0.6.1 polish
+
+| Feature | Status | Notes |
+|---|---|---|
+| First-run onboarding (offline promise, name, reason, theme, reduce motion) | Complete | Skippable; all values editable in Settings |
+| CORE VOICE typed fallback + spoken greeting | Complete | Old replies are not repeated; idle orb/waveform stop |
+| Memory-sequence wake-up challenge | Complete | Pure generator unit-tested; 4/5/6 digits by difficulty |
+| Weekly CORE read on Progress | Complete | Plain language, no invented trends; pure helper unit-tested |
+| Reminder quick actions (log 250 ml, check in) | Complete | Actions cancel the notification and refresh widgets |
+| Reminder deep links to the matching screen | Complete | Unique PendingIntent per notification id |
+| Chart TalkBack descriptions | Complete | Sparkline, bar chart and heat strip |
+
+## v0.6.0 experience pack
+
+| Feature | Status | Notes |
+|---|---|---|
+| Immersive alarm screen (live clock, sky, quote, challenge, snooze, emergency, test) | Complete | Not yet device-verified; 10-second test is non-destructive |
+| Alarm sound fallback (system alarm → ringtone → notification → generated tone) | Complete | Still fully offline |
+| AlarmClockInfo scheduling + full-screen permission diagnostics | Complete | Falls back to exact/windowed alarms |
+| Animated fitness form demos + spoken cues | Complete | Canvas only; freezes during rest and Reduce motion |
+| CORE AI voice mode (TTS replies, speech input, typed fallback) | Complete | Optional RECORD_AUDIO; no INTERNET |
+| Discipline seasons, pledge, urge journal, urge surf, pattern charts | Complete | Room v5 additive migration; unit-tested analytics |
+| Animated charts / counters / milestone confetti | Complete | Respect Reduce motion |
+| Consistent ScreenHeader + forward/back transitions on every screen | Complete | Not yet device-verified |
+| Settings: voice, pledge, morning/evening quotes, alarm permissions | Complete | Backup includes pledge + voice + urge events |
+
+## Core systems
 
 | System | Status | Notes |
 |---|---|---|
@@ -54,6 +82,22 @@ Status of the systems added on top of v0.1.0 per the Master Development
 Directive. Same honesty rules: **Device-verified** only after the owner
 confirms on a real phone.
 
+## v0.6.0 experience pack
+
+| Feature | Status | Notes |
+|---|---|---|
+| Immersive alarm screen (live clock, sky, quote, challenge, snooze, emergency, test) | Complete | Not yet device-verified; 10-second test is non-destructive |
+| Alarm sound fallback (system alarm → ringtone → notification → generated tone) | Complete | Still fully offline |
+| AlarmClockInfo scheduling + full-screen permission diagnostics | Complete | Falls back to exact/windowed alarms |
+| Animated fitness form demos + spoken cues | Complete | Canvas only; freezes during rest and Reduce motion |
+| CORE AI voice mode (TTS replies, speech input, typed fallback) | Complete | Optional RECORD_AUDIO; no INTERNET |
+| Discipline seasons, pledge, urge journal, urge surf, pattern charts | Complete | Room v5 additive migration; unit-tested analytics |
+| Animated charts / counters / milestone confetti | Complete | Respect Reduce motion |
+| Consistent ScreenHeader + forward/back transitions on every screen | Complete | Not yet device-verified |
+| Settings: voice, pledge, morning/evening quotes, alarm permissions | Complete | Backup includes pledge + voice + urge events |
+
+## Core systems
+
 | System | Status | Notes |
 |---|---|---|
 | Music: many-to-many categories (AudioTrack/MusicCategory/TrackCategory) | Complete | One file reusable across all categories; v1 categories migrated with data intact |
@@ -88,6 +132,22 @@ biometric prompt UX, migration on a real v0.1.0 install.
 
 Same honesty rules: **Device-verified** only after the owner confirms on a
 real phone. "Complete" = implemented, compiled, unit-tested where pure logic.
+
+## v0.6.0 experience pack
+
+| Feature | Status | Notes |
+|---|---|---|
+| Immersive alarm screen (live clock, sky, quote, challenge, snooze, emergency, test) | Complete | Not yet device-verified; 10-second test is non-destructive |
+| Alarm sound fallback (system alarm → ringtone → notification → generated tone) | Complete | Still fully offline |
+| AlarmClockInfo scheduling + full-screen permission diagnostics | Complete | Falls back to exact/windowed alarms |
+| Animated fitness form demos + spoken cues | Complete | Canvas only; freezes during rest and Reduce motion |
+| CORE AI voice mode (TTS replies, speech input, typed fallback) | Complete | Optional RECORD_AUDIO; no INTERNET |
+| Discipline seasons, pledge, urge journal, urge surf, pattern charts | Complete | Room v5 additive migration; unit-tested analytics |
+| Animated charts / counters / milestone confetti | Complete | Respect Reduce motion |
+| Consistent ScreenHeader + forward/back transitions on every screen | Complete | Not yet device-verified |
+| Settings: voice, pledge, morning/evening quotes, alarm permissions | Complete | Backup includes pledge + voice + urge events |
+
+## Core systems
 
 | System | Status | Notes |
 |---|---|---|
@@ -129,6 +189,22 @@ the Galaxy A20 screen.
 Same honesty rules: **Device-verified** only after the owner confirms on a
 real phone. "Complete" = implemented, compiled, unit-tested where pure logic.
 
+## v0.6.0 experience pack
+
+| Feature | Status | Notes |
+|---|---|---|
+| Immersive alarm screen (live clock, sky, quote, challenge, snooze, emergency, test) | Complete | Not yet device-verified; 10-second test is non-destructive |
+| Alarm sound fallback (system alarm → ringtone → notification → generated tone) | Complete | Still fully offline |
+| AlarmClockInfo scheduling + full-screen permission diagnostics | Complete | Falls back to exact/windowed alarms |
+| Animated fitness form demos + spoken cues | Complete | Canvas only; freezes during rest and Reduce motion |
+| CORE AI voice mode (TTS replies, speech input, typed fallback) | Complete | Optional RECORD_AUDIO; no INTERNET |
+| Discipline seasons, pledge, urge journal, urge surf, pattern charts | Complete | Room v5 additive migration; unit-tested analytics |
+| Animated charts / counters / milestone confetti | Complete | Respect Reduce motion |
+| Consistent ScreenHeader + forward/back transitions on every screen | Complete | Not yet device-verified |
+| Settings: voice, pledge, morning/evening quotes, alarm permissions | Complete | Backup includes pledge + voice + urge events |
+
+## Core systems
+
 | System | Status | Notes |
 |---|---|---|
 | Widgets: Next alarm (Glance) | Complete | Real earliest-enabled-alarm math; no ticking clock (Glance has no TextClock — honest choice documented) |
@@ -163,6 +239,22 @@ outside of AI-created flows.
 
 Same honesty rules: **Device-verified** only after the owner confirms on a real
 phone. "Complete" = implemented, compiled, unit-tested where pure logic.
+
+## v0.6.0 experience pack
+
+| Feature | Status | Notes |
+|---|---|---|
+| Immersive alarm screen (live clock, sky, quote, challenge, snooze, emergency, test) | Complete | Not yet device-verified; 10-second test is non-destructive |
+| Alarm sound fallback (system alarm → ringtone → notification → generated tone) | Complete | Still fully offline |
+| AlarmClockInfo scheduling + full-screen permission diagnostics | Complete | Falls back to exact/windowed alarms |
+| Animated fitness form demos + spoken cues | Complete | Canvas only; freezes during rest and Reduce motion |
+| CORE AI voice mode (TTS replies, speech input, typed fallback) | Complete | Optional RECORD_AUDIO; no INTERNET |
+| Discipline seasons, pledge, urge journal, urge surf, pattern charts | Complete | Room v5 additive migration; unit-tested analytics |
+| Animated charts / counters / milestone confetti | Complete | Respect Reduce motion |
+| Consistent ScreenHeader + forward/back transitions on every screen | Complete | Not yet device-verified |
+| Settings: voice, pledge, morning/evening quotes, alarm permissions | Complete | Backup includes pledge + voice + urge events |
+
+## Core systems
 
 | System | Status | Notes |
 |---|---|---|

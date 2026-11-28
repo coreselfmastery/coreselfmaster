@@ -4,8 +4,10 @@ import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import com.core.selfmastery.CoreApp
+import com.core.selfmastery.MainActivity
 import com.core.selfmastery.core.data.AppSettings
 import com.core.selfmastery.core.database.entity.AlarmEntity
 import com.core.selfmastery.core.database.entity.ReminderEntity
@@ -32,14 +34,25 @@ class AlarmScheduler(private val context: Context) {
             return if (Build.VERSION.SDK_INT >= 31) am.canScheduleExactAlarms() else true
         }
 
-    private fun set(pi: PendingIntent, triggerAt: LocalDateTime) {
+    private fun set(pi: PendingIntent, triggerAt: LocalDateTime, asAlarmClock: Boolean = false) {
         val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val millis = triggerAt.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
         am.cancel(pi)
-        if (Build.VERSION.SDK_INT >= 23 && canScheduleExact) {
-            am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, millis, pi)
-        } else {
-            am.setWindow(AlarmManager.RTC_WAKEUP, millis, 10 * 60_000L, pi)
+        when {
+            canScheduleExact && asAlarmClock && Build.VERSION.SDK_INT >= 21 -> {
+                // AlarmClockInfo makes the system treat this as a real alarm:
+                // it survives Doze better, shows the alarm icon and is allowed
+                // to use the full-screen alarm path on Android 14+.
+                val showIntent = PendingIntent.getActivity(
+                    context,
+                    42,
+                    Intent(context, MainActivity::class.java),
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+                )
+                am.setAlarmClock(AlarmManager.AlarmClockInfo(millis, showIntent), pi)
+            }
+            canScheduleExact -> am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, millis, pi)
+            else -> am.setWindow(AlarmManager.RTC_WAKEUP, millis, 10 * 60_000L, pi)
         }
     }
 
@@ -78,14 +91,41 @@ class AlarmScheduler(private val context: Context) {
         }
         val now = LocalDateTime.now()
         val next = WeekDays.nextOccurrence(now, alarm.hour * 60 + alarm.minute, alarm.daysMask)
-        set(alarmPendingIntent(alarm.id), next)
+        set(alarmPendingIntent(alarm.id), next, asAlarmClock = true)
     }
 
     fun cancelAlarm(alarmId: Long) = cancel(alarmPendingIntent(alarmId))
 
     /** One-shot snooze: fires the same alarm again in [minutes]. */
     fun scheduleAlarmSnooze(alarmId: Long, minutes: Int) {
-        set(alarmPendingIntent(alarmId), LocalDateTime.now().plusMinutes(minutes.toLong()))
+        set(alarmPendingIntent(alarmId), LocalDateTime.now().plusMinutes(minutes.toLong()), asAlarmClock = true)
+    }
+
+    /** Distinct PendingIntent so a test can never consume a one-time alarm. */
+    private fun testAlarmPendingIntent(alarmId: Long): PendingIntent =
+        PendingIntent.getBroadcast(
+            context,
+            (200_000 + alarmId).toInt(),
+            Intent(context, AlarmReceiver::class.java)
+                .setAction(AlarmReceiver.ACTION_FIRE_ALARM)
+                .setData(Uri.parse("core://test-alarm/$alarmId"))
+                .putExtra(AlarmReceiver.EXTRA_ALARM_ID, alarmId)
+                .putExtra(AlarmReceiver.EXTRA_TEST_ALARM, true),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+
+    /** Fires an existing alarm entity after [seconds]; used by "Test alarm". */
+    fun scheduleAlarmTest(alarmId: Long, seconds: Int = 10) {
+        val pi = testAlarmPendingIntent(alarmId)
+        if (canScheduleExact) {
+            set(pi, LocalDateTime.now().plusSeconds(seconds.toLong()), asAlarmClock = true)
+        } else {
+            // Without exact-alarm permission an inexact alarm is still the
+            // closest thing to a real test; it usually fires within seconds.
+            val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+            am.cancel(pi)
+            am.set(AlarmManager.RTC_WAKEUP, System.currentTimeMillis() + seconds * 1_000L, pi)
+        }
     }
 
     private fun alarmPendingIntent(alarmId: Long): PendingIntent {
@@ -188,6 +228,28 @@ class AlarmScheduler(private val context: Context) {
             } else {
                 scheduler.cancel(ReminderType.CHECK_IN)
             }
+
+            if (settings.morningQuoteEnabled) {
+                scheduler.schedule(
+                    ReminderType.MORNING_QUOTE,
+                    ReminderPlanner.nextDailyOccurrence(now, settings.morningQuoteMin),
+                    "Morning standard",
+                    "",
+                )
+            } else {
+                scheduler.cancel(ReminderType.MORNING_QUOTE)
+            }
+
+            if (settings.eveningQuoteEnabled) {
+                scheduler.schedule(
+                    ReminderType.EVENING_QUOTE,
+                    ReminderPlanner.nextDailyOccurrence(now, settings.eveningQuoteMin),
+                    "Evening review",
+                    "",
+                )
+            } else {
+                scheduler.cancel(ReminderType.EVENING_QUOTE)
+            }
         }
     }
 }
@@ -196,4 +258,6 @@ enum class ReminderType(val requestCode: Int) {
     WATER(1001),
     BEDTIME(1002),
     CHECK_IN(1003),
+    MORNING_QUOTE(1004),
+    EVENING_QUOTE(1005),
 }

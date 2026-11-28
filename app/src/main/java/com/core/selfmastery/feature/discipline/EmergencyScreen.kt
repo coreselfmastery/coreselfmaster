@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.core.selfmastery.core.design.components.CoreCard
+import com.core.selfmastery.core.design.components.ScreenHeader
 import com.core.selfmastery.navigation.Destinations
 import kotlinx.coroutines.delay
 
@@ -65,19 +66,12 @@ fun EmergencyScreen(onNavigate: (String) -> Unit) {
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 12.dp)) {
-            IconButton(onClick = { onNavigate(Destinations.DISCIPLINE) }) {
-                Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back")
-            }
-            Column {
-                Text("You are in control", style = MaterialTheme.typography.headlineSmall)
-                Text(
-                    "The urge is a wave. Waves pass.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
+        ScreenHeader(
+            eyebrow = "EMERGENCY",
+            title = "You are in control",
+            subtitle = "The urge is a wave. Waves pass.",
+            onBack = { onNavigate(Destinations.DISCIPLINE) },
+        )
 
         Spacer(Modifier.height(18.dp))
 

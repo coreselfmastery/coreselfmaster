@@ -10,9 +10,18 @@ import android.os.PowerManager
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -21,38 +30,56 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.VolumeUp
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import com.core.selfmastery.CoreApp
+import com.core.selfmastery.core.audio.ToneEngine
 import com.core.selfmastery.core.database.entity.AlarmEntity
+import com.core.selfmastery.core.alarm.WakeChallenges
 import com.core.selfmastery.core.database.entity.AlarmChallenge
 import com.core.selfmastery.core.design.theme.CoreTheme
+import com.core.selfmastery.core.design.theme.LocalCoreMotion
+import com.core.selfmastery.core.util.StoicQuotes
+import com.core.selfmastery.core.voice.LocalCoreVoice
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
-import kotlin.random.Random
+import java.util.Locale
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
@@ -74,6 +101,7 @@ class AlarmActivity : ComponentActivity() {
     private var mediaPlayer: MediaPlayer? = null
     private var vibrator: Vibrator? = null
     private var wakeLock: PowerManager.WakeLock? = null
+    private var fallbackTone: ToneEngine? = null
     private var ringVm: AlarmRingViewModel? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -95,7 +123,9 @@ class AlarmActivity : ComponentActivity() {
         val vm = ViewModelProvider(this, AlarmRingViewModel.Factory)[AlarmRingViewModel::class.java]
         ringVm = vm
 
+        val voice = (application as CoreApp).container.coreVoice
         setContent {
+            CompositionLocalProvider(LocalCoreVoice provides voice) {
             CoreTheme {
                 val state by vm.state.collectAsStateWithLifecycle()
                 val alarm = state.alarm
@@ -132,12 +162,37 @@ class AlarmActivity : ComponentActivity() {
                     },
                 )
             }
+            }
         }
     }
 
     private fun startRinging(alarm: AlarmEntity) {
-        if (mediaPlayer != null) return
+        if (mediaPlayer != null || fallbackTone != null) return
         val ringMinutes = alarm.ringMinutes.coerceIn(1, 60)
+
+        // Speak a short, time-aware greeting. This is on-device TTS: no network,
+        // no account, and silently skipped when the owner has voice turned off.
+        lifecycleScope.launch {
+            runCatching {
+                val container = (application as CoreApp).container
+                val settings = container.settingsRepository.settingsFlow.first()
+                if (settings.voiceEnabled && settings.speakAlarm) {
+                    container.coreVoice.configure(settings.voiceEnabled, settings.voiceRate)
+                    val now = LocalTime.now()
+                    val greeting = when (now.hour) {
+                        in 4..11 -> "Good morning"
+                        in 12..16 -> "Good afternoon"
+                        in 17..21 -> "Good evening"
+                        else -> "It is late"
+                    }
+                    val quote = StoicQuotes.forDate()
+                    container.coreVoice.speak(
+                        "$greeting. It is ${now.format(DateTimeFormatter.ofPattern("h:mm a", Locale.US))}. " +
+                            "${quote.text} ${quote.author}.",
+                    )
+                }
+            }
+        }
 
         // Bounded wake lock: released on stop or automatically after the ring window.
         wakeLock = (getSystemService(Context.POWER_SERVICE) as PowerManager)
@@ -145,9 +200,12 @@ class AlarmActivity : ComponentActivity() {
             .apply { acquire(ringMinutes * 60_000L) }
 
         // Alarm sound: default system alarm sound, looping, USAGE_ALARM.
-        runCatching {
+        val soundStarted = runCatching {
             val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
                 ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
+                ?: Settings.System.DEFAULT_ALARM_ALERT_URI
+                ?: Settings.System.DEFAULT_NOTIFICATION_URI
+            if (uri == null) return@runCatching false
             mediaPlayer = MediaPlayer().apply {
                 setDataSource(applicationContext, uri)
                 setAudioAttributes(
@@ -161,6 +219,13 @@ class AlarmActivity : ComponentActivity() {
                 prepare()
                 start()
             }
+            true
+        }.getOrDefault(false)
+        if (!soundStarted) {
+            // A broken system sound must never mean a silent alarm.
+            runCatching { mediaPlayer?.release() }
+            mediaPlayer = null
+            fallbackTone = ToneEngine().apply { startTone(660.0, 880.0, 0.85f) }
         }
 
         if (alarm.vibrate) startVibration()
@@ -168,7 +233,7 @@ class AlarmActivity : ComponentActivity() {
         // Safety: automatically silence everything after the configured ring window.
         lifecycleScope.launch {
             repeat(ringMinutes * 60) {
-                if (mediaPlayer == null) return@launch
+                if (mediaPlayer == null && fallbackTone == null) return@launch
                 delay(1_000)
             }
             stopRinging()
@@ -203,6 +268,8 @@ class AlarmActivity : ComponentActivity() {
     }
 
     private fun stopRinging() {
+        runCatching { fallbackTone?.stop() }
+        fallbackTone = null
         runCatching { mediaPlayer?.stop() }
         runCatching { mediaPlayer?.release() }
         mediaPlayer = null
@@ -227,57 +294,140 @@ private fun AlarmRingScreen(
     onEmergencyStop: () -> Unit,
 ) {
     var challengeDone by rememberSaveable { mutableStateOf(false) }
-    val time = LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm"))
+    var now by remember { mutableStateOf(LocalTime.now()) }
+    val quote = remember { StoicQuotes.forDate() }
+    val voice = LocalCoreVoice.current
+    val motion = LocalCoreMotion.current
 
-    Surface(
-        modifier = Modifier.fillMaxSize(),
-        color = Color(0xFF101114),
+    // A live clock matters here: the owner should see the real time, not the
+    // minute the alarm happened to fire.
+    LaunchedEffect(Unit) {
+        while (true) {
+            now = LocalTime.now()
+            delay(1_000)
+        }
+    }
+
+    val transition = rememberInfiniteTransition(label = "wake")
+    val pulse by transition.animateFloat(
+        initialValue = 0.94f,
+        targetValue = 1.06f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(2_400),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "wakePulse",
+    )
+    val ringScale = if (motion.enabled && ringing) pulse else 1f
+    val palette = wakePalette(now.hour)
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Brush.verticalGradient(palette)),
     ) {
+        Canvas(Modifier.fillMaxSize()) {
+            val cx = size.width / 2f
+            val cy = size.height * 0.28f
+            val base = size.minDimension * 0.16f * ringScale
+            drawCircle(Gold.copy(alpha = 0.05f), radius = base * 2.4f)
+            drawCircle(Gold.copy(alpha = 0.10f), radius = base * 1.7f, style = Stroke2(2f))
+            drawCircle(Gold.copy(alpha = 0.22f), radius = base, style = Stroke2(1.5f))
+            drawCircle(Gold.copy(alpha = 0.28f), radius = base * 0.42f)
+        }
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(24.dp),
+                .padding(horizontal = 24.dp, vertical = 32.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            Text(
+                if (ringing) "WAKE UP" else "ALARM SILENCED",
+                style = MaterialTheme.typography.labelMedium,
+                color = Gold,
+                letterSpacing = 4.sp,
+            )
+            Text(
+                now.format(DateTimeFormatter.ofPattern("HH:mm", Locale.US)),
+                style = MaterialTheme.typography.displayLarge.copy(fontSize = 76.sp),
+                color = Ivory,
+                fontWeight = FontWeight.Light,
+                textAlign = TextAlign.Center,
+            )
+            Text(
+                now.format(DateTimeFormatter.ofPattern("EEEE, d MMMM", Locale.US)),
+                style = MaterialTheme.typography.titleMedium,
+                color = Gray,
+            )
+
             if (alarm == null) {
-                Text("Alarm", color = Color.White, style = MaterialTheme.typography.headlineMedium)
-                Spacer(Modifier.height(16.dp))
+                Text("Alarm", color = Ivory, style = MaterialTheme.typography.headlineMedium)
                 OutlinedButton(onClick = onEmergencyStop) { Text("Close") }
                 return@Column
             }
 
             Text(
-                time,
-                style = MaterialTheme.typography.displayLarge,
-                color = Color.White,
-                textAlign = TextAlign.Center,
-            )
-            Text(
                 alarm.label,
-                style = MaterialTheme.typography.titleMedium,
-                color = Color(0xFFF5C542),
+                style = MaterialTheme.typography.titleLarge,
+                color = Gold,
                 textAlign = TextAlign.Center,
             )
             if (!ringing) {
-                Spacer(Modifier.height(8.dp))
                 Text(
-                    "Auto-stopped after ${alarm.ringMinutes} min",
+                    "Stopped after ${alarm.ringMinutes} min",
                     style = MaterialTheme.typography.labelMedium,
-                    color = Color(0xFF9AA0A6),
+                    color = Gray,
                 )
             }
-            Spacer(Modifier.height(28.dp))
+
+            Surface(
+                shape = RoundedCornerShape(20.dp),
+                color = Color.White.copy(alpha = 0.07f),
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+            ) {
+                Column(Modifier.padding(16.dp)) {
+                    Text(
+                        "TODAY'S STANDARD",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Gold,
+                        letterSpacing = 2.sp,
+                    )
+                    Text(
+                        "\u201C${quote.text}\u201D",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Ivory,
+                        modifier = Modifier.padding(vertical = 6.dp),
+                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            "— ${quote.author}",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = Gray,
+                        )
+                        Spacer(Modifier.weight(1f))
+                        IconButton(onClick = {
+                            voice?.speakCue("${quote.text}. ${quote.author}.")
+                        }) {
+                            Icon(Icons.Outlined.VolumeUp, contentDescription = "Hear the quote", tint = Gold)
+                        }
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(4.dp))
 
             if (alarm.challenge == AlarmChallenge.NONE || challengeDone) {
                 Button(
                     onClick = onStop,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(56.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF5C542)),
-                ) { Text("I'm awake — stop", color = Color(0xFF101114)) }
+                    modifier = Modifier.fillMaxWidth().height(58.dp),
+                    shape = RoundedCornerShape(18.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Gold),
+                ) {
+                    Text("I'm awake — stop", color = Color(0xFF101114), fontWeight = FontWeight.SemiBold)
+                }
             } else {
                 ChallengeCard(
                     challenge = alarm.challenge,
@@ -286,34 +436,61 @@ private fun AlarmRingScreen(
                 )
             }
 
-            Spacer(Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedButton(
                     onClick = onSnooze,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).height(50.dp),
+                    shape = RoundedCornerShape(16.dp),
                 ) { Text("Snooze ${alarm.snoozeMinutes} min") }
                 OutlinedButton(
                     onClick = onEmergencyStop,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).height(50.dp),
+                    shape = RoundedCornerShape(16.dp),
                 ) { Text("Emergency stop") }
             }
-            Spacer(Modifier.height(10.dp))
             Text(
                 "Emergency stop always works — no challenge required.",
                 style = MaterialTheme.typography.labelSmall,
-                color = Color(0xFF9AA0A6),
+                color = Gray,
                 textAlign = TextAlign.Center,
             )
         }
     }
 }
 
+private val Gold = Color(0xFFF5C542)
+private val Ivory = Color(0xFFF7F2E7)
+private val Gray = Color(0xFFA8ADB8)
+
+private fun wakePalette(hour: Int): List<Color> = when (hour) {
+    in 4..6 -> listOf(Color(0xFF1A1630), Color(0xFF3A2A2E), Color(0xFF0E0D12))
+    in 7..17 -> listOf(Color(0xFF101820), Color(0xFF2A2416), Color(0xFF0B0C10))
+    in 18..20 -> listOf(Color(0xFF241726), Color(0xFF3A2718), Color(0xFF0B0C10))
+    else -> listOf(Color(0xFF07080C), Color(0xFF151422), Color(0xFF05060A))
+}
+
+/** Local alias so the background canvas does not need a drawscope import. */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.Stroke2(width: Float) =
+    androidx.compose.ui.graphics.drawscope.Stroke(width)
+
 @Composable
 private fun ChallengeCard(challenge: String, level: Int, onSolved: () -> Unit) {
     var answer by rememberSaveable { mutableStateOf("") }
     var error by rememberSaveable { mutableStateOf(false) }
 
-    val problem = remember(challenge, level) { generateChallenge(challenge, level) }
+    val problem = remember(challenge, level) { WakeChallenges.generate(challenge, level) }
+    var revealed by rememberSaveable(problem) { mutableStateOf(problem.reveal == null) }
+    var revealLeft by rememberSaveable(problem) { mutableIntStateOf(problem.revealSeconds) }
+
+    LaunchedEffect(problem) {
+        if (problem.reveal != null) {
+            while (revealLeft > 0) {
+                delay(1_000)
+                revealLeft--
+            }
+            revealed = true
+        }
+    }
 
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
@@ -322,32 +499,53 @@ private fun ChallengeCard(challenge: String, level: Int, onSolved: () -> Unit) {
             color = Color.White,
         )
         Spacer(Modifier.height(12.dp))
-        Text(
-            problem.question,
-            style = MaterialTheme.typography.displaySmall,
-            color = Color(0xFFF5C542),
-        )
-        Spacer(Modifier.height(12.dp))
-        OutlinedTextField(
-            value = answer,
-            onValueChange = {
-                answer = it
-                error = false
-            },
-            label = { Text("Answer") },
-            isError = error,
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
-            modifier = Modifier.fillMaxWidth(0.7f),
-        )
+        if (problem.reveal != null && !revealed) {
+            Text(
+                problem.reveal,
+                style = MaterialTheme.typography.displaySmall,
+                color = Color(0xFFF5C542),
+            )
+            Text(
+                "Memorise · hiding in ${revealLeft}s",
+                style = MaterialTheme.typography.labelMedium,
+                color = Color(0xFF9AA0A6),
+            )
+        } else {
+            Text(
+                problem.prompt,
+                style = MaterialTheme.typography.headlineSmall,
+                color = Color(0xFFF5C542),
+                textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.height(12.dp))
+            OutlinedTextField(
+                value = answer,
+                onValueChange = {
+                    answer = it
+                    error = false
+                },
+                label = { Text("Answer") },
+                isError = error,
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = if (challenge == AlarmChallenge.SEQUENCE) {
+                        KeyboardType.Number
+                    } else {
+                        KeyboardType.Text
+                    }
+                ),
+                modifier = Modifier.fillMaxWidth(0.7f),
+            )
+        }
         if (error) {
             Spacer(Modifier.height(4.dp))
             Text("Not yet — try again", color = MaterialTheme.colorScheme.error)
         }
         Spacer(Modifier.height(12.dp))
         Button(
+            enabled = revealed,
             onClick = {
-                if (answer.trim().equals(problem.answer, ignoreCase = true)) onSolved()
+                if (WakeChallenges.matches(problem.answer, answer)) onSolved()
                 else {
                     error = true
                     answer = ""
@@ -361,33 +559,5 @@ private fun ChallengeCard(challenge: String, level: Int, onSolved: () -> Unit) {
             style = MaterialTheme.typography.labelSmall,
             color = Color(0xFF9AA0A6),
         )
-    }
-}
-
-private data class Challenge(val question: String, val answer: String)
-
-private fun generateChallenge(kind: String, level: Int): Challenge {
-    val rng = Random(System.nanoTime())
-    return when (kind) {
-        AlarmChallenge.MATH -> {
-            val bound = when {
-                level >= 3 -> 99
-                level == 2 -> 49
-                else -> 19
-            }
-            val a = rng.nextInt(bound) + 1
-            val b = rng.nextInt(bound) + 1
-            when {
-                level >= 3 && rng.nextBoolean() -> Challenge("$a × $b", (a * b).toString())
-                level >= 2 && rng.nextBoolean() -> Challenge("$a + $b", (a + b).toString())
-                else -> Challenge("${a + b} − $b", a.toString())
-            }
-        }
-        AlarmChallenge.PHRASE -> {
-            val phrases = listOf("I am awake", "discipline", "own the day", "no excuses", "rise now")
-            val phrase = phrases[rng.nextInt(phrases.size)]
-            Challenge("Type: \"$phrase\"", phrase)
-        }
-        else -> Challenge("", "")
     }
 }

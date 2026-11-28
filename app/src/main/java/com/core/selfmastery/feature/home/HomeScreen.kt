@@ -27,11 +27,13 @@ import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material.icons.outlined.Book
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.FitnessCenter
+import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.SelfImprovement
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Timer
+import androidx.compose.material.icons.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.WaterDrop
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -43,7 +45,12 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -55,6 +62,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.core.selfmastery.core.database.entity.TaskEntity
+import com.core.selfmastery.core.design.components.AnimatedCounter
 import com.core.selfmastery.core.design.components.CoreCard
 import com.core.selfmastery.core.design.components.CoreClickableCard
 import com.core.selfmastery.core.design.components.CoreHero
@@ -63,9 +71,17 @@ import com.core.selfmastery.core.design.components.ProgressRing
 import com.core.selfmastery.core.design.components.QuickActionRow
 import com.core.selfmastery.core.design.components.ScreenHeader
 import com.core.selfmastery.core.design.components.SectionHeader
+import com.core.selfmastery.core.design.components.Sparkline
 import com.core.selfmastery.core.design.components.rememberCoreHaptics
 import com.core.selfmastery.core.design.theme.LocalCoreMotion
+import com.core.selfmastery.core.util.StoicQuotes
+import com.core.selfmastery.core.voice.LocalCoreVoice
 import com.core.selfmastery.navigation.Destinations
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import kotlinx.coroutines.delay
 
 /**
  * Home is the command center: one scrollable feed that answers "how am I doing,
@@ -108,6 +124,15 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
         }
 
         item {
+            Spacer(Modifier.height(6.dp))
+            NowBar(
+                seasonName = state.seasonName,
+                cleanDays = state.cleanDays,
+                streakDays = state.streakDays,
+            )
+        }
+
+        item {
             Spacer(Modifier.height(8.dp))
             MomentumHero(
                 streakDays = state.streakDays,
@@ -117,9 +142,29 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
                 checkedInToday = state.checkedInToday,
                 tasksCompletedToday = state.completedToday,
                 waterPct = (state.waterProgress * 100).toInt(),
+                seasonName = state.seasonName,
+                recentCheckIns = state.recentCheckIns,
                 onCheckIn = { vm.checkIn() },
                 onOpenDiscipline = { onNavigate(Destinations.DISCIPLINE) },
             )
+        }
+
+        if (state.pledge.isNotBlank()) {
+            item {
+                Spacer(Modifier.height(10.dp))
+                CoreCard {
+                    Text(
+                        "YOUR REASON",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        letterSpacing = 2.sp,
+                    )
+                    Text(
+                        "\u201C" + state.pledge + "\u201D",
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                }
+            }
         }
 
         item {
@@ -200,7 +245,7 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
 
         item {
             SectionHeader("Stoic counsel")
-            CounselCard()
+            CounselCard(seasonId = state.seasonName.lowercase(Locale.US))
         }
 
         item {
@@ -228,6 +273,8 @@ private fun MomentumHero(
     checkedInToday: Boolean,
     tasksCompletedToday: Int,
     waterPct: Int,
+    seasonName: String,
+    recentCheckIns: List<Float>,
     onCheckIn: () -> Unit,
     onOpenDiscipline: () -> Unit,
 ) {
@@ -251,8 +298,8 @@ private fun MomentumHero(
                 )
                 Spacer(Modifier.height(4.dp))
                 Row(verticalAlignment = Alignment.Bottom) {
-                    Text(
-                        "$streakDays",
+                    AnimatedCounter(
+                        value = streakDays,
                         color = MaterialTheme.colorScheme.onSurface,
                         style = MaterialTheme.typography.displayMedium,
                     )
@@ -270,6 +317,18 @@ private fun MomentumHero(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+                Spacer(Modifier.height(4.dp))
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = accent.copy(alpha = 0.14f),
+                ) {
+                    Text(
+                        "$seasonName season",
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = accent,
+                    )
+                }
             }
             ProgressRing(
                 progress = animatedProgress,
@@ -285,6 +344,22 @@ private fun MomentumHero(
             HeroStat("$tasksCompletedToday", "tasks today")
             HeroStat("$waterPct%", "water goal")
             HeroStat("${(nextMilestone - streakDays).coerceAtLeast(0)}", "days to go")
+        }
+
+        if (recentCheckIns.any { it > 0f }) {
+            Column {
+                Text(
+                    "LAST 7 DAYS",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    letterSpacing = 1.5.sp,
+                )
+                Sparkline(
+                    values = recentCheckIns,
+                    maxValue = 1f,
+                    modifier = Modifier.height(46.dp),
+                )
+            }
         }
 
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -365,19 +440,19 @@ private fun CoreAiEntry(onOpen: () -> Unit) {
                     letterSpacing = 2.sp,
                 )
                 Text(
-                    "Plan your day, log anything, ask your numbers",
+                    "Plan, log, ask — or talk with voice",
                     style = MaterialTheme.typography.titleMedium,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    "On-device • rule-based • private",
+                    "On-device • voice mode • private",
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.labelSmall,
                 )
             }
             Icon(
-                Icons.Outlined.Bolt,
+                Icons.Outlined.Mic,
                 contentDescription = null,
                 tint = accent.copy(alpha = 0.5f),
                 modifier = Modifier.size(22.dp),
@@ -589,21 +664,73 @@ private fun TasksPreview(
 }
 
 @Composable
-private fun CounselCard() {
+private fun CounselCard(seasonId: String) {
     val accent = MaterialTheme.colorScheme.primary
-    val quote = com.core.selfmastery.core.util.StoicQuotes.forDate()
+    val voice = LocalCoreVoice.current
+    var offset by remember { mutableIntStateOf(0) }
+    val quote = StoicQuotes.forSeason(
+        seasonId = seasonId,
+        date = LocalDate.now().plusDays(offset.toLong()),
+    )
     CoreCard {
-        Text(
-            "\u201C",
-            style = MaterialTheme.typography.displaySmall,
-            color = accent,
-            modifier = Modifier.height(34.dp),
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "STOIC COUNSEL",
+                style = MaterialTheme.typography.labelSmall,
+                color = accent,
+                letterSpacing = 2.sp,
+                modifier = Modifier.weight(1f),
+            )
+            IconButton(onClick = { voice?.speakCue("${quote.text}. ${quote.author}.") }) {
+                Icon(Icons.Outlined.VolumeUp, contentDescription = "Hear the quote", tint = accent)
+            }
+        }
         Text(quote.text, style = MaterialTheme.typography.bodyLarge)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "— ${quote.author}",
+                style = MaterialTheme.typography.labelLarge,
+                color = accent,
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(onClick = { offset += 1 }) { Text("Next") }
+        }
+    }
+}
+
+/** Live time, current season and clean days — a quick situational read. */
+@Composable
+private fun NowBar(seasonName: String, cleanDays: Int, streakDays: Int) {
+    var now by remember { mutableStateOf(LocalTime.now()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(30_000)
+            now = LocalTime.now()
+        }
+    }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Surface(
+            shape = RoundedCornerShape(10.dp),
+            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
+        ) {
+            Text(
+                now.format(DateTimeFormatter.ofPattern("HH:mm", Locale.US)),
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
         Text(
-            "— ${quote.author}",
-            style = MaterialTheme.typography.labelLarge,
-            color = accent,
+            "$seasonName • $streakDays day streak" +
+                if (cleanDays > 0) " • $cleanDays clean" else "",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }

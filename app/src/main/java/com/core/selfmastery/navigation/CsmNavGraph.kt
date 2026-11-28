@@ -141,6 +141,18 @@ fun CsmApp(
                 fadeOut(animationSpec = androidx.compose.animation.core.tween(exitMs)) +
                     slideOutHorizontally(animationSpec = androidx.compose.animation.core.tween(exitMs)) { -it / 18 }
             },
+            popEnterTransition = {
+                if (motion.enabled) {
+                    fadeIn(animationSpec = androidx.compose.animation.core.tween(enterMs)) +
+                        slideInHorizontally(animationSpec = androidx.compose.animation.core.tween(enterMs)) { -it / 18 }
+                } else {
+                    fadeIn(animationSpec = androidx.compose.animation.core.tween(0))
+                }
+            },
+            popExitTransition = {
+                fadeOut(animationSpec = androidx.compose.animation.core.tween(exitMs)) +
+                    slideOutHorizontally(animationSpec = androidx.compose.animation.core.tween(exitMs)) { it / 24 }
+            },
         ) {
             composable(Destinations.HOME) {
                 HomeScreen(onNavigate = navigate)

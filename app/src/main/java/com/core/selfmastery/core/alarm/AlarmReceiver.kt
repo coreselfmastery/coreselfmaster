@@ -1,10 +1,12 @@
 package com.core.selfmastery.core.alarm
 
+import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import com.core.selfmastery.CoreApp
 import com.core.selfmastery.core.data.AppSettings
+import com.core.selfmastery.core.util.StoicQuotes
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -29,6 +31,9 @@ class AlarmReceiver : BroadcastReceiver() {
         const val ACTION_DISMISS_ALARM = "com.core.selfmastery.action.DISMISS_ALARM"
         const val ACTION_SNOOZE_CUSTOM_REMINDER = "com.core.selfmastery.action.SNOOZE_CUSTOM_REMINDER"
         const val EXTRA_SNOOZE_MINUTES = "snooze_minutes"
+        const val EXTRA_TEST_ALARM = "test_alarm"
+        const val ACTION_QUICK_WATER = "com.core.selfmastery.action.QUICK_WATER"
+        const val ACTION_QUICK_CHECK_IN = "com.core.selfmastery.action.QUICK_CHECK_IN"
     }
 
     override fun onReceive(context: Context, intent: Intent) {
@@ -39,6 +44,8 @@ class AlarmReceiver : BroadcastReceiver() {
             ACTION_SNOOZE_ALARM -> snoozeAlarm(context, intent)
             ACTION_DISMISS_ALARM -> dismissAlarm(context)
             ACTION_SNOOZE_CUSTOM_REMINDER -> snoozeCustomReminder(context, intent)
+            ACTION_QUICK_WATER -> quickWater(context)
+            ACTION_QUICK_CHECK_IN -> quickCheckIn(context)
         }
     }
 
@@ -60,6 +67,13 @@ class AlarmReceiver : BroadcastReceiver() {
                         channel = NotificationHelper.CHANNEL_REMINDERS,
                         title = "Hydration check",
                         text = "Time for a glass of water. Keep your streak alive.",
+                        tapRoute = "hydration",
+                        actionLabel = "Log 250 ml",
+                        actionIntent = quickAction(
+                            appContext,
+                            ACTION_QUICK_WATER,
+                            requestCode = 7101,
+                        ),
                     )
                     ReminderType.BEDTIME -> helper.show(
                         id = type.requestCode,
@@ -72,12 +86,79 @@ class AlarmReceiver : BroadcastReceiver() {
                         channel = NotificationHelper.CHANNEL_REMINDERS,
                         title = "Daily discipline check-in",
                         text = "Close the day strong — confirm your commitment.",
+                        tapRoute = "discipline",
+                        actionLabel = "Check in now",
+                        actionIntent = quickAction(
+                            appContext,
+                            ACTION_QUICK_CHECK_IN,
+                            requestCode = 7102,
+                        ),
                     )
+                    ReminderType.MORNING_QUOTE -> {
+                        val quote = StoicQuotes.forDate()
+                        helper.show(
+                            id = type.requestCode,
+                            channel = NotificationHelper.CHANNEL_REMINDERS,
+                            title = "Morning standard",
+                            text = "\"${quote.text}\" — ${quote.author}",
+                        )
+                    }
+                    ReminderType.EVENING_QUOTE -> {
+                        val quote = StoicQuotes.forDate()
+                        helper.show(
+                            id = type.requestCode,
+                            channel = NotificationHelper.CHANNEL_REMINDERS,
+                            title = "Evening review",
+                            text = "Did today match your standard? \"${quote.text}\" — ${quote.author}",
+                        )
+                    }
                 }
 
                 AlarmScheduler.rescheduleBuiltIns(appContext, settings)
             } catch (t: Throwable) {
                 // Never crash from a broadcast; the next app open reschedules.
+            } finally {
+                pending.finish()
+            }
+        }
+    }
+
+    private fun quickAction(context: Context, action: String, requestCode: Int): PendingIntent =
+        PendingIntent.getBroadcast(
+            context,
+            requestCode,
+            Intent(context, AlarmReceiver::class.java).setAction(action),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+
+    private fun quickWater(context: Context) {
+        val appContext = context.applicationContext
+        val pending = goAsync()
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            try {
+                val container = (appContext as CoreApp).container
+                container.waterRepository.add(250)
+                container.notificationHelper.cancel(ReminderType.WATER.requestCode)
+                com.core.selfmastery.core.widget.WidgetUpdater.refreshAll(appContext)
+            } catch (_: Throwable) {
+                // The notification remains tappable; nothing else is safe to do.
+            } finally {
+                pending.finish()
+            }
+        }
+    }
+
+    private fun quickCheckIn(context: Context) {
+        val appContext = context.applicationContext
+        val pending = goAsync()
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            try {
+                val container = (appContext as CoreApp).container
+                container.disciplineRepository.checkInToday()
+                container.notificationHelper.cancel(ReminderType.CHECK_IN.requestCode)
+                com.core.selfmastery.core.widget.WidgetUpdater.refreshAll(appContext)
+            } catch (_: Throwable) {
+                // The notification remains tappable; nothing else is safe to do.
             } finally {
                 pending.finish()
             }
@@ -94,9 +175,11 @@ class AlarmReceiver : BroadcastReceiver() {
             try {
                 val container = (appContext as CoreApp).container
                 val alarm = container.alarmRepository.findById(alarmId) ?: return@launch
+                val isTest = intent.getBooleanExtra(EXTRA_TEST_ALARM, false)
 
                 // One-time alarm: disable after firing so it never repeats.
-                if (alarm.daysMask == 0) {
+                // A test run must never consume the real alarm.
+                if (!isTest && alarm.daysMask == 0) {
                     container.alarmRepository.setEnabled(alarmId, false)
                 }
 

@@ -115,8 +115,10 @@ fun JournalScreen(onNavigate: (String) -> Unit) {
         Column(Modifier.fillMaxSize()) {
             Column(Modifier.padding(horizontal = 16.dp)) {
                 ScreenHeader(
+                    eyebrow = "JOURNAL",
                     title = "Private journal",
                     subtitle = "Written by you, for you. Encrypted on this device.",
+                    onBack = { onNavigate(com.core.selfmastery.navigation.Destinations.HOME) },
                     trailing = {
                         Row {
                             IconButton(onClick = {
@@ -128,9 +130,6 @@ fun JournalScreen(onNavigate: (String) -> Unit) {
                                     tint = if (lockEnabled) MaterialTheme.colorScheme.primary
                                     else MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
-                            }
-                            IconButton(onClick = { onNavigate(com.core.selfmastery.navigation.Destinations.HOME) }) {
-                                Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back")
                             }
                         }
                     },

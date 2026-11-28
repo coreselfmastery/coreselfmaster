@@ -22,6 +22,7 @@ import com.core.selfmastery.core.database.entity.ReminderEntity
 import com.core.selfmastery.core.database.entity.SubtaskEntity
 import com.core.selfmastery.core.database.entity.TaskEntity
 import com.core.selfmastery.core.database.entity.TrackCategoryCrossRef
+import com.core.selfmastery.core.database.entity.UrgeEventEntity
 import com.core.selfmastery.core.database.entity.WaterEntry
 import com.core.selfmastery.core.database.entity.WorkoutSession
 import kotlinx.coroutines.flow.Flow
@@ -456,4 +457,25 @@ interface NotificationLogDao {
 
     @Query("DELETE FROM notification_log")
     suspend fun clear()
+}
+
+@Dao
+interface UrgeDao {
+    @Insert
+    suspend fun insert(event: UrgeEventEntity): Long
+
+    @Query("SELECT * FROM urge_events ORDER BY timestamp DESC")
+    fun observeAll(): Flow<List<UrgeEventEntity>>
+
+    @Query("SELECT * FROM urge_events ORDER BY timestamp DESC LIMIT :limit")
+    fun observeRecent(limit: Int): Flow<List<UrgeEventEntity>>
+
+    @Query("DELETE FROM urge_events WHERE id = :id")
+    suspend fun delete(id: Long)
+
+    @Query("SELECT * FROM urge_events")
+    suspend fun snapshot(): List<UrgeEventEntity>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun restore(events: List<UrgeEventEntity>): List<Long>
 }

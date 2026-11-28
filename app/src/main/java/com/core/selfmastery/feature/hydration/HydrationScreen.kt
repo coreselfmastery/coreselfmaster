@@ -43,6 +43,7 @@ import com.core.selfmastery.core.data.SettingsRepository
 import com.core.selfmastery.core.data.WaterRepository
 import com.core.selfmastery.core.database.entity.WaterEntry
 import com.core.selfmastery.core.design.components.CoreCard
+import com.core.selfmastery.core.design.components.ScreenHeader
 import com.core.selfmastery.core.design.components.EmptyState
 import com.core.selfmastery.core.design.components.SectionHeader
 import com.core.selfmastery.core.design.theme.WaterBlue
@@ -100,19 +101,12 @@ fun HydrationScreen(onNavigate: (String) -> Unit) {
         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp),
     ) {
         item {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 12.dp)) {
-                IconButton(onClick = { onNavigate(com.core.selfmastery.navigation.Destinations.HOME) }) {
-                    Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back")
-                }
-                Column {
-                    Text("Hydration", style = MaterialTheme.typography.headlineSmall)
-                    Text(
-                        "Water is discipline made physical.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
+            ScreenHeader(
+                eyebrow = "HYDRATION",
+                title = "Water is discipline",
+                subtitle = "Small sips, repeated. The body keeps the score.",
+                onBack = { onNavigate(com.core.selfmastery.navigation.Destinations.HOME) },
+            )
         }
 
         item {

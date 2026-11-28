@@ -37,6 +37,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.core.selfmastery.core.data.PracticeRepository
 import com.core.selfmastery.core.design.components.CoreCard
+import com.core.selfmastery.core.design.components.ScreenHeader
 import com.core.selfmastery.core.design.components.PillChip
 import com.core.selfmastery.core.design.components.SectionHeader
 import com.core.selfmastery.core.util.VM
@@ -105,19 +106,12 @@ fun MeditationScreen(onNavigate: (String) -> Unit) {
         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp),
     ) {
         item {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 12.dp)) {
-                IconButton(onClick = { onNavigate(com.core.selfmastery.navigation.Destinations.WELLNESS) }) {
-                    Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back")
-                }
-                Column {
-                    Text("Meditation", style = MaterialTheme.typography.headlineSmall)
-                    Text(
-                        "Stillness is a strength drill.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
+            ScreenHeader(
+                eyebrow = "MEDITATION",
+                title = "Stillness is a strength drill",
+                subtitle = "Sit. Breathe. Return. Repeat.",
+                onBack = { onNavigate(com.core.selfmastery.navigation.Destinations.WELLNESS) },
+            )
         }
 
         item {
