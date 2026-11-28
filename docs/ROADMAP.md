@@ -3,6 +3,14 @@
 Development order follows the original 10-phase master plan. v0.1.0 ships phases 1–4 (condensed)
 plus the audio library. Honest statuses live in [IMPLEMENTATION_LEDGER.md](IMPLEMENTATION_LEDGER.md).
 
+## Delivered — v0.7.0 focus & continuity
+- Focus blocks persist in a small store, re-arm after reboot, and finish via an exact-alarm
+  notification even when the app process is gone. Blocks can be linked to an open task.
+- Guided fitness plans now load directly into the workout builder.
+- Search results navigate to Tasks, Journal or Music instead of being dead rows.
+- Daily journal prompt + optional mood; wind-down checklist persists per day.
+- Progress adds weekly focus minutes and block count.
+
 ## Delivered — v0.6.1 polish
 - Skippable first-run setup with offline promise, name, reason, theme and motion choice.
 - CORE VOICE typed fallback, spoken greeting and no duplicate old replies.

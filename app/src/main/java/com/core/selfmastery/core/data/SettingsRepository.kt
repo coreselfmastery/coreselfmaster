@@ -53,6 +53,8 @@ data class AppSettings(
     val eveningQuoteMin: Int = 21 * 60,
     // Celibacy / brahmacharya commitment
     val pledgeText: String = "",
+    val sleepChecklistDate: String = "",
+    val sleepChecklistMask: Int = 0,
 ) {
     val usesDefaultHydration: Boolean get() = waterTargetMl == 2500
 }
@@ -90,6 +92,8 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         eveningQuoteEnabled = this[KEY_EVENING_QUOTE] ?: false,
         eveningQuoteMin = this[KEY_EVENING_QUOTE_TIME] ?: (21 * 60),
         pledgeText = this[KEY_PLEDGE] ?: "",
+        sleepChecklistDate = this[KEY_SLEEP_CHECKLIST_DATE] ?: "",
+        sleepChecklistMask = this[KEY_SLEEP_CHECKLIST_MASK] ?: 0,
     )
 
     suspend fun setOnboardingComplete(value: Boolean) = edit { it[KEY_ONBOARDING] = value }
@@ -126,6 +130,10 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
     suspend fun setEveningQuoteEnabled(value: Boolean) = edit { it[KEY_EVENING_QUOTE] = value }
     suspend fun setEveningQuoteMin(value: Int) = edit { it[KEY_EVENING_QUOTE_TIME] = value }
     suspend fun setPledgeText(value: String) = edit { it[KEY_PLEDGE] = value }
+    suspend fun setSleepChecklist(date: String, mask: Int) = edit {
+        it[KEY_SLEEP_CHECKLIST_DATE] = date
+        it[KEY_SLEEP_CHECKLIST_MASK] = mask
+    }
 
     private suspend fun edit(block: (androidx.datastore.preferences.core.MutablePreferences) -> Unit) {
         store.edit { block(it) }
@@ -160,6 +168,8 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         private val KEY_EVENING_QUOTE = booleanPreferencesKey("evening_quote_enabled")
         private val KEY_EVENING_QUOTE_TIME = intPreferencesKey("evening_quote_min")
         private val KEY_PLEDGE = stringPreferencesKey("pledge_text")
+        private val KEY_SLEEP_CHECKLIST_DATE = stringPreferencesKey("sleep_checklist_date")
+        private val KEY_SLEEP_CHECKLIST_MASK = intPreferencesKey("sleep_checklist_mask")
 
         fun fromContext(context: Context): SettingsRepository = SettingsRepository(context.settingsStore)
     }

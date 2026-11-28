@@ -17,6 +17,8 @@ object ProgressInsights {
         committedDays: Int,
         workouts: Int,
         practiceMinutes: Int,
+        focusMinutes: Int = 0,
+        focusBlocks: Int = 0,
         tasksCompleted: Int,
         urgesLogged: Int,
         resistedRate: Float,
@@ -69,7 +71,12 @@ object ProgressInsights {
         } else {
             " No mindful minutes logged."
         }
-        insights += ProgressInsight("Body and mind", movement + mind)
+        val focus = if (focusMinutes > 0) {
+            " $focusMinutes focus minutes across $focusBlocks block${if (focusBlocks == 1) "" else "s"}."
+        } else {
+            ""
+        }
+        insights += ProgressInsight("Body and mind", movement + mind + focus)
 
         if (urgesLogged > 0) {
             val rate = (resistedRate * 100).toInt().coerceIn(0, 100)

@@ -54,6 +54,9 @@ object Destinations {
 
     fun breathing(techniqueId: String? = null): String =
         if (techniqueId == null) BREATHING else "$BREATHING?technique=$techniqueId"
+
+    fun workout(planId: String? = null): String =
+        if (planId.isNullOrBlank()) WORKOUT else "$WORKOUT?plan=$planId"
 }
 
 enum class TopLevelDestination(

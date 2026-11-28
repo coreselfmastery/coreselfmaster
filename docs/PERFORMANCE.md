@@ -45,6 +45,15 @@ The owner's phone is low-end. The rule: **more features must never mean more dra
 - Screen transitions are short fades with a tiny horizontal offset. Turning on
   Settings → Reduce motion collapses screen and component transitions to instant cuts.
 
+## v0.7.0 — cost notes
+- A focus block schedules **one** alarm and writes one tiny SharedPreferences record. When it ends,
+  the ticker stops and the alarm is cancelled; nothing polls.
+- The focus store is read synchronously only at screen open, start, pause and completion.
+- Journal prompts are a static local list; no network, no generated content.
+- Loading a guided plan only copies an ID list. The existing workout ticker is unchanged.
+- Search result navigation adds no query work; the same in-memory result list is reused.
+- The wind-down checklist is one integer bit mask in DataStore, not a row per checkbox.
+
 ## v0.6.1 — cost notes
 - `PulseOrb` and the voice waveform no longer start an infinite transition while idle; they consume
   frames only while listening or thinking.

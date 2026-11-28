@@ -28,6 +28,7 @@ class NotificationHelper(private val context: Context) {
 
     companion object {
         const val CHANNEL_REMINDERS = "reminders"
+        const val CHANNEL_FOCUS = "focus"
         const val CHANNEL_ALARM = "alarms"
         /** v2 exists because Android channel sound cannot be changed after creation. */
         const val CHANNEL_ALARM_V2 = "alarms_v2"
@@ -51,6 +52,14 @@ class NotificationHelper(private val context: Context) {
         ).apply {
             description = "Hydration, wind-down, discipline and custom reminders"
         }
+        val focus = NotificationChannel(
+            CHANNEL_FOCUS,
+            "Focus blocks",
+            NotificationManager.IMPORTANCE_DEFAULT,
+        ).apply {
+            description = "End-of-block and break notifications"
+            enableVibration(true)
+        }
         val alarms = NotificationChannel(
             CHANNEL_ALARM_V2,
             "Wake alarms",
@@ -70,6 +79,7 @@ class NotificationHelper(private val context: Context) {
             setShowBadge(true)
         }
         manager.createNotificationChannel(reminders)
+        manager.createNotificationChannel(focus)
         manager.createNotificationChannel(alarms)
     }
 
@@ -153,6 +163,38 @@ class NotificationHelper(private val context: Context) {
             logPosted(channel, title, text)
         } catch (_: SecurityException) {
             // Permission revoked between check and notify — ignore.
+        }
+    }
+
+    fun showFocusComplete(onBreak: Boolean, plannedMin: Int) {
+        if (!canPostNotifications()) return
+        val tapIntent = PendingIntent.getActivity(
+            context,
+            7310,
+            Intent(context, MainActivity::class.java)
+                .putExtra(MainActivity.EXTRA_ROUTE, "focus"),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val title = if (onBreak) "Break finished" else "Focus block complete"
+        val text = if (onBreak) {
+            "Five minutes of recovery done. Return when you are ready."
+        } else {
+            "$plannedMin minutes of deep work done. Stand up, breathe, log the win."
+        }
+        val builder = NotificationCompat.Builder(context, CHANNEL_FOCUS)
+            .setSmallIcon(R.drawable.ic_stat_core)
+            .setContentTitle(title)
+            .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setContentIntent(tapIntent)
+            .setAutoCancel(true)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setDefaults(NotificationCompat.DEFAULT_SOUND or NotificationCompat.DEFAULT_VIBRATE)
+        try {
+            NotificationManagerCompat.from(context).notify(7310, builder.build())
+            logPosted(CHANNEL_FOCUS, title, text)
+        } catch (_: SecurityException) {
+            // Permission revoked between check and notify.
         }
     }
 

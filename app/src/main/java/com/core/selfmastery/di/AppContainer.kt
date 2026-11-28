@@ -21,6 +21,7 @@ import com.core.selfmastery.core.data.UrgeRepository
 import com.core.selfmastery.core.data.WaterRepository
 import com.core.selfmastery.core.data.WorkoutRepository
 import com.core.selfmastery.core.database.CoreDatabase
+import com.core.selfmastery.core.focus.FocusTimerStore
 import com.core.selfmastery.core.voice.CoreVoice
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -63,6 +64,7 @@ class AppContainer(context: Context) {
     val alarmRepository: AlarmRepository by lazy { AlarmRepository(database.alarmDao()) }
     val reminderRepository: ReminderRepository by lazy { ReminderRepository(database.reminderDao()) }
     val focusRepository: FocusRepository by lazy { FocusRepository(database.focusDao()) }
+    val focusTimerStore: FocusTimerStore by lazy { FocusTimerStore(appContext) }
     val urgeRepository: UrgeRepository by lazy { UrgeRepository(database.urgeDao()) }
 
     val alarmScheduler: AlarmScheduler by lazy { AlarmScheduler(appContext) }

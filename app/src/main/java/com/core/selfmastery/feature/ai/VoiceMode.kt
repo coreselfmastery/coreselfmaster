@@ -30,7 +30,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Mic
-import androidx.compose.material.icons.outlined.Send
+import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.outlined.Stop
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -352,7 +352,7 @@ fun VoiceConversationDialog(
                                 enabled = typed.isNotBlank() && !thinking,
                             ) {
                                 Icon(
-                                    Icons.Outlined.Send,
+                                    Icons.AutoMirrored.Outlined.Send,
                                     contentDescription = "Send typed message",
                                     tint = MaterialTheme.colorScheme.primary,
                                 )

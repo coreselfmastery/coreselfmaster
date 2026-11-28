@@ -15,7 +15,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.FitnessCenter
 import androidx.compose.material.icons.outlined.Timer
-import androidx.compose.material.icons.outlined.VolumeUp
+import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -78,7 +78,7 @@ class WorkoutViewModel(container: AppContainer) : ViewModel() {
 private data class SelectedExercise(val exercise: Exercise, val sets: Int, val reps: Int)
 
 @Composable
-fun WorkoutScreen(onNavigate: (String) -> Unit) {
+fun WorkoutScreen(initialPlanId: String = "", onNavigate: (String) -> Unit) {
     val vm: WorkoutViewModel = viewModel(factory = WorkoutViewModel.Factory)
     val voice = LocalCoreVoice.current
 
@@ -90,6 +90,14 @@ fun WorkoutScreen(onNavigate: (String) -> Unit) {
     var restLeft by rememberSaveable { mutableStateOf(0) }
     var elapsedSec by rememberSaveable { mutableStateOf(0) }
     var lastRest by rememberSaveable { mutableStateOf(60) }
+    var loadedPlanName by rememberSaveable { mutableStateOf("") }
+
+    LaunchedEffect(initialPlanId) {
+        if (initialPlanId.isBlank() || selectedIds.isNotBlank()) return@LaunchedEffect
+        val plan = Plans.ALL.firstOrNull { it.id == initialPlanId } ?: return@LaunchedEffect
+        selectedIds = plan.exerciseIds.joinToString(",")
+        loadedPlanName = plan.name
+    }
 
     // Session clock: one ticker while a workout runs.
     LaunchedEffect(phase) {
@@ -124,6 +132,19 @@ fun WorkoutScreen(onNavigate: (String) -> Unit) {
 
         when (phase) {
             "BUILD" -> {
+                if (loadedPlanName.isNotBlank()) {
+                    item {
+                        CoreCard {
+                            Text("Loaded: $loadedPlanName", style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                "Review the movements, then start when you are ready.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+
                 item { SectionHeader("Quick plans") }
                 items(Plans.ALL.size) { index ->
                     val plan = Plans.ALL[index]
@@ -252,7 +273,7 @@ fun WorkoutScreen(onNavigate: (String) -> Unit) {
                                             "${exercise.defaultReps} reps. ${exercise.instructions}"
                                     )
                                 }) {
-                                    Icon(Icons.Outlined.VolumeUp, contentDescription = null, modifier = Modifier.height(16.dp))
+                                    Icon(Icons.AutoMirrored.Outlined.VolumeUp, contentDescription = null, modifier = Modifier.height(16.dp))
                                     Spacer(Modifier.width(6.dp))
                                     Text("Hear the form cue")
                                 }

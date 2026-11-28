@@ -21,7 +21,7 @@ music, soundscapes and progress analytics in one premium, quiet, offline app.
 | Accent | Core Gold `#F5C542` on Obsidian `#0A0B0E` |
 | Audience | Men training discipline, celibacy and self-mastery |
 
-## What's inside (v0.6.1)
+## What's inside (v0.7.0)
 
 - **First run** — a short, skippable setup: the offline promise, your name, your reason, theme and
   a low-end-friendly motion choice. Everything stays editable in Settings.
@@ -32,25 +32,28 @@ music, soundscapes and progress analytics in one premium, quiet, offline app.
   (intensity, trigger, time-of-day patterns), a 90-second **urge-surf** timer, and a full
   **Emergency urge-support mode** with non-judgment reset flow.
 - **Fitness** — 20-exercise library with real instructions, **animated form demos** for every
-  movement pattern, spoken form cues, 6 guided plans, workout builder with set-by-set rest timers,
-  session history.
+  movement pattern, spoken form cues, 6 guided plans that load straight into the workout builder,
+  set-by-set rest timers, session history.
 - **Wellness** — 7 breathing techniques with a tick-driven animated guide, optional breath sound,
-  haptics and voice cues; 7 meditation practices with a soft chime; sleep schedule + wind-down
-  checklist + sleep journal; animated hydration bottle with quick-add and 7-day chart; nutrition
-  logger with kcal/protein.
+  haptics and voice cues; 7 meditation practices with a soft chime; sleep schedule + a wind-down
+  checklist that persists through the day and resets each morning + sleep journal; animated
+  hydration bottle with quick-add and 7-day chart; nutrition logger with kcal/protein.
 - **Library** — music player (import your own MP3/FLAC/WAV/AAC, categories, favorites, sleep timer,
   lock-screen controls via Media3), a 3-layer noise mixer (white/pink/brown, generated on-device),
   and a frequencies/binaural lab with honest labeling.
-- **Tasks** — priorities, completion history. **Journal** — private, local, searchable, kind.
-- **Progress** — weekly discipline, hydration, workout, mindfulness, task and **urge-pattern**
-  analytics with animated bars, sparks and heat strips, plus a plain-language **CORE read** of the
-  week that names the next useful lever instead of shaming a missed day.
+- **Tasks** — priorities, completion history. **Journal** — private, local, searchable, with a
+  daily guided prompt and optional 1–5 mood on every entry.
+- **Progress** — weekly discipline, hydration, workout, mindfulness, **focus minutes**, task and
+  **urge-pattern** analytics with animated bars, sparks and heat strips, plus a plain-language
+  **CORE read** of the week that names the next useful lever instead of shaming a missed day.
 - **Alarms** — real `setAlarmClock` scheduling, a full-screen immersive wake screen with a live
   clock and time-aware sky, system alarm sound as a fallback when full-screen is blocked,
   math, phrase and **memory-sequence** challenge gates, snooze, emergency stop, a 10-second test
   button and an optional spoken greeting.
 - **Quick actions from reminders** — log 250 ml or check in directly from the notification,
   and every reminder tap opens the matching screen instead of Home.
+- **Focus** — custom block length, progress bar, today's completed blocks, pause/reset, and an
+  **AlarmManager-backed finish notification** so the block completes even if the app is killed.
 - **CORE AI** — premium voice conversation screen: animated orb, waveform, a spoken greeting,
   on-device TTS replies, on-device-preferred speech input and an inline typed fallback. The orb and
   waveform sleep when idle to save battery. Still rule-based and fully private.
@@ -63,6 +66,15 @@ music, soundscapes and progress analytics in one premium, quiet, offline app.
   screen headers, forward/back navigation transitions, milestone confetti, and a bottom bar that
   keeps its state. Every animation respects **Reduce motion**. Everything degrades gracefully on a
   3 GB phone.
+
+## v0.7.0 — focus that survives, plans that start, a journal that asks
+
+- focus blocks now persist across app death and reboot, post a completion notification, and can be linked to one of your open tasks;
+- guided workout plans are tappable and load their movements into the builder;
+- search results open their real screens instead of doing nothing;
+- journal offers a deterministic daily prompt and optional mood tracking;
+- the wind-down checklist persists per day instead of resetting on every app launch;
+- Progress now includes weekly focus minutes and block count, with the same honest data rules.
 
 ## v0.6.1 — first-run and everyday polish
 

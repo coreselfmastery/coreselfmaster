@@ -66,6 +66,11 @@
             android:exported="false" />
 
         <receiver
+            android:name=".core.focus.FocusReceiver"
+            android:enabled="true"
+            android:exported="false" />
+
+        <receiver
             android:name=".core.alarm.BootReceiver"
             android:enabled="true"
             android:exported="false">
