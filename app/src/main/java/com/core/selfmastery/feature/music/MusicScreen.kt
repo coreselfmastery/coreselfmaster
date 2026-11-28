@@ -27,7 +27,7 @@ import androidx.compose.material.icons.outlined.LibraryMusic
 import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.Pause
 import androidx.compose.material.icons.outlined.PlayArrow
-import androidx.compose.material.icons.outlined.QueueMusic
+import androidx.compose.material.icons.automirrored.outlined.QueueMusic
 import androidx.compose.material.icons.outlined.SkipNext
 import androidx.compose.material.icons.outlined.SkipPrevious
 import androidx.compose.material3.AlertDialog
@@ -547,7 +547,7 @@ private fun TrackRow(
                 Icon(Icons.Outlined.LibraryMusic, contentDescription = "Assign to categories")
             }
             IconButton(onClick = onAddToPlaylist) {
-                Icon(Icons.Outlined.QueueMusic, contentDescription = "Add to playlist")
+                Icon(Icons.AutoMirrored.Outlined.QueueMusic, contentDescription = "Add to playlist")
             }
             IconButton(onClick = onFavorite) {
                 Icon(
@@ -587,7 +587,7 @@ private fun PlaylistRow(
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
         ) {
             Icon(
-                Icons.Outlined.QueueMusic,
+                Icons.AutoMirrored.Outlined.QueueMusic,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(start = 8.dp),

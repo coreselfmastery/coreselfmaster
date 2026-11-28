@@ -20,9 +20,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -50,6 +47,7 @@ import com.core.selfmastery.core.design.components.PillChip
 import com.core.selfmastery.core.design.components.ProgressRing
 import com.core.selfmastery.core.design.components.ScreenHeader
 import com.core.selfmastery.core.design.components.rememberCoreHaptics
+import com.core.selfmastery.core.design.components.rememberCoreToast
 import com.core.selfmastery.core.voice.LocalCoreVoice
 import com.core.selfmastery.navigation.Destinations
 
@@ -75,7 +73,7 @@ fun JapaScreen(onNavigate: (String) -> Unit) {
     val voiceEnabled by vm.voiceEnabled.collectAsStateWithLifecycle()
     val voice = LocalCoreVoice.current
     val haptics = rememberCoreHaptics()
-    val snackbar = remember { SnackbarHostState() }
+    val toast = rememberCoreToast()
 
     var count by rememberSaveable { mutableIntStateOf(0) }
     var malas by rememberSaveable { mutableIntStateOf(0) }
@@ -92,7 +90,7 @@ fun JapaScreen(onNavigate: (String) -> Unit) {
 
     LaunchedEffect(message) {
         val text = message ?: return@LaunchedEffect
-        snackbar.showSnackbar(text)
+        toast(text)
         vm.consumeMessage()
     }
 
@@ -113,151 +111,149 @@ fun JapaScreen(onNavigate: (String) -> Unit) {
         }
     }
 
-    Scaffold(snackbarHost = { SnackbarHost(snackbar) }) { padding ->
-        LazyColumn(
-            modifier = Modifier.padding(padding).fillMaxSize(),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-        ) {
-            item {
-                ScreenHeader(
-                    eyebrow = "LIFE • JAPA",
-                    title = "Repeat the name",
-                    subtitle = "One bead at a time. 108 completes a mala.",
-                    onBack = { onNavigate(com.core.selfmastery.navigation.Destinations.BACK) },
-                )
-            }
-            item {
-                CoreHero {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text("Today", style = MaterialTheme.typography.labelMedium)
-                            Text(
-                                "${state.today + count}",
-                                style = MaterialTheme.typography.displaySmall,
-                                fontWeight = FontWeight.Bold,
-                            )
-                            Text(
-                                "total ${state.total + count} • ${state.sessions} saved sessions",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        Column(horizontalAlignment = Alignment.End) {
-                            Text("$malas", style = MaterialTheme.typography.headlineMedium)
-                            Text("malas this sitting", style = MaterialTheme.typography.labelSmall)
-                        }
-                    }
-                }
-            }
-
-            item {
-                Box(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 18.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Surface(
-                        onClick = { increment() },
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                        modifier = Modifier.size(268.dp),
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            ProgressRing(
-                                progress = count / 108f,
-                                label = "$count",
-                                subLabel = "of 108",
-                                size = 244.dp,
-                                stroke = 14.dp,
-                                accent = MaterialTheme.colorScheme.primary,
-                            )
-                        }
-                    }
-                }
-            }
-
-            item {
-                Text(
-                    "Tap the circle, or use the buttons. The app speaks the count at every 27.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-
-            item {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
-                ) {
-                    OutlinedButton(
-                        onClick = { if (count > 0) count-- },
-                        modifier = Modifier.weight(1f),
-                    ) { Text("−1") }
-                    Button(
-                        onClick = { increment() },
-                        modifier = Modifier.weight(1f),
-                    ) { Text("+1") }
-                }
-            }
-
-            item {
-                CoreCard(Modifier.padding(top = 12.dp)) {
-                    Text("Mantra", style = MaterialTheme.typography.titleMedium)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        MANTRAS.forEach { item ->
-                            PillChip(
-                                text = item,
-                                selected = mantra == item,
-                                onClick = { mantra = item },
-                            )
-                        }
-                    }
-                    Spacer(Modifier.height(10.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(
-                            onClick = {
-                                vm.save(count, mantra, elapsedSec)
-                                count = 0
-                                startedAt = System.currentTimeMillis()
-                                elapsedSec = 0
-                            },
-                            enabled = count > 0,
-                            modifier = Modifier.weight(1f),
-                        ) { Text("Save $count") }
-                        OutlinedButton(
-                            onClick = {
-                                count = 0
-                                startedAt = System.currentTimeMillis()
-                                elapsedSec = 0
-                            },
-                            modifier = Modifier.weight(1f),
-                        ) { Text("Reset") }
-                    }
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        "Session ${elapsedSec / 60}:%02d • stays on this phone".format(elapsedSec % 60),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-
-            item {
-                CoreCard(Modifier.padding(top = 10.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            Icons.Outlined.FavoriteBorder,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                        )
-                        Spacer(Modifier.width(8.dp))
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+    ) {
+        item {
+            ScreenHeader(
+                eyebrow = "LIFE • JAPA",
+                title = "Repeat the name",
+                subtitle = "One bead at a time. 108 completes a mala.",
+                onBack = { onNavigate(com.core.selfmastery.navigation.Destinations.BACK) },
+            )
+        }
+        item {
+            CoreHero {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Today", style = MaterialTheme.typography.labelMedium)
                         Text(
-                            "Voice counts and haptics are optional. Turn voice off in Settings if you prefer silence.",
+                            "${state.today + count}",
+                            style = MaterialTheme.typography.displaySmall,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        Text(
+                            "total ${state.total + count} • ${state.sessions} saved sessions",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text("$malas", style = MaterialTheme.typography.headlineMedium)
+                        Text("malas this sitting", style = MaterialTheme.typography.labelSmall)
+                    }
+                }
+            }
+        }
+
+        item {
+            Box(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 18.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Surface(
+                    onClick = { increment() },
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    modifier = Modifier.size(268.dp),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        ProgressRing(
+                            progress = count / 108f,
+                            label = "$count",
+                            subLabel = "of 108",
+                            size = 244.dp,
+                            stroke = 14.dp,
+                            accent = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                }
+            }
+        }
+
+        item {
+            Text(
+                "Tap the circle, or use the buttons. The app speaks the count at every 27.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+
+        item {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+            ) {
+                OutlinedButton(
+                    onClick = { if (count > 0) count-- },
+                    modifier = Modifier.weight(1f),
+                ) { Text("−1") }
+                Button(
+                    onClick = { increment() },
+                    modifier = Modifier.weight(1f),
+                ) { Text("+1") }
+            }
+        }
+
+        item {
+            CoreCard(Modifier.padding(top = 12.dp)) {
+                Text("Mantra", style = MaterialTheme.typography.titleMedium)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    MANTRAS.forEach { item ->
+                        PillChip(
+                            text = item,
+                            selected = mantra == item,
+                            onClick = { mantra = item },
+                        )
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        onClick = {
+                            vm.save(count, mantra, elapsedSec)
+                            count = 0
+                            startedAt = System.currentTimeMillis()
+                            elapsedSec = 0
+                        },
+                        enabled = count > 0,
+                        modifier = Modifier.weight(1f),
+                    ) { Text("Save $count") }
+                    OutlinedButton(
+                        onClick = {
+                            count = 0
+                            startedAt = System.currentTimeMillis()
+                            elapsedSec = 0
+                        },
+                        modifier = Modifier.weight(1f),
+                    ) { Text("Reset") }
+                }
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "Session ${elapsedSec / 60}:%02d • stays on this phone".format(elapsedSec % 60),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+
+        item {
+            CoreCard(Modifier.padding(top = 10.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        Icons.Outlined.FavoriteBorder,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        "Voice counts and haptics are optional. Turn voice off in Settings if you prefer silence.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
         }
