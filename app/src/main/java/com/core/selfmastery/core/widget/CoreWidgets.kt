@@ -2,6 +2,8 @@ package com.core.selfmastery.core.widget
 
 import android.content.ComponentName
 import android.content.Context
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -20,7 +22,6 @@ import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.background
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
-import androidx.glance.color.DayNightColorProvider
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Column
 import androidx.glance.layout.Row
@@ -29,6 +30,7 @@ import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
 import androidx.glance.layout.padding
+import androidx.glance.material3.ColorProviders
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
@@ -55,12 +57,27 @@ internal val ROUTE_KEY = ActionParameters.Key<String>("route")
 internal val TASK_ID_KEY = ActionParameters.Key<Long>("task_id")
 internal val AMOUNT_KEY = ActionParameters.Key<Int>("amount_ml")
 
-// App palette (mirrors core/design/theme/Color.kt).
+// App palette (mirrors core/design/theme/Color.kt). Day/night text colors are
+// built through the PUBLIC glance-material3 ColorProviders factory, which
+// constructs proper day/night providers under the hood; the restricted
+// DayNightColorProvider / ColorProvider(resId) APIs are never called.
 private val WidgetBgDay = Color(0xFFFAF7EF)
 private val WidgetBgNight = Color(0xFF171A20)
-private val WidgetTextPrimary = DayNightColorProvider(Color(0xFF17181C), Color(0xFFF5F1E7))
-private val WidgetTextSecondary = DayNightColorProvider(Color(0xFF5D5F66), Color(0xFFB7B3A6))
-private val WidgetTrack = DayNightColorProvider(Color(0xFFD9D3C2), Color(0xFF3A3F4C))
+private val WidgetColors = ColorProviders(
+    lightColorScheme(
+        onSurface = Color(0xFF17181C),
+        onSurfaceVariant = Color(0xFF5D5F66),
+        surfaceVariant = Color(0xFFD9D3C2),
+    ),
+    darkColorScheme(
+        onSurface = Color(0xFFF5F1E7),
+        onSurfaceVariant = Color(0xFFB7B3A6),
+        surfaceVariant = Color(0xFF3A3F4C),
+    ),
+)
+private val WidgetTextPrimary = WidgetColors.onSurface
+private val WidgetTextSecondary = WidgetColors.onSurfaceVariant
+private val WidgetTrack = WidgetColors.surfaceVariant
 
 private fun GlanceModifier.widgetContainer(): GlanceModifier = this
     .fillMaxSize()
