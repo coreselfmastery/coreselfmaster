@@ -1,6 +1,7 @@
 package com.core.selfmastery
 
 import android.Manifest
+import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import androidx.fragment.app.FragmentActivity
@@ -10,7 +11,6 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -23,17 +23,29 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.core.selfmastery.core.data.ThemeMode
 import com.core.selfmastery.core.design.theme.CoreTheme
+import com.core.selfmastery.core.widget.WidgetUpdater
 import com.core.selfmastery.navigation.CsmApp
 
 class MainActivity : FragmentActivity() {
 
+    companion object {
+        /**
+         * Extra that home-screen widgets attach when they open the app:
+         * the in-app route to navigate to (e.g. Destinations.ALARMS).
+         */
+        const val EXTRA_ROUTE = "route"
+    }
+
+    /** Route requested by a widget launch; consumed by CsmApp once navigated. */
+    private val pendingRoute = mutableStateOf<String?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        pendingRoute.value = intent?.getStringExtra(EXTRA_ROUTE)
 
         setContent {
             val app = application as CoreApp
@@ -57,7 +69,10 @@ class MainActivity : FragmentActivity() {
             CoreTheme(darkTheme = darkTheme, accentColorHex = current.accentHex) {
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     NotificationPermissionGate()
-                    CsmApp()
+                    CsmApp(
+                        pendingRoute = pendingRoute.value,
+                        onRouteConsumed = { pendingRoute.value = null },
+                    )
                 }
             }
 
@@ -69,7 +84,20 @@ class MainActivity : FragmentActivity() {
                     current,
                 )
             }
+
+            // Widgets show live data: refresh every time the app comes to the
+            // foreground, and keep the low-frequency safety-net worker armed.
+            LaunchedEffect(Unit) {
+                WidgetUpdater.schedulePeriodicRefresh(this@MainActivity)
+                runCatching { WidgetUpdater.refreshAll(this@MainActivity) }
+            }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        // Widget tap while the app is already open (launchMode = singleTop).
+        intent.getStringExtra(EXTRA_ROUTE)?.let { pendingRoute.value = it }
     }
 
     /**

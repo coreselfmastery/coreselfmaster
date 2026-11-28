@@ -1,6 +1,7 @@
 package com.core.selfmastery.core.design.components
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -8,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -29,11 +31,17 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-/** Standard container card used across all features. */
+/**
+ * Standard container card used across all features. Children are arranged
+ * vertically with 8dp spacing — never overlaid in a Box — so any number of
+ * direct children stack cleanly.
+ */
 @Composable
 fun CoreCard(
     modifier: Modifier = Modifier,
@@ -44,7 +52,70 @@ fun CoreCard(
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
     ) {
-        Box(Modifier.padding(18.dp)) { content() }
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            content()
+        }
+    }
+}
+
+/**
+ * Animated progress bar card: spring-animated fill, big percentage readout.
+ * Use for daily/weekly goals. Progress must be a real measured value —
+ * never a hardcoded number.
+ */
+@Composable
+fun AnimatedProgressCard(
+    title: String,
+    subtitle: String,
+    progress: Float,
+    modifier: Modifier = Modifier,
+    accent: Color = MaterialTheme.colorScheme.primary,
+) {
+    val target = progress.coerceIn(0f, 1f)
+    val animated by animateFloatAsState(
+        targetValue = target,
+        animationSpec = spring(dampingRatio = 0.82f, stiffness = 75f),
+        label = "progress",
+    )
+    CoreCard(modifier) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Text(
+                "${(animated * 100).toInt()}%",
+                style = MaterialTheme.typography.titleLarge,
+                color = accent,
+                fontWeight = FontWeight.Bold,
+            )
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(11.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)),
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(animated)
+                    .fillMaxHeight()
+                    .clip(CircleShape)
+                    .background(accent),
+            )
+        }
     }
 }
 
@@ -191,8 +262,9 @@ fun EmptyState(icon: ImageVector, title: String, hint: String? = null) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 34.dp),
+            .padding(vertical = 34.dp, horizontal = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Box(
             modifier = Modifier
@@ -231,16 +303,18 @@ fun QuickActionRow(actions: List<Pair<ImageVector, String>>, onItemClick: (Int) 
                 modifier = Modifier.weight(1f),
             ) {
                 Column(
-                    modifier = Modifier.padding(vertical = 12.dp),
+                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 12.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     Icon(icon, contentDescription = label, tint = MaterialTheme.colorScheme.primary)
-                    Spacer(Modifier.height(6.dp))
                     Text(
                         label,
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }

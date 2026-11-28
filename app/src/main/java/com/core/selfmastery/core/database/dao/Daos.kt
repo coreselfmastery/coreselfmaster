@@ -6,6 +6,7 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Update
+import com.core.selfmastery.core.database.entity.AiActionEntity
 import com.core.selfmastery.core.database.entity.AlarmEntity
 import com.core.selfmastery.core.database.entity.AudioTrack
 import com.core.selfmastery.core.database.entity.DisciplineEntry
@@ -13,6 +14,7 @@ import com.core.selfmastery.core.database.entity.FocusSessionEntity
 import com.core.selfmastery.core.database.entity.JournalEntry
 import com.core.selfmastery.core.database.entity.MealEntry
 import com.core.selfmastery.core.database.entity.MusicCategory
+import com.core.selfmastery.core.database.entity.NotificationLogEntity
 import com.core.selfmastery.core.database.entity.Playlist
 import com.core.selfmastery.core.database.entity.PlaylistTrackCrossRef
 import com.core.selfmastery.core.database.entity.PracticeSession
@@ -40,6 +42,14 @@ interface DisciplineDao {
 
     @Query("SELECT COUNT(*) FROM discipline_entries")
     suspend fun count(): Int
+
+    // --- Backup snapshot / restore (full table, no limits) -------------------
+
+    @Query("SELECT * FROM discipline_entries")
+    suspend fun snapshot(): List<DisciplineEntry>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun restore(entries: List<DisciplineEntry>): List<Long>
 }
 
 @Dao
@@ -58,6 +68,12 @@ interface WaterDao {
 
     @Query("DELETE FROM water_entries WHERE id = :id")
     suspend fun delete(id: Long)
+
+    @Query("SELECT * FROM water_entries")
+    suspend fun snapshot(): List<WaterEntry>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun restore(entries: List<WaterEntry>): List<Long>
 }
 
 @Dao
@@ -100,6 +116,12 @@ interface TaskDao {
 
     @Query("SELECT * FROM tasks WHERE id = :id LIMIT 1")
     suspend fun findById(id: Long): TaskEntity?
+
+    @Query("SELECT * FROM tasks")
+    suspend fun snapshot(): List<TaskEntity>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun restore(tasks: List<TaskEntity>): List<Long>
 }
 
 @Dao
@@ -118,6 +140,12 @@ interface SubtaskDao {
 
     @Query("SELECT * FROM subtasks WHERE taskId = :taskId ORDER BY position ASC, id ASC")
     suspend fun forTask(taskId: Long): List<SubtaskEntity>
+
+    @Query("SELECT * FROM subtasks")
+    suspend fun snapshot(): List<SubtaskEntity>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun restore(subtasks: List<SubtaskEntity>): List<Long>
 }
 
 @Dao
@@ -133,6 +161,13 @@ interface JournalDao {
 
     @Query("SELECT * FROM journal_entries WHERE text LIKE '%' || :query || '%' OR title LIKE '%' || :query || '%' OR tags LIKE '%' || :query || '%' ORDER BY createdAt DESC LIMIT 50")
     fun search(query: String): Flow<List<JournalEntry>>
+
+    @Query("SELECT * FROM journal_entries")
+    suspend fun snapshot(): List<JournalEntry>
+
+    /** Journal is inserted exactly as stored (encrypted) — restore is only readable on the same install. */
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun restore(entries: List<JournalEntry>): List<Long>
 }
 
 @Dao
@@ -145,6 +180,12 @@ interface WorkoutDao {
 
     @Query("DELETE FROM workout_sessions WHERE id = :id")
     suspend fun delete(id: Long)
+
+    @Query("SELECT * FROM workout_sessions")
+    suspend fun snapshot(): List<WorkoutSession>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun restore(sessions: List<WorkoutSession>): List<Long>
 }
 
 @Dao
@@ -157,6 +198,12 @@ interface PracticeDao {
 
     @Query("SELECT * FROM practice_sessions WHERE timestamp >= :since")
     fun observeSince(since: Long): Flow<List<PracticeSession>>
+
+    @Query("SELECT * FROM practice_sessions")
+    suspend fun snapshot(): List<PracticeSession>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun restore(sessions: List<PracticeSession>): List<Long>
 }
 
 @Dao
@@ -172,6 +219,12 @@ interface MealDao {
 
     @Query("SELECT * FROM meal_entries WHERE timestamp >= :since ORDER BY timestamp DESC LIMIT 300")
     fun observeSince(since: Long): Flow<List<MealEntry>>
+
+    @Query("SELECT * FROM meal_entries")
+    suspend fun snapshot(): List<MealEntry>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun restore(entries: List<MealEntry>): List<Long>
 }
 
 @Dao
@@ -259,6 +312,36 @@ interface MusicDao {
     @Query("SELECT COUNT(*) FROM playlist_tracks WHERE playlistId = :playlistId")
     suspend fun playlistTrackCount(playlistId: Long): Int
 
+    @Query("SELECT * FROM audio_tracks")
+    suspend fun snapshotTracks(): List<AudioTrack>
+
+    @Query("SELECT * FROM music_categories")
+    suspend fun snapshotCategories(): List<MusicCategory>
+
+    @Query("SELECT * FROM track_categories")
+    suspend fun snapshotTrackCategories(): List<TrackCategoryCrossRef>
+
+    @Query("SELECT * FROM playlists")
+    suspend fun snapshotPlaylists(): List<Playlist>
+
+    @Query("SELECT * FROM playlist_tracks")
+    suspend fun snapshotPlaylistTracks(): List<PlaylistTrackCrossRef>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun restoreTracks(tracks: List<AudioTrack>): List<Long>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun restoreCategories(categories: List<MusicCategory>): List<Long>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun restoreTrackCategories(refs: List<TrackCategoryCrossRef>): List<Long>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun restorePlaylists(playlists: List<Playlist>): List<Long>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun restorePlaylistTracks(refs: List<PlaylistTrackCrossRef>): List<Long>
+
     @Query(
         "SELECT audio_tracks.* FROM audio_tracks " +
             "JOIN playlist_tracks ON audio_tracks.id = playlist_tracks.trackId " +
@@ -290,6 +373,12 @@ interface AlarmDao {
 
     @Query("SELECT * FROM alarms WHERE id = :id LIMIT 1")
     suspend fun findById(id: Long): AlarmEntity?
+
+    @Query("SELECT * FROM alarms")
+    suspend fun snapshot(): List<AlarmEntity>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun restore(alarms: List<AlarmEntity>): List<Long>
 }
 
 @Dao
@@ -311,6 +400,12 @@ interface ReminderDao {
 
     @Query("SELECT * FROM reminders WHERE enabled = 1 ORDER BY minuteOfDay ASC")
     fun observeEnabled(): Flow<List<ReminderEntity>>
+
+    @Query("SELECT * FROM reminders")
+    suspend fun snapshot(): List<ReminderEntity>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun restore(reminders: List<ReminderEntity>): List<Long>
 }
 
 @Dao
@@ -323,4 +418,42 @@ interface FocusDao {
 
     @Query("SELECT * FROM focus_sessions WHERE startedAt >= :since")
     fun observeSince(since: Long): Flow<List<FocusSessionEntity>>
+
+    @Query("SELECT * FROM focus_sessions")
+    suspend fun snapshot(): List<FocusSessionEntity>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun restore(sessions: List<FocusSessionEntity>): List<Long>
+}
+
+@Dao
+interface AiActionDao {
+    @Insert
+    suspend fun insert(action: AiActionEntity): Long
+
+    @Query("SELECT * FROM ai_actions ORDER BY timestamp DESC LIMIT 100")
+    fun observeRecent(): Flow<List<AiActionEntity>>
+
+    @Query("DELETE FROM ai_actions")
+    suspend fun clear()
+}
+
+/**
+ * Notification audit trail (schema v4). Rows are written by
+ * [com.core.selfmastery.core.alarm.NotificationHelper] for every posted
+ * notification and shown in Settings → Notifications.
+ */
+@Dao
+interface NotificationLogDao {
+    @Insert
+    suspend fun insert(entry: NotificationLogEntity)
+
+    @Query("SELECT * FROM notification_log ORDER BY timestamp DESC LIMIT :limit")
+    fun observeRecent(limit: Int = 30): Flow<List<NotificationLogEntity>>
+
+    @Query("DELETE FROM notification_log WHERE timestamp < :before")
+    suspend fun prune(before: Long)
+
+    @Query("DELETE FROM notification_log")
+    suspend fun clear()
 }

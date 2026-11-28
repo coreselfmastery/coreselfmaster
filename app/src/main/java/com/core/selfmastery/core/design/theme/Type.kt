@@ -12,24 +12,28 @@ val CoreTypography = Typography(
         fontWeight = FontWeight.Bold,
         fontSize = 52.sp,
         lineHeight = 58.sp,
+        letterSpacing = (-1.8).sp,
     ),
     displayMedium = TextStyle(
         fontFamily = FontFamily.SansSerif,
         fontWeight = FontWeight.Bold,
         fontSize = 42.sp,
         lineHeight = 48.sp,
+        letterSpacing = (-1.2).sp,
     ),
     headlineLarge = TextStyle(
         fontFamily = FontFamily.SansSerif,
         fontWeight = FontWeight.Bold,
         fontSize = 30.sp,
         lineHeight = 36.sp,
+        letterSpacing = (-0.8).sp,
     ),
     headlineMedium = TextStyle(
         fontFamily = FontFamily.SansSerif,
         fontWeight = FontWeight.SemiBold,
         fontSize = 24.sp,
         lineHeight = 30.sp,
+        letterSpacing = (-0.5).sp,
     ),
     headlineSmall = TextStyle(
         fontFamily = FontFamily.SansSerif,

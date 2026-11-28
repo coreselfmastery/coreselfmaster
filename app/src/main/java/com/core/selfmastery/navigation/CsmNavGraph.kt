@@ -12,6 +12,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -41,7 +42,10 @@ import com.core.selfmastery.feature.tasks.TasksScreen
 import com.core.selfmastery.feature.wellness.WellnessScreen
 
 @Composable
-fun CsmApp() {
+fun CsmApp(
+    pendingRoute: String? = null,
+    onRouteConsumed: () -> Unit = {},
+) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
@@ -56,6 +60,15 @@ fun CsmApp() {
                 restoreState = true
             }
         }
+    }
+
+    // A widget (or any external launch) asked for a specific screen.
+    LaunchedEffect(pendingRoute) {
+        val route = pendingRoute ?: return@LaunchedEffect
+        if (Destinations.knownRoutes.contains(route.substringBefore('?'))) {
+            navigate(route)
+        }
+        onRouteConsumed()
     }
 
     Scaffold(
@@ -168,8 +181,14 @@ fun CsmApp() {
             composable(Destinations.ALARMS) {
                 com.core.selfmastery.feature.alarm.AlarmsScreen(onNavigate = navigate)
             }
+            composable(Destinations.REMINDERS) {
+                com.core.selfmastery.feature.alarm.RemindersScreen(onNavigate = navigate)
+            }
             composable(Destinations.FOCUS) {
                 com.core.selfmastery.feature.focus.FocusScreen(onNavigate = navigate)
+            }
+            composable(Destinations.CORE_AI) {
+                com.core.selfmastery.feature.ai.AiConsoleScreen(onNavigate = navigate)
             }
         }
     }

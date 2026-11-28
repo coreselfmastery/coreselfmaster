@@ -307,3 +307,40 @@ data class FocusSessionEntity(
     val taskId: Long? = null,
     val completed: Boolean = false,
 )
+
+// ---------------------------------------------------------------------------
+// CORE AI (schema v3)
+// ---------------------------------------------------------------------------
+
+/**
+ * History of actions executed by the CORE AI assistant. Every action the AI
+ * claims to perform is recorded here with its result — success or failure —
+ * so the log is a truthful record, not a marketing surface.
+ */
+@Entity(tableName = "ai_actions")
+data class AiActionEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val timestamp: Long,
+    val input: String,
+    val intent: String,
+    val summary: String,
+    val success: Boolean,
+)
+
+// ---------------------------------------------------------------------------
+// Notification history (schema v4)
+// ---------------------------------------------------------------------------
+
+/**
+ * Audit trail of every notification the app actually posted (spec §8:
+ * notification history + audit trail). Written by [NotificationHelper];
+ * viewable in Settings.
+ */
+@Entity(tableName = "notification_log")
+data class NotificationLogEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val timestamp: Long,
+    val channel: String,
+    val title: String,
+    val text: String,
+)

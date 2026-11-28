@@ -204,7 +204,8 @@ class AlarmReceiver : BroadcastReceiver() {
 
 /**
  * Restores all schedules after device reboot, app update, manual clock
- * changes and time-zone changes (spec sections 9 and 10).
+ * changes and time-zone changes (spec sections 9 and 10), then refreshes
+ * the home-screen widgets so they show correct state after reboot.
  */
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -223,6 +224,7 @@ class BootReceiver : BroadcastReceiver() {
                 val settings: AppSettings = (appContext as CoreApp).container
                     .settingsRepository.settingsFlow.first()
                 AlarmScheduler.rescheduleAll(appContext, settings)
+                com.core.selfmastery.core.widget.WidgetUpdater.refreshAll(appContext)
             } catch (t: Throwable) {
                 // Settings will be rescheduled on next app open.
             } finally {

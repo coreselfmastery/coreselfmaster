@@ -6,18 +6,21 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.core.selfmastery.core.database.dao.AiActionDao
 import com.core.selfmastery.core.database.dao.AlarmDao
 import com.core.selfmastery.core.database.dao.DisciplineDao
 import com.core.selfmastery.core.database.dao.FocusDao
 import com.core.selfmastery.core.database.dao.JournalDao
 import com.core.selfmastery.core.database.dao.MealDao
 import com.core.selfmastery.core.database.dao.MusicDao
+import com.core.selfmastery.core.database.dao.NotificationLogDao
 import com.core.selfmastery.core.database.dao.PracticeDao
 import com.core.selfmastery.core.database.dao.ReminderDao
 import com.core.selfmastery.core.database.dao.SubtaskDao
 import com.core.selfmastery.core.database.dao.TaskDao
 import com.core.selfmastery.core.database.dao.WaterDao
 import com.core.selfmastery.core.database.dao.WorkoutDao
+import com.core.selfmastery.core.database.entity.AiActionEntity
 import com.core.selfmastery.core.database.entity.AlarmEntity
 import com.core.selfmastery.core.database.entity.AudioTrack
 import com.core.selfmastery.core.database.entity.DisciplineEntry
@@ -25,6 +28,7 @@ import com.core.selfmastery.core.database.entity.FocusSessionEntity
 import com.core.selfmastery.core.database.entity.JournalEntry
 import com.core.selfmastery.core.database.entity.MealEntry
 import com.core.selfmastery.core.database.entity.MusicCategory
+import com.core.selfmastery.core.database.entity.NotificationLogEntity
 import com.core.selfmastery.core.database.entity.Playlist
 import com.core.selfmastery.core.database.entity.PlaylistTrackCrossRef
 import com.core.selfmastery.core.database.entity.PracticeSession
@@ -53,8 +57,10 @@ import com.core.selfmastery.core.database.entity.WorkoutSession
         AlarmEntity::class,
         ReminderEntity::class,
         FocusSessionEntity::class,
+        AiActionEntity::class,
+        NotificationLogEntity::class,
     ],
-    version = 2,
+    version = 4,
     exportSchema = false,
 )
 abstract class CoreDatabase : RoomDatabase() {
@@ -70,6 +76,8 @@ abstract class CoreDatabase : RoomDatabase() {
     abstract fun alarmDao(): AlarmDao
     abstract fun reminderDao(): ReminderDao
     abstract fun focusDao(): FocusDao
+    abstract fun aiActionDao(): AiActionDao
+    abstract fun notificationLogDao(): NotificationLogDao
 
     companion object {
 
@@ -213,9 +221,40 @@ abstract class CoreDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * v2 -> v3 (v0.2.0 -> v0.3.0). Non-destructive: adds the `ai_actions`
+         * history table used by the CORE AI console. Nothing else changes.
+         */
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `ai_actions` (" +
+                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`timestamp` INTEGER NOT NULL, `input` TEXT NOT NULL, " +
+                        "`intent` TEXT NOT NULL, `summary` TEXT NOT NULL, " +
+                        "`success` INTEGER NOT NULL)"
+                )
+            }
+        }
+
+        /**
+         * v3 -> v4 (v0.3.0 -> v0.4.0). Non-destructive: adds the
+         * `notification_log` audit trail used by the notification history.
+         */
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `notification_log` (" +
+                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`timestamp` INTEGER NOT NULL, `channel` TEXT NOT NULL, " +
+                        "`title` TEXT NOT NULL, `text` TEXT NOT NULL)"
+                )
+            }
+        }
+
         fun build(context: Context): CoreDatabase =
             Room.databaseBuilder(context, CoreDatabase::class.java, "core_self_mastery.db")
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                 .build()
     }
 }

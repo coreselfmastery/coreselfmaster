@@ -32,10 +32,14 @@ val TextDaySecondary = Color(0xFF5D5F66)
 val WaterBlue = Color(0xFF5E97B5)
 val WaterBlueDeep = Color(0xFF3F6F8C)
 
+// 2026 refresh: electric lime identity used for momentum/energy highlights.
+val CoreLime = Color(0xFFB8F36B)
+
 // Named accents the user can pick in Settings
 val AccentChoices = listOf(
     PrimaryYellow to "Core Gold",
     WarmGold to "Warm Gold",
+    CoreLime to "Core Lime",
     MutedGreen to "Sage Green",
     SoftIvory to "Soft Ivory",
     WarningAmber to "Amber",

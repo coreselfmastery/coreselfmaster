@@ -10,9 +10,15 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import com.core.selfmastery.CoreApp
 import com.core.selfmastery.MainActivity
 import com.core.selfmastery.R
+import com.core.selfmastery.core.database.entity.NotificationLogEntity
 import com.core.selfmastery.feature.alarm.AlarmActivity
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 class NotificationHelper(private val context: Context) {
 
@@ -22,6 +28,9 @@ class NotificationHelper(private val context: Context) {
         private const val CHANNEL_GROUP = "core_notifications"
         const val ALARM_NOTIFICATION_PREFIX = "alarm_"
     }
+
+    /** Own scope for the audit log — never blocks the caller, never leaks. */
+    private val logScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     init {
         ensureChannels()
@@ -104,8 +113,29 @@ class NotificationHelper(private val context: Context) {
 
         try {
             NotificationManagerCompat.from(context).notify(id, builder.build())
+            logPosted(channel, title, text)
         } catch (_: SecurityException) {
             // Permission revoked between check and notify — ignore.
+        }
+    }
+
+    /** Writes the posted notification to the audit trail (best effort). */
+    private fun logPosted(channel: String, title: String, text: String) {
+        logScope.launch {
+            try {
+                (context.applicationContext as CoreApp).container.database
+                    .notificationLogDao()
+                    .insert(
+                        NotificationLogEntity(
+                            timestamp = System.currentTimeMillis(),
+                            channel = channel,
+                            title = title,
+                            text = text,
+                        )
+                    )
+            } catch (_: Throwable) {
+                // The audit trail must never break notification delivery.
+            }
         }
     }
 
@@ -162,6 +192,7 @@ class NotificationHelper(private val context: Context) {
 
         try {
             NotificationManagerCompat.from(context).notify(alarmNotificationId(alarmId), notification)
+            logPosted(CHANNEL_ALARM, label, "Wake up — tap to open")
         } catch (_: SecurityException) {
             // Permission revoked — the activity (if foreground) still rings.
         }

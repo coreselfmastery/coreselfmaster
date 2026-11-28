@@ -81,3 +81,78 @@ confirms on a real phone.
 
 Not device-verified yet: alarm firing under Doze on the owner's phone,
 biometric prompt UX, migration on a real v0.1.0 install.
+
+---
+
+# Implementation Ledger — v0.3.0 (CORE AI wave)
+
+Same honesty rules: **Device-verified** only after the owner confirms on a
+real phone. "Complete" = implemented, compiled, unit-tested where pure logic.
+
+| System | Status | Notes |
+|---|---|---|
+| CORE AI console (one assistant, specialist roles) | Complete | One chat surface; agents are roles, not separate bots. Rule-based, fully on-device |
+| CORE AI: intent parser (water/meal/task/reminder/focus/journal/check-in/navigation/briefing/what-now/water-status/progress/workout/counsel) | Complete | 18 unit tests pass; pure function, no Android deps |
+| CORE AI: time-aware WhatNow + WaterStatus | Complete | Reads clock + real DB state; recommends ONE action |
+| CORE AI: verified actions (add task, arm reminder, log water/meal, journal, check-in) | Complete | Execute → verify → log path; failures reported honestly |
+| CORE AI: action history (ai_actions table) | Complete | Every action stored with success flag; visible in console |
+| CORE AI: honest capability statements (Finance/Map/Document/Security/Research/Learning) | Complete | Agents state limits instead of pretending |
+| CORE AI: LLM / voice / wake-word / cloud providers | Planned | Deliberately not faked; rule-based engine is the foundation |
+| DB migration v2→v3 (ai_actions) | Complete | Non-destructive; no existing data touched |
+| Fitness: exercise library 20 → 87 movements, 16 categories | Complete | All instructions hand-written; IDs verified by script |
+| Fitness: search + category/difficulty filters + expandable details | Complete | Replaces flat list |
+| Fitness: plans 6 → 12 (incl. combat, mobility, recovery) | Complete | All plan IDs resolve to real exercises |
+| Design: Core Lime accent option, editorial letter-spacing | Complete | User-selectable; existing accents unchanged |
+| Design: CoreCard vertical stacking fix (was Box overlap) | Complete | Root layout bug fixed app-wide |
+| Components: AnimatedProgressCard (spring) | Complete | Reusable; must be fed real progress |
+| Emergency breathing circle: first-inhale animation + pause sync | Complete | Single Animatable driven by the timer loop |
+| Music controller: pending command queue + reconnect + error surface | Complete | Early taps no longer lost before Media3 connects |
+| Home dashboard: dark momentum hero + CORE AI entry + real stats | Complete | All numbers from DB: streak, tasks, water % |
+| Alarm system, notification engine, widgets, backup | Unchanged | See v0.2.0 ledger |
+
+Not device-verified yet: AI console on the phone, reminder arming via AI on a
+real device, migration v2→v3 on a real v0.2.0 install, new dashboard layout on
+the Galaxy A20 screen.
+
+## What v0.3.0 does NOT claim
+
+- No LLM integration yet (local or cloud) — the harness is rule-based.
+- No voice input/output yet — text console only.
+- No continuous background listening, location features, or phone/SMS
+  intelligence; all remain planned and permission-gated by design.
+- The 87-exercise library is instructional text, not video demonstrations.
+
+---
+
+# Implementation Ledger — v0.4.0 (Widgets & command-center wave)
+
+Same honesty rules: **Device-verified** only after the owner confirms on a
+real phone. "Complete" = implemented, compiled, unit-tested where pure logic.
+
+| System | Status | Notes |
+|---|---|---|
+| Widgets: Next alarm (Glance) | Complete | Real earliest-enabled-alarm math; no ticking clock (Glance has no TextClock — honest choice documented) |
+| Widgets: Today's tasks (Glance) | Complete | Top 3 open tasks from DB; tap a row completes it for real; deep link to Tasks |
+| Widgets: Hydration + quick add (Glance) | Complete | Real daily total + progress; +250 ml writes to DB and refreshes |
+| Widgets: Discipline streak (Glance) | Complete | Real streak; tap checks in for the day |
+| Widget refresh strategy | Complete | On app open, after each widget action, after boot, 6-hour safety worker; updatePeriodMillis=0 — no system polling |
+| Widget navigation | Complete | actionStartActivity with route extra; MainActivity singleTop + onNewIntent; route validated against knownRoutes |
+| Home command center: "Up next" card (§13) | Complete | Next alarm AND next reminder (custom + enabled built-ins via ReminderPlanner), real times |
+| Reminders management screen (§8 gap) | Complete | Custom reminders previously creatable only via CORE AI; now full create/edit/toggle/delete UI |
+| Backup: JSON export via SAF (§20) | Complete | All tables + settings; journal exported encrypted as stored; audio files not copied (documented) |
+| Backup: additive restore (§20) | Complete | ID-preserving inserts with IGNORE conflicts; reschedules alarms/reminders; refreshes widgets; never overwrites |
+| Notification history (§8 audit trail) | Complete | notification_log table; every posted notification logged; Settings viewer + clear; auto-pruned after 30 days |
+| DB migration v3→v4 (notification_log) | Complete | Non-destructive; no existing data touched |
+| Version 0.4.0 (versionCode 4) | Complete | — |
+
+Not device-verified yet: widget rendering and quick-add on the Galaxy A20,
+backup round-trip on a real device, reminder toggling re-arming correctly
+outside of AI-created flows.
+
+## What v0.4.0 does NOT claim
+
+- No ticking clock widget (Glance limitation, stated above).
+- Backup does not copy audio files and cannot decrypt journal entries on a
+  different device (Keystore keys are device-bound) — both stated in the UI.
+- Location-aware features, LLM/voice/cloud providers, crossfades: still
+  planned, still not faked (see v0.2.0/v0.3.0 ledgers).

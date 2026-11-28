@@ -3,4 +3,15 @@
     <string name="app_name">CORE SELF MASTERY</string>
     <string name="app_name_short">CORE</string>
     <string name="tagline">Build Discipline. Master Yourself.</string>
+
+    <!-- Home-screen widgets (Glance) -->
+    <string name="widget_alarm_label">CORE · Next alarm</string>
+    <string name="widget_alarm_desc">Shows your next scheduled wake-up alarm.</string>
+    <string name="widget_tasks_label">CORE · Today\'s tasks</string>
+    <string name="widget_tasks_desc">Your top open tasks; tap one to complete it.</string>
+    <string name="widget_hydration_label">CORE · Hydration</string>
+    <string name="widget_hydration_desc">Today\'s water progress with a quick-add button.</string>
+    <string name="widget_streak_label">CORE · Discipline streak</string>
+    <string name="widget_streak_desc">Current discipline streak with a check-in button.</string>
+    <string name="widget_loading">Loading…</string>
 </resources>

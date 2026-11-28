@@ -38,9 +38,19 @@ object Destinations {
     const val SOUNDCAPES = "soundscapes"
     const val FREQUENCIES = "frequencies"
     const val ALARMS = "alarms"
+    const val REMINDERS = "reminders"
     const val FOCUS = "focus"
+    const val CORE_AI = "core_ai"
 
     val topLevel = listOf(HOME, DISCIPLINE, FITNESS, WELLNESS, LIBRARY)
+
+    /** Every navigable route — used to validate external (widget) launch requests. */
+    val knownRoutes = listOf(
+        HOME, DISCIPLINE, FITNESS, WELLNESS, LIBRARY,
+        TASKS, JOURNAL, EMERGENCY, BREATHING, MEDITATION, HYDRATION, NUTRITION,
+        SLEEP, MUSIC, ANALYTICS, SETTINGS, SEARCH, WORKOUT, SOUNDCAPES,
+        FREQUENCIES, ALARMS, REMINDERS, FOCUS, CORE_AI,
+    )
 
     fun breathing(techniqueId: String? = null): String =
         if (techniqueId == null) BREATHING else "$BREATHING?technique=$techniqueId"

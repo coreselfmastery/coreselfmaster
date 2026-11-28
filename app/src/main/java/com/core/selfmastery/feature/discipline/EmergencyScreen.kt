@@ -1,7 +1,5 @@
 package com.core.selfmastery.feature.discipline
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -181,7 +179,28 @@ private fun BreathingCircle() {
     var secondsLeft by remember { mutableIntStateOf(EmergencyPattern[0].seconds) }
     var running by remember { mutableStateOf(true) }
 
+    // One Animatable driven by the same engine loop as the timer, so the
+    // circle and the countdown can never drift apart and Pause stops both.
+    // It starts contracted so the very first "Breathe in" visibly expands.
+    val scale = remember { androidx.compose.animation.core.Animatable(0.62f) }
+
+    fun targetScaleFor(index: Int): Float {
+        val phase = EmergencyPattern[index]
+        val previous = EmergencyPattern[(index + EmergencyPattern.size - 1) % EmergencyPattern.size]
+        return if (phase.expand || (phase.label == "Hold" && previous.expand)) 1f else 0.62f
+    }
+
     LaunchedEffect(running) {
+        if (running && !scale.isRunning && scale.value != targetScaleFor(phaseIndex)) {
+            // Re-align the animation with the current phase whenever we resume.
+            scale.animateTo(
+                targetScaleFor(phaseIndex),
+                androidx.compose.animation.core.tween(
+                    durationMillis = secondsLeft * 1000,
+                    easing = androidx.compose.animation.core.LinearEasing,
+                ),
+            )
+        }
         while (running) {
             delay(1000)
             val next = secondsLeft - 1
@@ -190,20 +209,21 @@ private fun BreathingCircle() {
             } else {
                 phaseIndex = (phaseIndex + 1) % EmergencyPattern.size
                 secondsLeft = EmergencyPattern[phaseIndex].seconds
+                val target = targetScaleFor(phaseIndex)
+                if (scale.value != target) {
+                    scale.animateTo(
+                        target,
+                        androidx.compose.animation.core.tween(
+                            durationMillis = EmergencyPattern[phaseIndex].seconds * 1000,
+                            easing = androidx.compose.animation.core.LinearEasing,
+                        ),
+                    )
+                }
             }
         }
     }
 
     val phase = EmergencyPattern[phaseIndex]
-    // The circle is expanded during "Breathe in" and stays expanded through a
-    // following Hold; it contracts on "Breathe out" and stays contracted after.
-    val previous = EmergencyPattern[(phaseIndex + EmergencyPattern.size - 1) % EmergencyPattern.size]
-    val targetScale = if (phase.expand || (phase.label == "Hold" && previous.expand)) 1f else 0.62f
-    val scale by animateFloatAsState(
-        targetValue = targetScale,
-        animationSpec = tween(durationMillis = phase.seconds * 1000, easing = androidx.compose.animation.core.LinearEasing),
-        label = "breathScale",
-    )
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -220,8 +240,8 @@ private fun BreathingCircle() {
                 modifier = Modifier
                     .size(170.dp)
                     .graphicsLayer {
-                        scaleX = scale
-                        scaleY = scale
+                        scaleX = scale.value
+                        scaleY = scale.value
                     }
                     .clip(CircleShape)
                     .background(

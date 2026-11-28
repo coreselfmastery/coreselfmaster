@@ -110,6 +110,17 @@ fun AlarmsScreen(onNavigate: (String) -> Unit) {
                         "the emergency stop keeps you safe.",
                 )
             }
+            CoreCard(Modifier.padding(horizontal = 16.dp)) {
+                Text("Custom reminders", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "Gentle informational nudges for meals, study, journaling and more.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Button(onClick = { onNavigate(com.core.selfmastery.navigation.Destinations.REMINDERS) }) {
+                    Text("Open reminders")
+                }
+            }
         } else {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
@@ -134,6 +145,19 @@ fun AlarmsScreen(onNavigate: (String) -> Unit) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(vertical = 8.dp),
                     )
+                }
+                item {
+                    CoreCard(Modifier.padding(vertical = 6.dp)) {
+                        Text("Custom reminders", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            "Gentle informational nudges for meals, study, journaling and more.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Button(onClick = { onNavigate(com.core.selfmastery.navigation.Destinations.REMINDERS) }) {
+                            Text("Open reminders")
+                        }
+                    }
                 }
             }
         }

@@ -8,15 +8,18 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,11 +34,14 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import android.net.Uri
 import com.core.selfmastery.core.alarm.AlarmScheduler
 import com.core.selfmastery.core.alarm.NotificationHelper
+import com.core.selfmastery.core.backup.BackupManager
 import com.core.selfmastery.core.data.AppSettings
 import com.core.selfmastery.core.data.SettingsRepository
 import com.core.selfmastery.core.data.ThemeMode
+import com.core.selfmastery.core.database.entity.NotificationLogEntity
 import com.core.selfmastery.core.design.components.CoreCard
 import com.core.selfmastery.core.design.components.PillChip
 import com.core.selfmastery.core.design.components.ScreenHeader
@@ -43,14 +49,61 @@ import com.core.selfmastery.core.design.components.SectionHeader
 import com.core.selfmastery.core.design.theme.AccentChoices
 import com.core.selfmastery.core.util.VM
 import com.core.selfmastery.di.AppContainer
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-class SettingsViewModel(container: AppContainer) : ViewModel() {
+class SettingsViewModel(private val container: AppContainer) : ViewModel() {
     val repo: SettingsRepository = container.settingsRepository
     private val alarmScheduler: AlarmScheduler = container.alarmScheduler
     val notificationHelper: NotificationHelper = container.notificationHelper
 
     val settings = repo.settingsFlow
+
+    /** Owner-controlled backup/restore (spec §20). */
+    private val backupManager = BackupManager(container.context, container)
+
+    /** Result of the last backup/restore operation, shown inline. */
+    val backupStatus = MutableStateFlow<String?>(null)
+
+    /** Notification audit trail (spec §8), newest first. */
+    val notificationLog: StateFlow<List<NotificationLogEntity>> =
+        container.database.notificationLogDao().observeRecent(20)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    init {
+        // Keep the audit trail bounded: drop entries older than 30 days.
+        viewModelScope.launch {
+            container.database.notificationLogDao()
+                .prune(System.currentTimeMillis() - 30L * 24 * 60 * 60 * 1000)
+        }
+    }
+
+    fun exportBackupTo(uri: Uri) = viewModelScope.launch {
+        backupStatus.value = runCatching {
+            val json = backupManager.export()
+            container.context.contentResolver.openOutputStream(uri)?.use { out ->
+                out.write(json.toByteArray(Charsets.UTF_8))
+            } ?: error("Could not open the selected location")
+            "Backup exported to the location you chose."
+        }.getOrElse { "Export failed: ${it.message ?: "unknown error"}" }
+    }
+
+    fun restoreBackupFrom(uri: Uri) = viewModelScope.launch {
+        backupStatus.value = runCatching {
+            val json = container.context.contentResolver.openInputStream(uri)?.use {
+                it.readBytes().toString(Charsets.UTF_8)
+            } ?: error("Could not read the selected file")
+            val result = backupManager.import(json)
+            "Restored ${result.total} records. Rows that already existed were kept."
+        }.getOrElse { "Restore failed: ${it.message ?: "unknown error"}" }
+    }
+
+    fun clearNotificationLog() = viewModelScope.launch {
+        container.database.notificationLogDao().clear()
+    }
 
     /** Whether Android currently allows exact alarms for this app. */
     val exactAlarmsAllowed: Boolean get() = alarmScheduler.canScheduleExact
@@ -85,9 +138,18 @@ fun SettingsScreen(onNavigate: (String) -> Unit) {
     val vm: SettingsViewModel = viewModel(factory = SettingsViewModel.Factory)
     val settings by vm.settings.collectAsStateWithLifecycle(initialValue = AppSettings())
     val s = settings
+    val backupStatus by vm.backupStatus.collectAsStateWithLifecycle()
+    val notificationLog by vm.notificationLog.collectAsStateWithLifecycle()
 
     var nameDraft by rememberSaveable { mutableStateOf<String?>(null) }
     val name = nameDraft ?: s.displayName
+
+    val exportLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/json"),
+    ) { uri -> if (uri != null) vm.exportBackupTo(uri) }
+    val importLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocument(),
+    ) { uri -> if (uri != null) vm.restoreBackupFrom(uri) }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -280,6 +342,84 @@ fun SettingsScreen(onNavigate: (String) -> Unit) {
                 )
             }
         }
+        item {
+            CoreCard {
+                Text("Notification history", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "Every notification the app actually posted, newest first (kept 30 days).",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (notificationLog.isEmpty()) {
+                    Text(
+                        "Nothing yet — reminders and alarms will appear here.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                } else {
+                    notificationLog.take(8).forEach { entry ->
+                        Row(modifier = Modifier.padding(vertical = 2.dp)) {
+                            Text(
+                                com.core.selfmastery.core.util.TimeUtils.formatTime(entry.timestamp),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                entry.title,
+                                style = MaterialTheme.typography.bodyMedium,
+                                maxLines = 1,
+                            )
+                        }
+                    }
+                    TextButton(onClick = { vm.clearNotificationLog() }) { Text("Clear history") }
+                }
+            }
+        }
+
+        item { SectionHeader("Backup & export") }
+        item {
+            CoreCard {
+                Text("Your data stays yours", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "Export everything as a single JSON file to a location you choose — " +
+                        "tasks, habits, water, workouts, meals, alarms, reminders, music lists and settings. " +
+                        "Journal entries are exported exactly as stored: encrypted, readable again only " +
+                        "on this same device. Audio files are not copied; imported music keeps working " +
+                        "from its stored references.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Button(
+                        onClick = {
+                            exportLauncher.launch(
+                                "core-backup-" +
+                                    java.time.LocalDate.now().toString().replace("-", "") +
+                                    ".json"
+                            )
+                        },
+                        modifier = Modifier.weight(1f),
+                    ) { Text("Export backup") }
+                    TextButton(
+                        onClick = { importLauncher.launch(arrayOf("application/json")) },
+                        modifier = Modifier.weight(1f),
+                    ) { Text("Restore backup") }
+                }
+                Text(
+                    "Restore is additive: rows that already exist are kept, never overwritten.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (backupStatus != null) {
+                    Text(
+                        backupStatus ?: "",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+            }
+        }
 
         item { SectionHeader("About") }
         item {
@@ -287,7 +427,7 @@ fun SettingsScreen(onNavigate: (String) -> Unit) {
                 Text("CORE SELF MASTERY", style = MaterialTheme.typography.titleLarge)
                 Text(
                     "Build Discipline. Master Yourself.\n\nA private personal system: local-only storage, " +
-                        "no accounts, no ads, no tracking, no network access.\n\nVersion 0.1.0",
+                        "no accounts, no ads, no tracking, no network access.\n\nVersion 0.4.0",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
