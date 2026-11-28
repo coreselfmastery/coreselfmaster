@@ -79,6 +79,7 @@ class MainActivity : FragmentActivity() {
                 val controller = WindowCompat.getInsetsController(window, view)
                 controller.isAppearanceLightStatusBars = !darkTheme
                 controller.isAppearanceLightNavigationBars = !darkTheme
+                com.core.selfmastery.core.util.TimeUtils.use24Hour = !current.use12HourFormat
             }
 
             val voice = app.container.coreVoice

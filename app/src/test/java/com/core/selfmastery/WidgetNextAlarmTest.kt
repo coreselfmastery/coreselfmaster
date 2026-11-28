@@ -1,12 +1,15 @@
 package com.core.selfmastery
 
 import com.core.selfmastery.core.database.entity.AlarmEntity
+import com.core.selfmastery.core.util.TimeUtils
 import com.core.selfmastery.core.util.WeekDays
 import com.core.selfmastery.core.widget.WidgetSnapshot
 import com.core.selfmastery.core.widget.mapNextAlarm
 import java.time.LocalDateTime
 import org.junit.Assert.assertEquals
+import org.junit.After
 import org.junit.Assert.assertNull
+import org.junit.Before
 import org.junit.Test
 
 /**
@@ -14,6 +17,16 @@ import org.junit.Test
  * "Next alarm" widget and the dashboard "Up next" card rely on.
  */
 class WidgetNextAlarmTest {
+
+    @Before
+    fun use24HourClock() {
+        TimeUtils.use24Hour = true
+    }
+
+    @After
+    fun restoreDefaultClock() {
+        TimeUtils.use24Hour = false
+    }
 
     private fun alarm(
         id: Long,

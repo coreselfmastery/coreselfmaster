@@ -169,7 +169,7 @@ private fun ReminderRow(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(
-                    "%02d:%02d".format(reminder.minuteOfDay / 60, reminder.minuteOfDay % 60),
+                    com.core.selfmastery.core.util.TimeUtils.minutesOfDayToLabel(reminder.minuteOfDay),
                     style = MaterialTheme.typography.headlineMedium,
                     color = if (reminder.enabled) MaterialTheme.colorScheme.onSurface
                     else MaterialTheme.colorScheme.outline,

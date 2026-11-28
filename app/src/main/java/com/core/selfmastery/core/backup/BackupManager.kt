@@ -8,8 +8,10 @@ import com.core.selfmastery.core.data.SettingsRepository
 import com.core.selfmastery.core.data.ThemeMode
 import com.core.selfmastery.core.database.entity.AlarmEntity
 import com.core.selfmastery.core.database.entity.AudioTrack
+import com.core.selfmastery.core.database.entity.DailyMetricEntity
 import com.core.selfmastery.core.database.entity.DisciplineEntry
 import com.core.selfmastery.core.database.entity.FocusSessionEntity
+import com.core.selfmastery.core.database.entity.JapaSessionEntity
 import com.core.selfmastery.core.database.entity.JournalEntry
 import com.core.selfmastery.core.database.entity.MealEntry
 import com.core.selfmastery.core.database.entity.MusicCategory
@@ -17,6 +19,7 @@ import com.core.selfmastery.core.database.entity.Playlist
 import com.core.selfmastery.core.database.entity.PlaylistTrackCrossRef
 import com.core.selfmastery.core.database.entity.PracticeSession
 import com.core.selfmastery.core.database.entity.ReminderEntity
+import com.core.selfmastery.core.database.entity.RoutineLogEntity
 import com.core.selfmastery.core.database.entity.SubtaskEntity
 import com.core.selfmastery.core.database.entity.TaskEntity
 import com.core.selfmastery.core.database.entity.TrackCategoryCrossRef
@@ -62,7 +65,7 @@ class BackupManager(private val context: Context, private val container: AppCont
             put("format", FORMAT)
             put("formatVersion", FORMAT_VERSION)
             put("exportedAt", System.currentTimeMillis())
-            put("appVersion", "0.8.0")
+            put("appVersion", "0.9.0")
 
             put("settings", JSONObject().apply {
                 put("onboardingComplete", settings.onboardingComplete)
@@ -102,6 +105,9 @@ class BackupManager(private val context: Context, private val container: AppCont
             put("alarms", JSONArray(db.alarmDao().snapshot().map { it.toJson() }))
             put("reminders", JSONArray(db.reminderDao().snapshot().map { it.toJson() }))
             put("focus", JSONArray(db.focusDao().snapshot().map { it.toJson() }))
+            put("dailyMetrics", JSONArray(db.lifeDao().snapshotMetrics().map { it.toJson() }))
+            put("japa", JSONArray(db.lifeDao().snapshotJapa().map { it.toJson() }))
+            put("routines", JSONArray(db.lifeDao().snapshotRoutines().map { it.toJson() }))
         }
         return root.toString(2)
     }
@@ -121,9 +127,12 @@ class BackupManager(private val context: Context, private val container: AppCont
         val reminders: Int,
         val focus: Int,
         val urges: Int,
+        val metrics: Int,
+        val japa: Int,
+        val routines: Int,
     ) {
         val total: Int get() = tasks + water + discipline + journal + workouts + practice +
-            meals + tracks + alarms + reminders + focus + urges
+            meals + tracks + alarms + reminders + focus + urges + metrics + japa + routines
     }
 
     suspend fun import(json: String): ImportResult {
@@ -154,6 +163,10 @@ class BackupManager(private val context: Context, private val container: AppCont
         val reminders = db.reminderDao().restore(root.optEntities("reminders") { reminderFromJson(it) }).count { it > 0 }
         val focus = db.focusDao().restore(root.optEntities("focus") { focusFromJson(it) }).count { it > 0 }
         val urges = db.urgeDao().restore(root.optEntities("urges") { urgeEventFromJson(it) }).count { it > 0 }
+        val metrics = root.optEntities("dailyMetrics") { dailyMetricFromJson(it) }
+        db.lifeDao().restoreMetrics(metrics)
+        val japa = db.lifeDao().restoreJapa(root.optEntities("japa") { japaFromJson(it) }).count { it > 0 }
+        val routines = db.lifeDao().restoreRoutines(root.optEntities("routines") { routineLogFromJson(it) }).count { it > 0 }
 
         restoreSettings(root.optJSONObject("settings"))
 
@@ -175,6 +188,9 @@ class BackupManager(private val context: Context, private val container: AppCont
             reminders = reminders,
             focus = focus,
             urges = urges,
+            metrics = metrics.size,
+            japa = japa,
+            routines = routines,
         )
     }
 
@@ -402,4 +418,41 @@ private fun focusFromJson(o: JSONObject) = FocusSessionEntity(
     actualMin = o.getInt("actualMin"),
     taskId = if (o.isNull("taskId")) null else o.getLong("taskId"),
     completed = o.optBoolean("completed", false),
+)
+
+private fun DailyMetricEntity.toJson() = JSONObject()
+    .put("date", date).put("weightKg", weightKg ?: JSONObject.NULL)
+    .put("sleepMinutes", sleepMinutes ?: JSONObject.NULL).put("steps", steps)
+    .put("mood", mood ?: JSONObject.NULL).put("note", note ?: JSONObject.NULL)
+    .put("updatedAt", updatedAt)
+
+private fun dailyMetricFromJson(o: JSONObject) = DailyMetricEntity(
+    date = o.getString("date"),
+    weightKg = if (o.isNull("weightKg")) null else o.getDouble("weightKg").toFloat(),
+    sleepMinutes = if (o.isNull("sleepMinutes")) null else o.getInt("sleepMinutes"),
+    steps = o.optInt("steps", 0),
+    mood = if (o.isNull("mood")) null else o.getInt("mood"),
+    note = if (o.isNull("note")) null else o.getString("note"),
+    updatedAt = o.optLong("updatedAt", System.currentTimeMillis()),
+)
+
+private fun JapaSessionEntity.toJson() = JSONObject()
+    .put("id", id).put("timestamp", timestamp).put("mantra", mantra)
+    .put("count", count).put("durationSec", durationSec)
+
+private fun japaFromJson(o: JSONObject) = JapaSessionEntity(
+    id = 0,
+    timestamp = o.optLong("timestamp", System.currentTimeMillis()),
+    mantra = o.optString("mantra", "Om Namah Shivaya"),
+    count = o.optInt("count", 0),
+    durationSec = o.optInt("durationSec", 0),
+)
+
+private fun RoutineLogEntity.toJson() = JSONObject()
+    .put("date", date).put("routineId", routineId).put("completedAt", completedAt)
+
+private fun routineLogFromJson(o: JSONObject) = RoutineLogEntity(
+    date = o.getString("date"),
+    routineId = o.getString("routineId"),
+    completedAt = o.optLong("completedAt", System.currentTimeMillis()),
 )

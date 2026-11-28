@@ -49,6 +49,7 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -95,6 +96,7 @@ import com.core.selfmastery.core.util.StoicQuotes
 import com.core.selfmastery.core.voice.LocalCoreVoice
 import com.core.selfmastery.navigation.Destinations
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -111,6 +113,13 @@ import kotlinx.coroutines.delay
 fun HomeScreen(onNavigate: (String) -> Unit) {
     val vm: HomeViewModel = viewModel(factory = HomeViewModel.Factory)
     val state by vm.uiState.collectAsStateWithLifecycle()
+    var liveNow by remember { mutableStateOf(LocalDateTime.now()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(30_000)
+            liveNow = LocalDateTime.now()
+        }
+    }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -118,9 +127,9 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
     ) {
         item {
             ScreenHeader(
-                eyebrow = state.dateLabel,
+                eyebrow = com.core.selfmastery.core.util.TimeUtils.formatFullDate(liveNow.toLocalDate()),
                 title = buildString {
-                    append(state.greeting)
+                    append(com.core.selfmastery.core.util.TimeUtils.greetingForNow(liveNow))
                     if (state.displayName.isNotBlank()) {
                         append(", ")
                         append(state.displayName)
@@ -159,6 +168,11 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
                 onMove = { onNavigate(Destinations.WORKOUT) },
                 onFocus = { onNavigate(Destinations.FOCUS) },
             )
+        }
+
+        item {
+            Spacer(Modifier.height(10.dp))
+            SmartTimeCard(now = liveNow, onNavigate = onNavigate)
         }
 
         item {
@@ -754,6 +768,67 @@ private fun CounselCard(seasonId: String) {
 
 /** Live time, current season and clean days — a quick situational read. */
 @Composable
+private fun SmartTimeCard(now: LocalDateTime, onNavigate: (String) -> Unit) {
+    val part = com.core.selfmastery.core.util.TimeUtils.dayPart(now)
+    val title: String
+    val body: String
+    val primaryLabel: String
+    val primaryRoute: String
+    val secondaryLabel: String
+    val secondaryRoute: String
+    when (part) {
+        "morning" -> {
+            title = "Morning protocol"
+            body = "Weigh in, drink water, then five slow minutes of breath before the phone gets loud."
+            primaryLabel = "Morning photo"; primaryRoute = Destinations.GALLERY
+            secondaryLabel = "5-min breath"; secondaryRoute = Destinations.breathing("morning")
+        }
+        "afternoon" -> {
+            title = "Midday reset"
+            body = "Eat without a screen, walk a little, then one box-breathing round to reset attention."
+            primaryLabel = "Log food"; primaryRoute = Destinations.NUTRITION
+            secondaryLabel = "Box breath"; secondaryRoute = Destinations.breathing("box")
+        }
+        "evening" -> {
+            title = "Evening standard"
+            body = "Train, photograph the work, eat early, then finish the day's non-negotiables."
+            primaryLabel = "Workout"; primaryRoute = Destinations.WORKOUT
+            secondaryLabel = "After photo"; secondaryRoute = Destinations.GALLERY
+        }
+        else -> {
+            title = "Night wind-down"
+            body = "Dim the screen, finish skincare, and breathe 4-7-8 until the body is ready for sleep."
+            primaryLabel = "Sleep prep"; primaryRoute = Destinations.SLEEP
+            secondaryLabel = "4-7-8 breath"; secondaryRoute = Destinations.breathing("478")
+        }
+    }
+    CoreCard {
+        Text(
+            "RIGHT NOW • ${part.uppercase()}",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.primary,
+            letterSpacing = 1.6.sp,
+        )
+        Spacer(Modifier.height(2.dp))
+        Text(title, style = MaterialTheme.typography.titleLarge)
+        Text(
+            body,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = { onNavigate(primaryRoute) }, modifier = Modifier.weight(1f)) {
+                Text(primaryLabel)
+            }
+            OutlinedButton(onClick = { onNavigate(secondaryRoute) }, modifier = Modifier.weight(1f)) {
+                Text(secondaryLabel)
+            }
+        }
+    }
+}
+
+@Composable
 private fun NowBar(seasonName: String, cleanDays: Int, streakDays: Int) {
     var now by remember { mutableStateOf(LocalTime.now()) }
     LaunchedEffect(Unit) {
@@ -772,7 +847,7 @@ private fun NowBar(seasonName: String, cleanDays: Int, streakDays: Int) {
             color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
         ) {
             Text(
-                now.format(DateTimeFormatter.ofPattern("HH:mm", Locale.US)),
+                com.core.selfmastery.core.util.TimeUtils.formatHourMinute(now.hour, now.minute),
                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.primary,

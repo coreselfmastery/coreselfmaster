@@ -150,7 +150,7 @@ class HomeViewModel(container: AppContainer) : ViewModel() {
         } ?: return null
         return NextUp(
             label = next.label,
-            timeLabel = String.format(java.util.Locale.US, "%02d:%02d", next.hour, next.minute),
+            timeLabel = TimeUtils.formatHourMinute(next.hour, next.minute),
             detailLabel = if (next.daysMask == 0) "Once" else WeekDays.label(next.daysMask),
         )
     }
@@ -172,7 +172,7 @@ class HomeViewModel(container: AppContainer) : ViewModel() {
                 at,
                 NextUp(
                     label = reminder.label,
-                    timeLabel = String.format(java.util.Locale.US, "%02d:%02d", at.hour, at.minute),
+                    timeLabel = TimeUtils.formatHourMinute(at.hour, at.minute),
                     detailLabel = reminder.category,
                 ),
             )
@@ -182,15 +182,15 @@ class HomeViewModel(container: AppContainer) : ViewModel() {
                 now, settings.waterReminderStartMin, settings.waterReminderEndMin,
                 settings.waterReminderIntervalMin,
             )
-            candidates += Candidate(at, NextUp("Hydration check", "%02d:%02d".format(at.hour, at.minute), "Built-in"))
+            candidates += Candidate(at, NextUp("Hydration check", TimeUtils.formatHourMinute(at.hour, at.minute), "Built-in"))
         }
         if (settings.bedtimeReminderEnabled) {
             val at = ReminderPlanner.nextBedtimeReminder(now, settings.bedtimeMin, settings.windDownLeadMin)
-            candidates += Candidate(at, NextUp("Wind down for sleep", "%02d:%02d".format(at.hour, at.minute), "Built-in"))
+            candidates += Candidate(at, NextUp("Wind down for sleep", TimeUtils.formatHourMinute(at.hour, at.minute), "Built-in"))
         }
         if (settings.checkInReminderEnabled) {
             val at = ReminderPlanner.nextDailyOccurrence(now, settings.checkInReminderMin)
-            candidates += Candidate(at, NextUp("Discipline check-in", "%02d:%02d".format(at.hour, at.minute), "Built-in"))
+            candidates += Candidate(at, NextUp("Discipline check-in", TimeUtils.formatHourMinute(at.hour, at.minute), "Built-in"))
         }
         return candidates.minByOrNull { it.at }?.next
     }

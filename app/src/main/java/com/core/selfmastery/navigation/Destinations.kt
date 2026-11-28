@@ -1,11 +1,13 @@
 package com.core.selfmastery.navigation
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material.icons.outlined.FitnessCenter
 import androidx.compose.material.icons.outlined.Spa
 import androidx.compose.material.icons.outlined.LibraryMusic
+import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.FitnessCenter
@@ -20,6 +22,7 @@ object Destinations {
     const val FITNESS = "fitness"
     const val WELLNESS = "wellness"
     const val LIBRARY = "library"
+    const val LIFE = "life"
 
     // Secondary destinations
     const val TASKS = "tasks"
@@ -41,15 +44,18 @@ object Destinations {
     const val REMINDERS = "reminders"
     const val FOCUS = "focus"
     const val CORE_AI = "core_ai"
+    const val GALLERY = "gallery"
+    const val PERMISSIONS = "permissions"
+    const val JAPA = "japa"
 
-    val topLevel = listOf(HOME, DISCIPLINE, FITNESS, WELLNESS, LIBRARY)
+    val topLevel = listOf(HOME, DISCIPLINE, FITNESS, WELLNESS, LIFE, LIBRARY)
 
     /** Every navigable route — used to validate external (widget) launch requests. */
     val knownRoutes = listOf(
         HOME, DISCIPLINE, FITNESS, WELLNESS, LIBRARY,
         TASKS, JOURNAL, EMERGENCY, BREATHING, MEDITATION, HYDRATION, NUTRITION,
         SLEEP, MUSIC, ANALYTICS, SETTINGS, SEARCH, WORKOUT, SOUNDCAPES,
-        FREQUENCIES, ALARMS, REMINDERS, FOCUS, CORE_AI,
+        FREQUENCIES, ALARMS, REMINDERS, FOCUS, CORE_AI, LIFE, GALLERY, PERMISSIONS, JAPA,
     )
 
     fun breathing(techniqueId: String? = null): String =
@@ -69,5 +75,6 @@ enum class TopLevelDestination(
     DISCIPLINE(Destinations.DISCIPLINE, "Discipline", Icons.Rounded.LocalFireDepartment, Icons.Outlined.LocalFireDepartment),
     FITNESS(Destinations.FITNESS, "Fitness", Icons.Rounded.FitnessCenter, Icons.Outlined.FitnessCenter),
     WELLNESS(Destinations.WELLNESS, "Wellness", Icons.Rounded.Spa, Icons.Outlined.Spa),
+    LIFE(Destinations.LIFE, "Life", Icons.Rounded.Favorite, Icons.Outlined.FavoriteBorder),
     LIBRARY(Destinations.LIBRARY, "Library", Icons.Rounded.LibraryMusic, Icons.Outlined.LibraryMusic),
 }

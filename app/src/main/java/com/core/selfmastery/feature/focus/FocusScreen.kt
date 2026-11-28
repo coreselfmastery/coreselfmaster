@@ -407,9 +407,9 @@ fun FocusScreen(onNavigate: (String) -> Unit) {
                                 style = MaterialTheme.typography.bodyLarge,
                             )
                             Text(
-                                java.time.Instant.ofEpochMilli(session.startedAt)
-                                    .atZone(java.time.ZoneId.systemDefault())
-                                    .format(java.time.format.DateTimeFormatter.ofPattern("EEE d MMM, HH:mm")),
+                                com.core.selfmastery.core.util.TimeUtils.formatDay(session.startedAt) +
+                                    ", " +
+                                    com.core.selfmastery.core.util.TimeUtils.formatTime(session.startedAt),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )

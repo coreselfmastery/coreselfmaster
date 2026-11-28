@@ -361,3 +361,120 @@ data class UrgeEventEntity(
     val durationSec: Int = 0,
     val note: String = "",
 )
+
+// ---------------------------------------------------------------------------
+// Life tracker (schema v6) — progress photos, daily metrics, Japa, routines
+// ---------------------------------------------------------------------------
+
+/** Photo categories used by the progress gallery and the Life dashboard. */
+object PhotoCategory {
+    const val WEIGHT = "WEIGHT"
+    const val BEFORE_WORKOUT = "BEFORE_WORKOUT"
+    const val AFTER_WORKOUT = "AFTER_WORKOUT"
+    const val MEAL = "MEAL"
+    const val WATER = "WATER"
+    const val SKINCARE = "SKINCARE"
+    const val SLEEP = "SLEEP"
+    const val OTHER = "OTHER"
+
+    val ALL = listOf(WEIGHT, BEFORE_WORKOUT, AFTER_WORKOUT, MEAL, WATER, SKINCARE, SLEEP, OTHER)
+
+    fun label(raw: String): String = when (raw) {
+        WEIGHT -> "Weight"
+        BEFORE_WORKOUT -> "Before workout"
+        AFTER_WORKOUT -> "After workout"
+        MEAL -> "Meal"
+        WATER -> "Water"
+        SKINCARE -> "Skincare"
+        SLEEP -> "Sleep"
+        else -> "Moment"
+    }
+}
+
+/**
+ * A local progress photo. Only the app-private file path is stored; images are
+ * copied into app storage so a gallery permission is not needed after import.
+ */
+@Entity(tableName = "progress_photos", indices = [Index("timestamp"), Index("category")])
+data class ProgressPhotoEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val timestamp: Long = System.currentTimeMillis(),
+    val category: String = PhotoCategory.OTHER,
+    val filePath: String,
+    val caption: String? = null,
+    val weightKg: Float? = null,
+    val note: String? = null,
+)
+
+/** One row per day for manually logged body and recovery metrics. */
+@Entity(tableName = "daily_metrics")
+data class DailyMetricEntity(
+    @PrimaryKey val date: String, // yyyy-MM-dd
+    val weightKg: Float? = null,
+    val sleepMinutes: Int? = null,
+    val steps: Int = 0,
+    val mood: Int? = null, // 1..5
+    val note: String? = null,
+    val updatedAt: Long = System.currentTimeMillis(),
+)
+
+/** A completed Nam Japa repetition session. */
+@Entity(tableName = "japa_sessions", indices = [Index("timestamp")])
+data class JapaSessionEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val timestamp: Long = System.currentTimeMillis(),
+    val mantra: String = "Om Namah Shivaya",
+    val count: Int,
+    val durationSec: Int = 0,
+)
+
+/** Daily routine checklist item (skincare, shower, grooming, sleep prep). */
+@Entity(tableName = "routine_logs", primaryKeys = ["date", "routineId"])
+data class RoutineLogEntity(
+    val date: String, // yyyy-MM-dd
+    val routineId: String,
+    val completedAt: Long = System.currentTimeMillis(),
+)
+
+/** Built-in routine definitions. Kept in code so they stay easy to evolve. */
+object Routines {
+    data class Definition(
+        val id: String,
+        val title: String,
+        val timeOfDay: String,
+        val steps: List<String>,
+    )
+
+    val ALL = listOf(
+        Definition(
+            "skin_am",
+            "Morning skincare",
+            "Morning",
+            listOf("Cleanse", "Moisturise", "Sunscreen"),
+        ),
+        Definition(
+            "skin_pm",
+            "Night skincare",
+            "Night",
+            listOf("Cleanse", "Treat", "Moisturise"),
+        ),
+        Definition(
+            "shower",
+            "Shower",
+            "Daily",
+            listOf("Rinse", "Wash", "Dry", "Dress"),
+        ),
+        Definition(
+            "grooming",
+            "Grooming",
+            "Daily",
+            listOf("Brush", "Floss", "Nails", "Beard"),
+        ),
+        Definition(
+            "sleep_prep",
+            "Sleep preparation",
+            "Night",
+            listOf("Screens off", "Stretch", "Breathe", "Dark room"),
+        ),
+    )
+}

@@ -24,8 +24,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Air
 import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -103,13 +105,19 @@ fun BreathingScreen(initialTechniqueId: String, onNavigate: (String) -> Unit) {
     var running by remember { mutableStateOf(false) }
     var session by remember { mutableStateOf<BreathingSession?>(null) }
     var tick by remember { mutableIntStateOf(0) }
+    var targetMin by remember { mutableIntStateOf(settings.breathingTargetMin) }
+
+    LaunchedEffect(settings.breathingTargetMin) {
+        if (!running) targetMin = settings.breathingTargetMin
+    }
 
     LaunchedEffect(settings.breatheSoundEnabled) {
         container.breathCue.enabled = settings.breatheSoundEnabled
         if (!settings.breatheSoundEnabled) container.breathCue.stop()
     }
 
-    // One ticker only while a session runs — no CPU when idle.
+    // One ticker only while a session runs — no CPU when idle. The target is
+    // enforced here, not by the phase animation, so pausing never loses time.
     LaunchedEffect(running) {
         var nextTickAt = android.os.SystemClock.elapsedRealtime() + 1000
         while (running) {
@@ -119,8 +127,20 @@ fun BreathingScreen(initialTechniqueId: String, onNavigate: (String) -> Unit) {
                 if (!s.finished) {
                     s.tick()
                     tick++
-                    if (s.elapsedSeconds >= 15 * 60) { // safety cap at 15 minutes
+                    val targetSec = targetMin * 60
+                    if (s.elapsedSeconds >= targetSec) {
                         running = false
+                        s.finish()
+                        if (s.elapsedSeconds > 0) vm.logSession(selected.name, s.elapsedSeconds)
+                        if (settings.voiceEnabled) {
+                            voice?.speakCue(
+                                "$targetMin minutes complete. " +
+                                    "You completed ${s.completedCycles} breathing cycles.",
+                            )
+                        }
+                        container.breathCue.stop()
+                        container.sfx.success()
+                        session = null
                     }
                 }
             }
@@ -172,6 +192,7 @@ fun BreathingScreen(initialTechniqueId: String, onNavigate: (String) -> Unit) {
                     session = active,
                     tick = tick,
                     running = running,
+                    targetMin = targetMin,
                     soundEnabled = settings.breatheSoundEnabled,
                     voiceEnabled = settings.voiceEnabled,
                     onToggle = {
@@ -192,6 +213,8 @@ fun BreathingScreen(initialTechniqueId: String, onNavigate: (String) -> Unit) {
                 StartCard(
                     pattern = selected,
                     voiceEnabled = settings.voiceEnabled,
+                    targetMin = targetMin,
+                    onTargetChange = { targetMin = it },
                     onStart = {
                         session = BreathingSession(selected)
                         running = true
@@ -255,7 +278,13 @@ private fun TechniqueSelector(selected: BreathPattern, onSelect: (BreathPattern)
 }
 
 @Composable
-private fun StartCard(pattern: BreathPattern, voiceEnabled: Boolean, onStart: () -> Unit) {
+private fun StartCard(
+    pattern: BreathPattern,
+    voiceEnabled: Boolean,
+    targetMin: Int,
+    onTargetChange: (Int) -> Unit,
+    onStart: () -> Unit,
+) {
     CoreCard(Modifier.padding(top = 14.dp)) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
             Text("Ready: ${pattern.name}", style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
@@ -265,13 +294,28 @@ private fun StartCard(pattern: BreathPattern, voiceEnabled: Boolean, onStart: ()
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
             )
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(12.dp))
+            Text(
+                "Session length",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(5, 10, 15).forEach { minutes ->
+                    FilterChip(
+                        selected = targetMin == minutes,
+                        onClick = { onTargetChange(minutes) },
+                        label = { Text("$minutes min") },
+                    )
+                }
+            }
+            Spacer(Modifier.height(12.dp))
             Button(
                 onClick = onStart,
                 modifier = Modifier.fillMaxWidth().height(52.dp),
                 shape = RoundedCornerShape(16.dp),
             ) {
-                Text("Begin session")
+                Text("Begin $targetMin-minute session")
             }
             if (voiceEnabled) {
                 Text(
@@ -290,6 +334,7 @@ private fun SessionPlayer(
     session: BreathingSession,
     tick: Int,
     running: Boolean,
+    targetMin: Int,
     soundEnabled: Boolean,
     voiceEnabled: Boolean,
     onToggle: () -> Unit,
@@ -301,6 +346,8 @@ private fun SessionPlayer(
     val secondsLeft = remember(tick) { session.secondsLeftInPhase }
     val cycles = remember(tick) { session.completedCycles }
     val elapsed = remember(tick) { session.elapsedSeconds }
+    val targetSec = (targetMin * 60).coerceAtLeast(60)
+    val sessionProgress = (elapsed.toFloat() / targetSec).coerceIn(0f, 1f)
     val phaseDuration = when (phase) {
         BreathPhase.INHALE -> pattern.inhale
         BreathPhase.HOLD_IN -> pattern.holdIn.coerceAtLeast(1)
@@ -357,10 +404,20 @@ private fun SessionPlayer(
     val voice = LocalCoreVoice.current
     val haptics = rememberCoreHaptics()
     var announcedPhase by remember(session) { mutableStateOf<BreathPhase?>(null) }
+    var announcedMinute by remember(session) { mutableIntStateOf(0) }
 
     // Announce each phase once per cycle transition, not every second.
     LaunchedEffect(tick, running) {
         if (!running) return@LaunchedEffect
+        val minute = session.elapsedSeconds / 60
+        if (minute > announcedMinute) {
+            announcedMinute = minute
+            if (voiceEnabled) {
+                voice?.speakCue(
+                    "$minute minutes. ${session.completedCycles} cycles. Keep the exhale longer.",
+                )
+            }
+        }
         val current = session.phase
         if (current != announcedPhase) {
             announcedPhase = current
@@ -388,6 +445,11 @@ private fun SessionPlayer(
 
     CoreCard(Modifier.padding(top = 14.dp)) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+            LinearProgressIndicator(
+                progress = { sessionProgress },
+                modifier = Modifier.fillMaxWidth().height(6.dp).clip(CircleShape),
+            )
+            Spacer(Modifier.height(10.dp))
             Box(contentAlignment = Alignment.Center) {
                 Canvas(Modifier.size(250.dp)) {
                     val stroke = 8f
@@ -425,6 +487,16 @@ private fun SessionPlayer(
                 )
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(phaseLabel, style = MaterialTheme.typography.headlineSmall)
+                    Text(
+                        "%d:%02d  /  %d:%02d".format(
+                            elapsed / 60,
+                            elapsed % 60,
+                            targetMin,
+                            0,
+                        ),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                     Text(
                         "${secondsLeft.coerceAtLeast(1)}",
                         style = MaterialTheme.typography.displaySmall,

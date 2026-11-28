@@ -33,7 +33,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -67,6 +71,7 @@ import com.core.selfmastery.di.AppContainer
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -149,6 +154,10 @@ fun HydrationScreen(onNavigate: (String) -> Unit) {
                     }
                 }
             }
+        }
+
+        item {
+            HydrationTimingCard(entries = state.entries, todayMl = state.todayMl, targetMl = state.targetMl)
         }
 
         item { SectionHeader("Daily target") }
@@ -310,6 +319,59 @@ fun HydrationScreen(onNavigate: (String) -> Unit) {
  * Living water bottle: a slow surface wave, rising bubbles and a fill that
  * animates every time the owner logs a drink. One Canvas, no image assets.
  */
+@Composable
+private fun HydrationTimingCard(entries: List<WaterEntry>, todayMl: Int, targetMl: Int) {
+    var now by remember { mutableStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(30_000)
+            now = System.currentTimeMillis()
+        }
+    }
+    val first = entries.minByOrNull { it.timestamp }
+    val last = entries.maxByOrNull { it.timestamp }
+    val sinceMin = last?.let { ((now - it.timestamp) / 60_000L).toInt() }
+    val gapMin = if (first != null && last != null && entries.size > 1) {
+        (((last.timestamp - first.timestamp) / 60_000L) / (entries.size - 1)).toInt()
+    } else null
+    CoreCard {
+        Text("Timing", style = MaterialTheme.typography.titleMedium)
+        if (last == null) {
+            Text(
+                "No drink logged yet. Start with a glass and the clock begins.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        } else {
+            Text(
+                "Last drink ${TimeUtils.formatTime(last.timestamp)} • ${sinceMin ?: 0} min ago",
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Text(
+                "First ${TimeUtils.formatTime(first!!.timestamp)} • " +
+                    "average gap ${gapMin?.let { "$it min" } ?: "—"}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if ((sinceMin ?: 0) >= 120 && todayMl < targetMl) {
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    "It has been ${sinceMin} minutes. Drink water now, not later.",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            } else {
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    "Your pace is visible. Keep the gaps small and steady.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+        }
+    }
+}
+
 @Composable
 private fun AnimatedBottle(progress: Float) {
     val animated by animateFloatAsState(

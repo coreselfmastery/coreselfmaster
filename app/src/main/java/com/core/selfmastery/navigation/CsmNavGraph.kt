@@ -44,6 +44,10 @@ import com.core.selfmastery.feature.fitness.WorkoutScreen
 import com.core.selfmastery.feature.home.HomeScreen
 import com.core.selfmastery.feature.hydration.HydrationScreen
 import com.core.selfmastery.feature.journal.JournalScreen
+import com.core.selfmastery.feature.life.GalleryScreen
+import com.core.selfmastery.feature.life.JapaScreen
+import com.core.selfmastery.feature.life.LifeScreen
+import com.core.selfmastery.feature.life.PermissionsScreen
 import com.core.selfmastery.feature.library.LibraryScreen
 import com.core.selfmastery.feature.meditation.MeditationScreen
 import com.core.selfmastery.feature.music.MusicScreen
@@ -254,6 +258,18 @@ fun CsmApp(
             composable(Destinations.CORE_AI) {
                 com.core.selfmastery.feature.ai.AiConsoleScreen(onNavigate = navigate)
             }
+            composable(Destinations.LIFE) {
+                LifeScreen(onNavigate = navigate)
+            }
+            composable(Destinations.GALLERY) {
+                GalleryScreen(onNavigate = navigate)
+            }
+            composable(Destinations.PERMISSIONS) {
+                PermissionsScreen(onNavigate = navigate)
+            }
+            composable(Destinations.JAPA) {
+                JapaScreen(onNavigate = navigate)
+            }
         }
     }
 }
@@ -289,7 +305,14 @@ private fun RowScope.CoreNavItem(
                     },
             )
         },
-        label = { Text(destination.label) },
+        label = {
+            Text(
+                destination.label,
+                style = MaterialTheme.typography.labelSmall,
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            )
+        },
         colors = NavigationBarItemDefaults.colors(
             selectedIconColor = MaterialTheme.colorScheme.primary,
             selectedTextColor = MaterialTheme.colorScheme.primary,

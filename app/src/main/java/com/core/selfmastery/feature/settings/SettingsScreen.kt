@@ -128,6 +128,20 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
     fun setWaterStart(v: Int) = apply { it.setWaterReminderStartMin(v) }
     fun setWaterEnd(v: Int) = apply { it.setWaterReminderEndMin(v) }
     fun setWaterInterval(v: Int) = apply { it.setWaterReminderIntervalMin(v) }
+    fun setUse12Hour(v: Boolean) = apply { it.setUse12HourFormat(v) }
+    fun setStepsGoal(v: Int) = apply { it.setStepsGoal(v) }
+    fun setBreathingTarget(v: Int) = apply { it.setBreathingTargetMin(v) }
+    fun setBreathingReminder(v: Boolean) = apply { it.setBreathingReminderEnabled(v) }
+    fun setBreathingTime1(v: Int) = apply { it.setBreathingReminder1Min(v) }
+    fun setBreathingTime2(v: Int) = apply { it.setBreathingReminder2Min(v) }
+    fun setMealReminder(v: Boolean) = apply { it.setMealReminderEnabled(v) }
+    fun setBreakfastTime(v: Int) = apply { it.setBreakfastMin(v) }
+    fun setLunchTime(v: Int) = apply { it.setLunchMin(v) }
+    fun setDinnerTime(v: Int) = apply { it.setDinnerMin(v) }
+    fun setPhotoReminder(v: Boolean) = apply { it.setPhotoReminderEnabled(v) }
+    fun setMorningPhotoTime(v: Int) = apply { it.setMorningPhotoMin(v) }
+    fun setPostWorkoutPhotoTime(v: Int) = apply { it.setPostWorkoutPhotoMin(v) }
+    fun setSpeakNotifications(v: Boolean) = apply { it.setSpeakNotifications(v) }
     fun setBedtime(v: Int) = apply { it.setBedtimeMin(v) }
     fun setWaketime(v: Int) = apply { it.setWaketimeMin(v) }
     fun setBedtimeReminder(v: Boolean) = apply { it.setBedtimeReminderEnabled(v) }
@@ -225,7 +239,10 @@ fun SettingsScreen(onNavigate: (String) -> Unit) {
         item {
             CoreCard {
                 Column {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
                         listOf(
                             ThemeMode.SYSTEM to "Auto",
                             ThemeMode.DARK to "Dark",
@@ -269,6 +286,12 @@ fun SettingsScreen(onNavigate: (String) -> Unit) {
                         checked = s.reduceMotion,
                         onChecked = { vm.setReduceMotion(it) },
                     )
+                    SettingSwitch(
+                        title = "12-hour clock",
+                        subtitle = "Show times like 7:30 AM. Turn off for 24-hour time.",
+                        checked = s.use12HourFormat,
+                        onChecked = { vm.setUse12Hour(it) },
+                    )
                 }
             }
         }
@@ -285,7 +308,10 @@ fun SettingsScreen(onNavigate: (String) -> Unit) {
                     )
                     Spacer(Modifier.height(8.dp))
                     Text("Voice speed", style = MaterialTheme.typography.labelLarge)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
                         listOf(0.8f to "Slow", 0.95f to "Natural", 1.1f to "Brisk", 1.25f to "Fast").forEach { (rate, label) ->
                             PillChip(
                                 text = label,
@@ -300,7 +326,10 @@ fun SettingsScreen(onNavigate: (String) -> Unit) {
                     }
                     Spacer(Modifier.height(10.dp))
                     Text("Voice depth", style = MaterialTheme.typography.labelLarge)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
                         listOf(0.62f to "Deep", 0.72f to "Low", 0.85f to "Natural", 1.0f to "High").forEach { (pitch, label) ->
                             PillChip(
                                 text = label,
@@ -338,6 +367,12 @@ fun SettingsScreen(onNavigate: (String) -> Unit) {
                         onChecked = { vm.setSpeakAlarm(it) },
                     )
                     SettingSwitch(
+                        title = "Speak reminders",
+                        subtitle = "Read water, breathing, meal and photo reminders aloud with the offline voice.",
+                        checked = s.speakNotifications,
+                        onChecked = { vm.setSpeakNotifications(it) },
+                    )
+                    SettingSwitch(
                         title = "Breathing sound",
                         subtitle = "Soft inhale and exhale cues during sessions.",
                         checked = s.breatheSoundEnabled,
@@ -368,6 +403,160 @@ fun SettingsScreen(onNavigate: (String) -> Unit) {
                 }
             }
         }
+        item { SectionHeader("Daily rhythm") }
+        item {
+            CoreCard {
+                Column {
+                    Text(
+                        "Breathing sessions",
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Text(
+                        "Two ${s.breathingTargetMin}-minute deep-breathing prompts. " +
+                            "Voice tells you the minutes and cycle count.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        listOf(5, 10, 15).forEach { minutes ->
+                            PillChip(
+                                text = "$minutes min",
+                                selected = s.breathingTargetMin == minutes,
+                                onClick = { vm.setBreathingTarget(minutes) },
+                            )
+                        }
+                    }
+                    SettingSwitch(
+                        title = "Two daily breathing reminders",
+                        subtitle = "${minLabel(s.breathingReminder1Min)} and ${minLabel(s.breathingReminder2Min)}",
+                        checked = s.breathingReminderEnabled,
+                        onChecked = { vm.setBreathingReminder(it) },
+                    )
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        listOf(7 * 60, 8 * 60, 9 * 60, 10 * 60).forEach { time ->
+                            PillChip(
+                                text = minLabel(time),
+                                selected = s.breathingReminder1Min == time,
+                                onClick = { vm.setBreathingTime1(time) },
+                            )
+                        }
+                    }
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        listOf(16 * 60, 17 * 60, 18 * 60, 19 * 60).forEach { time ->
+                            PillChip(
+                                text = minLabel(time),
+                                selected = s.breathingReminder2Min == time,
+                                onClick = { vm.setBreathingTime2(time) },
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    SettingSwitch(
+                        title = "Meal reminders",
+                        subtitle = "Breakfast, lunch and dinner prompts",
+                        checked = s.mealReminderEnabled,
+                        onChecked = { vm.setMealReminder(it) },
+                    )
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        listOf(7 * 60, 8 * 60, 9 * 60).forEach { time ->
+                            PillChip(
+                                text = minLabel(time),
+                                selected = s.breakfastMin == time,
+                                onClick = { vm.setBreakfastTime(time) },
+                            )
+                        }
+                    }
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        listOf(12 * 60, 13 * 60, 14 * 60).forEach { time ->
+                            PillChip(
+                                text = minLabel(time),
+                                selected = s.lunchMin == time,
+                                onClick = { vm.setLunchTime(time) },
+                            )
+                        }
+                    }
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        listOf(19 * 60, 20 * 60, 21 * 60).forEach { time ->
+                            PillChip(
+                                text = minLabel(time),
+                                selected = s.dinnerMin == time,
+                                onClick = { vm.setDinnerTime(time) },
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    SettingSwitch(
+                        title = "Progress-photo reminders",
+                        subtitle = "Morning weight photo and after-workout photo",
+                        checked = s.photoReminderEnabled,
+                        onChecked = { vm.setPhotoReminder(it) },
+                    )
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        listOf(6 * 60, 7 * 60, 8 * 60).forEach { time ->
+                            PillChip(
+                                text = minLabel(time),
+                                selected = s.morningPhotoMin == time,
+                                onClick = { vm.setMorningPhotoTime(time) },
+                            )
+                        }
+                    }
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        listOf(17 * 60, 18 * 60, 19 * 60).forEach { time ->
+                            PillChip(
+                                text = minLabel(time),
+                                selected = s.postWorkoutPhotoMin == time,
+                                onClick = { vm.setPostWorkoutPhotoTime(time) },
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        "Daily step goal: ${s.stepsGoal}",
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        listOf(5000, 8000, 10000, 12000).forEach { goal ->
+                            PillChip(
+                                text = "$goal",
+                                selected = s.stepsGoal == goal,
+                                onClick = { vm.setStepsGoal(goal) },
+                            )
+                        }
+                    }
+                    TextButton(
+                        onClick = { onNavigate(com.core.selfmastery.navigation.Destinations.PERMISSIONS) },
+                    ) { Text("Open permission center") }
+                }
+            }
+        }
+
         item { SectionHeader("Hydration") }
         item {
             CoreCard {
@@ -376,7 +565,10 @@ fun SettingsScreen(onNavigate: (String) -> Unit) {
                         "Daily water target: ${"%.1f".format(s.waterTargetMl / 1000f)} L",
                         style = MaterialTheme.typography.titleMedium,
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
                         listOf(1500, 2000, 2500, 3000, 3500).forEach { target ->
                             PillChip(
                                 text = "%.1f".format(target / 1000f),
@@ -394,7 +586,10 @@ fun SettingsScreen(onNavigate: (String) -> Unit) {
                         onChecked = { vm.setWaterReminder(it) },
                     )
                     if (s.waterReminderEnabled) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
                             listOf(60, 90, 120).forEach { interval ->
                                 PillChip(
                                     text = "${interval}m",
@@ -417,7 +612,10 @@ fun SettingsScreen(onNavigate: (String) -> Unit) {
                         style = MaterialTheme.typography.titleMedium,
                     )
                     Spacer(Modifier.height(6.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
                         listOf(22 * 60, 22*60+30, 23 * 60, 23*60+30).forEach { time ->
                             PillChip(
                                 text = minLabel(time),
@@ -427,7 +625,10 @@ fun SettingsScreen(onNavigate: (String) -> Unit) {
                         }
                     }
                     Spacer(Modifier.height(6.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
                         listOf(5 * 60, 5*60+30, 6 * 60, 6*60+30).forEach { time ->
                             PillChip(
                                 text = minLabel(time),
@@ -456,7 +657,10 @@ fun SettingsScreen(onNavigate: (String) -> Unit) {
                     checked = s.checkInReminderEnabled,
                     onChecked = { vm.setCheckInReminder(it) },
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
                     listOf(20 * 60, 21 * 60, 22 * 60).forEach { time ->
                         PillChip(
                             text = minLabel(time),
@@ -521,7 +725,10 @@ fun SettingsScreen(onNavigate: (String) -> Unit) {
                     checked = s.morningQuoteEnabled,
                     onChecked = { vm.setMorningQuote(it) },
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
                     listOf(6 * 60, 7 * 60, 8 * 60).forEach { time ->
                         PillChip(
                             text = minLabel(time),
@@ -536,7 +743,10 @@ fun SettingsScreen(onNavigate: (String) -> Unit) {
                     checked = s.eveningQuoteEnabled,
                     onChecked = { vm.setEveningQuote(it) },
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
                     listOf(20 * 60, 21 * 60, 22 * 60).forEach { time ->
                         PillChip(
                             text = minLabel(time),
@@ -632,7 +842,7 @@ fun SettingsScreen(onNavigate: (String) -> Unit) {
                 Text("CORE SELF MASTERY", style = MaterialTheme.typography.titleLarge)
                 Text(
                     "Build Discipline. Master Yourself.\n\nA private personal system: local-only storage, " +
-                        "no accounts, no ads, no tracking, no network access.\n\nVersion 0.4.0",
+                        "no accounts, no ads, no tracking, no network access.\n\nVersion 0.9.0",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -663,7 +873,7 @@ private fun SettingSwitch(title: String, subtitle: String, checked: Boolean, onC
 }
 
 private fun minLabel(minutes: Int): String =
-    String.format(java.util.Locale.US, "%02d:%02d", minutes / 60, minutes % 60)
+    com.core.selfmastery.core.util.TimeUtils.formatHourMinute(minutes / 60, minutes % 60)
 
 private fun Color.hexCode(): String =
     Integer.toHexString(toArgb()).uppercase().padStart(8, '0').takeLast(6)

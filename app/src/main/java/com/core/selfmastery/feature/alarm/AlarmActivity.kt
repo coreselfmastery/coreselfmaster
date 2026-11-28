@@ -351,7 +351,7 @@ private fun AlarmRingScreen(
                 letterSpacing = 4.sp,
             )
             Text(
-                now.format(DateTimeFormatter.ofPattern("HH:mm", Locale.US)),
+                com.core.selfmastery.core.util.TimeUtils.formatHourMinute(now.hour, now.minute),
                 style = MaterialTheme.typography.displayLarge.copy(fontSize = 76.sp),
                 color = Ivory,
                 fontWeight = FontWeight.Light,

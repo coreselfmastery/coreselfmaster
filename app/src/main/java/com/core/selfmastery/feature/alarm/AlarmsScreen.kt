@@ -193,7 +193,7 @@ private fun AlarmRow(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(
-                    "%02d:%02d".format(alarm.hour, alarm.minute),
+                    com.core.selfmastery.core.util.TimeUtils.formatHourMinute(alarm.hour, alarm.minute),
                     style = MaterialTheme.typography.headlineMedium,
                     color = if (alarm.enabled) MaterialTheme.colorScheme.onSurface
                     else MaterialTheme.colorScheme.outline,

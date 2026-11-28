@@ -21,7 +21,7 @@ music, soundscapes and progress analytics in one premium, quiet, offline app.
 | Accent | Core Gold `#F5C542` on Obsidian `#0A0B0E` |
 | Audience | Men training discipline, celibacy and self-mastery |
 
-## What's inside (v0.8.0)
+## What's inside (v0.9.0)
 
 - **First run** — a short, skippable setup: the offline promise, your name, your reason, theme and
   a low-end-friendly motion choice. Everything stays editable in Settings.
@@ -65,11 +65,46 @@ music, soundscapes and progress analytics in one premium, quiet, offline app.
   depth, voice speed, interface-sound and usage switches**, morning + evening quote reminders,
   full-screen alarm and exact-alarm shortcuts, reduce-motion switch, backup & restore,
   permission diagnostics.
+- **Life** — one page for the whole day: animated hydration, breathing minutes, hardware step
+  count, meals, body log (weight, sleep, mood), 30-day activity map, 7-day water/breathing/screen-time
+  charts, and a weight sparkline. A smart "right now" card on Home changes its advice by time of
+  day (morning, afternoon, evening, night).
+- **Progress gallery** — local photo journal for morning weight, before/after workout, meals,
+  water, skincare, sleep and moments. Camera capture and system-picker import both copy the image
+  into app-private storage, so no broad photo-library permission is needed. Filter by category,
+  view weight changes and delete cleanly.
+- **Japa** — 108-bead counter with a large tap target, mala rings, optional spoken count at every
+  27, haptics, session timer and local session history.
+- **Routines** — morning skincare, night skincare, shower, grooming and sleep-prep checklists that
+  persist per day, feeding the activity map and daily rhythm score.
+- **Screen-time insight** — Android Usage Access shows today's and the week's foreground minutes
+  plus the top apps. It reads no content and stores only minute totals on the phone.
+- **Meal, water, breathing and photo reminders** — scheduled through the existing exact-alarm
+  engine, with deduplicated channels and the same local notification audit trail.
+- **Permission center** — one screen shows exactly which optional permission is on, why it exists,
+  and what the app never does (no internet, no location, no contacts).
 - **Design system** — one type family, layered obsidian surfaces, gold accent, tokenised motion,
   render-thread press feedback, animated progress rings, sparks, bars and heat strips, shared
   screen headers, forward/back navigation transitions, milestone confetti, and a bottom bar that
   keeps its state. Every animation respects **Reduce motion**. Everything degrades gracefully on a
   3 GB phone.
+
+## v0.9.0 — the Life release
+
+- Adds the **Life** page: hydration, breath, steps, meals, body metrics, routines, Japa, progress
+  photos, screen time and a 30-day consistency map.
+- Adds a **local photo gallery** with camera capture, picker import, category filters and weight
+  capture, backed by app-private files.
+- Adds a **Japa counter**, a **permission center**, time-aware Home guidance and animated weight
+  trend.
+- Hydration now shows timing and pace (last drink, first drink, average gap, and a nudge after two
+  quiet hours).
+- Breathing sessions show real elapsed/target time and speak a time cue at every phase and minute.
+- All new data uses schema v6 with an additive, non-destructive migration. Daily metrics, Japa and
+  routines are included in the owner-controlled JSON backup; photo files remain in app storage.
+- Optional permissions only: camera, activity recognition (step counter) and usage access. The APK
+  still has **no INTERNET permission** and removes the network-state permission that Media3
+  declares for streaming.
 
 ## v0.8.0 — living interface, real workout tracking, fixed breathing
 
