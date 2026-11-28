@@ -1,5 +1,6 @@
 package com.core.selfmastery.feature.breathing
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -165,7 +166,7 @@ fun BreathingScreen(initialTechniqueId: String, onNavigate: (String) -> Unit) {
 
         item {
             val active = session
-            if (active != null && (running || active.elapsedSeconds > 0)) {
+            if (active != null) {
                 SessionPlayer(
                     pattern = selected,
                     session = active,
@@ -184,6 +185,7 @@ fun BreathingScreen(initialTechniqueId: String, onNavigate: (String) -> Unit) {
                         voice?.stop()
                         container.breathCue.stop()
                         session = null
+                        container.sfx.success()
                     },
                 )
             } else {
@@ -194,6 +196,8 @@ fun BreathingScreen(initialTechniqueId: String, onNavigate: (String) -> Unit) {
                         session = BreathingSession(selected)
                         running = true
                         haptics.confirm()
+                        container.sfx.success()
+                        if (settings.breatheSoundEnabled) container.breathCue.inhale(0.75f)
                         if (settings.voiceEnabled) voice?.speakCue("Begin. Breathe in.")
                     },
                 )
@@ -317,10 +321,22 @@ private fun SessionPlayer(
         BreathPhase.EXHALE -> pattern.exhale * 1000
         BreathPhase.HOLD_OUT -> 280
     }.coerceAtLeast(1)
-    val scale by animateFloatAsState(
-        targetValue = targetScale,
-        animationSpec = tween(durationMillis = durationMs, easing = LinearEasing),
-        label = "breathScale",
+    val scale = remember { Animatable(0.58f) }
+    val motion = LocalCoreMotion.current
+    LaunchedEffect(phase, durationMs, motion.enabled) {
+        if (motion.enabled) {
+            scale.animateTo(
+                targetValue = targetScale,
+                animationSpec = tween(durationMillis = durationMs, easing = LinearEasing),
+            )
+        } else {
+            scale.snapTo(targetScale)
+        }
+    }
+    val sweep by animateFloatAsState(
+        targetValue = 360f * (1f - phaseProgress),
+        animationSpec = tween(durationMillis = 950, easing = LinearEasing),
+        label = "breathArc",
     )
 
     val phaseLabel = when (phase) {
@@ -340,7 +356,7 @@ private fun SessionPlayer(
     val container = (context.applicationContext as CoreApp).container
     val voice = LocalCoreVoice.current
     val haptics = rememberCoreHaptics()
-    var announcedPhase by remember { mutableStateOf<BreathPhase?>(null) }
+    var announcedPhase by remember(session) { mutableStateOf<BreathPhase?>(null) }
 
     // Announce each phase once per cycle transition, not every second.
     LaunchedEffect(tick, running) {
@@ -351,9 +367,9 @@ private fun SessionPlayer(
             haptics.tap()
             if (soundEnabled) {
                 when (current) {
-                    BreathPhase.INHALE -> container.breathCue.inhale(0.55f)
-                    BreathPhase.EXHALE -> container.breathCue.exhale(0.55f)
-                    else -> container.breathCue.tick(0.35f)
+                    BreathPhase.INHALE -> container.breathCue.inhale(0.82f)
+                    BreathPhase.EXHALE -> container.breathCue.exhale(0.82f)
+                    else -> container.breathCue.tick(0.52f)
                 }
             }
             if (voiceEnabled) {
@@ -387,7 +403,7 @@ private fun SessionPlayer(
                     drawArc(
                         color = (if (phase == BreathPhase.HOLD_IN || phase == BreathPhase.HOLD_OUT) holdAccent else accent),
                         startAngle = -90f,
-                        sweepAngle = 360f * (1f - phaseProgress),
+                        sweepAngle = sweep,
                         useCenter = false,
                         style = Stroke(width = stroke, cap = StrokeCap.Round),
                     )
@@ -395,7 +411,7 @@ private fun SessionPlayer(
                 Box(
                     modifier = Modifier
                         .size(196.dp)
-                        .graphicsLayer { scaleX = scale; scaleY = scale }
+                        .graphicsLayer { scaleX = scale.value; scaleY = scale.value }
                         .clip(CircleShape)
                         .background(
                             Brush.radialGradient(
@@ -410,7 +426,7 @@ private fun SessionPlayer(
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(phaseLabel, style = MaterialTheme.typography.headlineSmall)
                     Text(
-                        "$secondsLeft",
+                        "${secondsLeft.coerceAtLeast(1)}",
                         style = MaterialTheme.typography.displaySmall,
                         color = accent,
                         fontWeight = FontWeight.Bold,

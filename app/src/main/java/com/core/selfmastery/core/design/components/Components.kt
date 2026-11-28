@@ -1,8 +1,14 @@
 package com.core.selfmastery.core.design.components
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -39,6 +45,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -202,13 +209,42 @@ fun CoreHero(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
+    val motion = LocalCoreMotion.current
     val top = lerp(scheme.surfaceContainerHigh, accent, 0.16f)
     val bottom = lerp(scheme.surfaceContainer, accent, 0.04f)
+    val transition = rememberInfiniteTransition(label = "heroAura")
+    val drift by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(16_000, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart,
+        ),
+        label = "heroDrift",
+    )
     Column(
         modifier = modifier
             .fillMaxWidth()
             .clip(CoreHeroShape)
-            .background(Brush.verticalGradient(listOf(top, bottom)))
+            .background(Brush.linearGradient(listOf(top, bottom, lerp(top, accent, 0.10f))))
+            .drawBehind {
+                if (!motion.enabled) return@drawBehind
+                drawCircle(
+                    color = accent.copy(alpha = 0.10f),
+                    radius = size.height * 0.95f,
+                    center = Offset(size.width * (0.05f + 0.55f * drift), -size.height * 0.30f),
+                )
+                drawCircle(
+                    color = scheme.secondary.copy(alpha = 0.07f),
+                    radius = size.height * 0.60f,
+                    center = Offset(size.width * (1.05f - 0.45f * drift), size.height * 1.10f),
+                )
+                drawRoundRect(
+                    color = accent.copy(alpha = 0.16f + 0.06f * drift),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(28.dp.toPx()),
+                    style = Stroke(width = 1.5.dp.toPx()),
+                )
+            }
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
         content = content,

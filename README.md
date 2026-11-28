@@ -21,23 +21,26 @@ music, soundscapes and progress analytics in one premium, quiet, offline app.
 | Accent | Core Gold `#F5C542` on Obsidian `#0A0B0E` |
 | Audience | Men training discipline, celibacy and self-mastery |
 
-## What's inside (v0.7.0)
+## What's inside (v0.8.0)
 
 - **First run** — a short, skippable setup: the offline promise, your name, your reason, theme and
   a low-end-friendly motion choice. Everything stays editable in Settings.
-- **Home** — live clock, current season, animated streak counter, 7-day momentum sparkline,
-  your written reason, hydration, tasks, and a stoic quote you can hear aloud or refresh.
+- **Home** — live clock, current season, a living aurora hero, pulsing streak flame, animated
+  daily-ritual strip, animated water wave, 7-day momentum sparkline, your written reason, tasks,
+  and a stoic quote you can hear aloud or refresh.
 - **Discipline** — five seasons (Foundation → Legend), a personal pledge, animated streak counter,
   season progress ring, 8-week history grid, milestone celebrations, a structured **urge journal**
   (intensity, trigger, time-of-day patterns), a 90-second **urge-surf** timer, and a full
   **Emergency urge-support mode** with non-judgment reset flow.
-- **Fitness** — 20-exercise library with real instructions, **animated form demos** for every
-  movement pattern, spoken form cues, 6 guided plans that load straight into the workout builder,
-  set-by-set rest timers, session history.
-- **Wellness** — 7 breathing techniques with a tick-driven animated guide, optional breath sound,
-  haptics and voice cues; 7 meditation practices with a soft chime; sleep schedule + a wind-down
-  checklist that persists through the day and resets each morning + sleep journal; animated
-  hydration bottle with quick-add and 7-day chart; nutrition logger with kcal/protein.
+- **Fitness** — 87-exercise library across 16 categories, training-mode rail (gym & strength, yoga,
+  stretching, cardio, core, recovery), **animated form demos** inside the library and the active
+  session, spoken form cues, guided plans, a set stopwatch, a tap-to-count rep counter, pause,
+  rest timers and session history.
+- **Wellness** — 7 breathing techniques with an expanding orb, phase-synced countdown, breath
+  sound, haptics and deep voice cues; 7 meditation practices with a soft chime; sleep schedule +
+  a wind-down checklist that persists through the day and resets each morning + sleep journal;
+  living hydration bottle with bubbles, water sound, direct goal presets from 1.5 L to 4.5 L and
+  a 7-day chart; nutrition logger with kcal/protein.
 - **Library** — music player (import your own MP3/FLAC/WAV/AAC, categories, favorites, sleep timer,
   lock-screen controls via Media3), a 3-layer noise mixer (white/pink/brown, generated on-device),
   and a frequencies/binaural lab with honest labeling.
@@ -58,14 +61,30 @@ music, soundscapes and progress analytics in one premium, quiet, offline app.
   on-device TTS replies, on-device-preferred speech input and an inline typed fallback. The orb and
   waveform sleep when idle to save battery. Still rule-based and fully private.
 - **Settings** — theme (auto/dark/light), accent colour, display name, personal reason/pledge,
-  hydration target & reminders, bedtime & wake time, wind-down/check-in reminders, **voice speed and
-  usage switches**, morning + evening quote reminders, full-screen alarm and exact-alarm shortcuts,
-  reduce-motion switch, backup & restore, permission diagnostics.
+  hydration target & reminders, bedtime & wake time, wind-down/check-in reminders, **deep voice
+  depth, voice speed, interface-sound and usage switches**, morning + evening quote reminders,
+  full-screen alarm and exact-alarm shortcuts, reduce-motion switch, backup & restore,
+  permission diagnostics.
 - **Design system** — one type family, layered obsidian surfaces, gold accent, tokenised motion,
   render-thread press feedback, animated progress rings, sparks, bars and heat strips, shared
   screen headers, forward/back navigation transitions, milestone confetti, and a bottom bar that
   keeps its state. Every animation respects **Reduce motion**. Everything degrades gracefully on a
   3 GB phone.
+
+## v0.8.0 — living interface, real workout tracking, fixed breathing
+
+- Home now opens with a moving aurora hero, pulsing streak flame, animated daily-ritual cards and
+  a water wave in the hydration card.
+- Breathing now opens from every entry point. The first inhale animates correctly, the phase
+  countdown advances every second, phase sounds are louder, and the session survives pause/resume.
+- Hydration has a visible goal picker (1.5–4.5 L), animated bottle waves and bubbles, plus a water
+  drop sound on every log.
+- Fitness adds a training-mode rail (gym, yoga, stretching, cardio, core, recovery), animated form
+  demos in the library, a **set stopwatch**, a **tap-to-count rep counter**, pause/resume and
+  completion sounds.
+- Voice guidance now selects the best installed offline voice and defaults to a deep 0.72 pitch.
+  Interface sounds are local synthesized one-shots; there is still no network permission.
+- Discipline adds an urge-control toolkit: guided breathing, 90-second surf and emergency support.
 
 ## v0.7.0 — focus that survives, plans that start, a journal that asks
 

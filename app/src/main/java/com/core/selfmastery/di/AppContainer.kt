@@ -6,6 +6,7 @@ import com.core.selfmastery.core.alarm.NotificationHelper
 import com.core.selfmastery.core.audio.MusicController
 import com.core.selfmastery.core.audio.NoiseEngine
 import com.core.selfmastery.core.audio.BreathCueEngine
+import com.core.selfmastery.core.audio.CoreSfx
 import com.core.selfmastery.core.audio.ToneEngine
 import com.core.selfmastery.core.data.AlarmRepository
 import com.core.selfmastery.core.data.DisciplineRepository
@@ -73,6 +74,7 @@ class AppContainer(context: Context) {
     val musicController: MusicController by lazy { MusicController(appContext, appScope) }
     val coreVoice: CoreVoice by lazy { CoreVoice(appContext) }
     val breathCue: BreathCueEngine by lazy { BreathCueEngine() }
+    val sfx: CoreSfx by lazy { CoreSfx() }
     val toneEngine: ToneEngine by lazy { ToneEngine() }
     val whiteNoise: NoiseEngine by lazy { NoiseEngine() }
     val pinkNoise: NoiseEngine by lazy { NoiseEngine() }

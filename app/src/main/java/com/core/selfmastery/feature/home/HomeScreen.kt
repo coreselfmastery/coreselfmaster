@@ -1,7 +1,14 @@
 package com.core.selfmastery.feature.home
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,6 +34,7 @@ import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material.icons.outlined.Book
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.FitnessCenter
+import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.Search
@@ -54,11 +62,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.core.selfmastery.core.design.theme.WaterBlue
+import kotlin.math.PI
+import kotlin.math.sin
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.core.selfmastery.core.database.entity.TaskEntity
@@ -129,6 +146,18 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
                 seasonName = state.seasonName,
                 cleanDays = state.cleanDays,
                 streakDays = state.streakDays,
+            )
+        }
+
+        item {
+            Spacer(Modifier.height(10.dp))
+            DailyRitualStrip(
+                waterPct = (state.waterProgress * 100).toInt(),
+                openTasks = state.activeTasks.count { !it.completed },
+                onBreathe = { onNavigate(Destinations.breathing("box")) },
+                onWater = { onNavigate(Destinations.HYDRATION) },
+                onMove = { onNavigate(Destinations.WORKOUT) },
+                onFocus = { onNavigate(Destinations.FOCUS) },
             )
         }
 
@@ -290,12 +319,16 @@ private fun MomentumHero(
     CoreHero {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(
-                    "DAILY MOMENTUM",
-                    color = accent,
-                    style = MaterialTheme.typography.labelMedium,
-                    letterSpacing = 2.2.sp,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "DAILY MOMENTUM",
+                        color = accent,
+                        style = MaterialTheme.typography.labelMedium,
+                        letterSpacing = 2.2.sp,
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    PulsingFlame(accent)
+                }
                 Spacer(Modifier.height(4.dp))
                 Row(verticalAlignment = Alignment.Bottom) {
                     AnimatedCounter(
@@ -569,20 +602,41 @@ private fun HydrationCard(
                 fontWeight = FontWeight.Bold,
             )
         }
-        Box(
+        val transition = rememberInfiniteTransition(label = "homeWater")
+        val wave by transition.animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(3600, easing = LinearEasing),
+                repeatMode = RepeatMode.Restart,
+            ),
+            label = "homeWaterWave",
+        )
+        Canvas(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(10.dp)
+                .height(14.dp)
                 .clip(CircleShape)
                 .background(accent.copy(alpha = 0.16f)),
         ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth(progress)
-                    .fillMaxHeight()
-                    .clip(CircleShape)
-                    .background(accent),
-            )
+            val fillWidth = size.width * progress
+            if (fillWidth <= 0f) return@Canvas
+            clipRect(right = fillWidth) {
+                drawRect(color = accent.copy(alpha = 0.82f))
+                val path = Path()
+                path.moveTo(0f, size.height * 0.32f)
+                val steps = 32
+                for (i in 0..steps) {
+                    val x = size.width * i / steps
+                    val y = size.height * 0.32f +
+                        sin(i.toFloat() / steps * 2f * PI.toFloat() + wave * 2f * Math.PI.toFloat()) * 3.2f
+                    path.lineTo(x, y)
+                }
+                path.lineTo(size.width, 0f)
+                path.lineTo(0f, 0f)
+                path.close()
+                drawPath(path, color = Color.White.copy(alpha = 0.20f))
+            }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Button(
@@ -756,6 +810,115 @@ private fun WindDownCard(bedtimeLabel: String, onOpen: () -> Unit, onBreathe: ()
             }
             TextButton(onClick = onOpen, modifier = Modifier.weight(1f)) {
                 Text("Sleep plan")
+            }
+        }
+    }
+}
+
+
+@Composable
+private fun PulsingFlame(accent: Color) {
+    val motion = LocalCoreMotion.current
+    val transition = rememberInfiniteTransition(label = "streakFlame")
+    val pulse by transition.animateFloat(
+        initialValue = 0.86f,
+        targetValue = 1.12f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(1100, easing = LinearEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "streakFlameScale",
+    )
+    Icon(
+        Icons.Outlined.LocalFireDepartment,
+        contentDescription = null,
+        tint = accent,
+        modifier = Modifier
+            .size(16.dp)
+            .graphicsLayer { scaleX = if (motion.enabled) pulse else 1f; scaleY = if (motion.enabled) pulse else 1f },
+    )
+}
+
+@Composable
+private fun DailyRitualStrip(
+    waterPct: Int,
+    openTasks: Int,
+    onBreathe: () -> Unit,
+    onWater: () -> Unit,
+    onMove: () -> Unit,
+    onFocus: () -> Unit,
+) {
+    val motion = LocalCoreMotion.current
+    val haptics = rememberCoreHaptics()
+    val transition = rememberInfiniteTransition(label = "ritual")
+    val phase by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(3600, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart,
+        ),
+        label = "ritualPhase",
+    )
+    val rituals = listOf(
+        Triple(Icons.Outlined.SelfImprovement, "Breathe", "2 min reset") to onBreathe,
+        Triple(Icons.Outlined.WaterDrop, "Water", "$waterPct% goal") to onWater,
+        Triple(Icons.Outlined.FitnessCenter, "Move", "$openTasks open tasks") to onMove,
+        Triple(Icons.Outlined.Timer, "Focus", "one block") to onFocus,
+    )
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        rituals.forEachIndexed { index, (ritual, onClick) ->
+            val bob = if (motion.enabled) sin((phase + index * 0.19f) * 2f * PI.toFloat()) * 2.4f else 0f
+            Surface(
+                onClick = {
+                    haptics.tap()
+                    onClick()
+                },
+                shape = RoundedCornerShape(20.dp),
+                color = MaterialTheme.colorScheme.surfaceContainer,
+                modifier = Modifier
+                    .weight(1f)
+                    .graphicsLayer { translationY = bob },
+            ) {
+                Column(
+                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 11.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(5.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .background(
+                                Brush.radialGradient(
+                                    listOf(
+                                        if (ritual.second == "Water") WaterBlue.copy(alpha = 0.45f)
+                                        else MaterialTheme.colorScheme.primary.copy(alpha = 0.38f),
+                                        Color.Transparent,
+                                    )
+                                )
+                            ),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            ritual.first,
+                            contentDescription = null,
+                            tint = if (ritual.second == "Water") WaterBlue else MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                    Text(ritual.second, style = MaterialTheme.typography.labelMedium, maxLines = 1)
+                    Text(
+                        ritual.third,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
     }

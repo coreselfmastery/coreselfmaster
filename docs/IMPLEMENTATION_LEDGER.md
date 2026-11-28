@@ -1,8 +1,24 @@
-# Implementation Ledger — v0.1.0 baseline, updated through v0.7.0
+# Implementation Ledger — v0.1.0 baseline, updated through v0.8.0
 
 Honest status of every major system. Legend:
 **Complete** (works + persisted + error-handled) · **Partial** (works with limits, listed) ·
 **Planned** (not in this release) · **Device-verified** only after the owner confirms on the phone.
+
+## v0.8.0 living interface & tracking
+
+| Feature | Status | Notes |
+|---|---|---|
+| Breathing route opens from Home, Discipline, Search and Wellness | Complete | Bare `breathing` and `breathing?technique=` routes both registered |
+| Breathing phase timer + first inhale | Complete | 1-second engine tick drives orb, arc and countdown; Animatable starts at exhale scale |
+| Breathing sound | Complete | Local noise synth, louder on inhale/exhale/hold, respects the settings switch |
+| Hydration goal picker | Complete | 1.5–4.5 L presets persisted through `SettingsRepository`; bottle and bars follow |
+| Hydration animation + sound | Complete | Canvas wave, bubbles and a synthesized water drop |
+| Fitness training modes | Complete | Gym & strength, yoga, stretching, cardio, core and recovery rails |
+| Animated library demos | Complete | `ExerciseDemo` appears inside the expanded movement and active workout |
+| Set stopwatch + rep counter | Complete | Per-set elapsed seconds, tap +/− reps, target progress bar and pause/resume |
+| Deep offline voice | Complete | Best local voice is selected; pitch defaults to 0.72 and is owner-adjustable |
+| Interface sounds | Complete | `CoreSfx` synthesizes tap, water, success and beep one-shots |
+| Discipline urge toolkit | Complete | Breathe, 90-second surf and emergency actions surfaced above the season path |
 
 ## v0.7.0 focus & continuity
 

@@ -10,18 +10,25 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AccessibilityNew
+import androidx.compose.material.icons.outlined.Bedtime
+import androidx.compose.material.icons.outlined.Bolt
+import androidx.compose.material.icons.automirrored.outlined.DirectionsRun
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.FitnessCenter
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.SelfImprovement
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -63,6 +70,13 @@ class FitnessViewModel(container: AppContainer) : ViewModel() {
         val Factory = VM.factory { FitnessViewModel(it) }
     }
 }
+
+private data class TrainingMode(
+    val title: String,
+    val subtitle: String,
+    val category: String,
+    val icon: androidx.compose.ui.graphics.vector.ImageVector,
+)
 
 @Composable
 fun FitnessScreen(onNavigate: (String) -> Unit) {
@@ -144,6 +158,60 @@ fun FitnessScreen(onNavigate: (String) -> Unit) {
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.primary,
                     )
+                }
+            }
+        }
+
+        item { SectionHeader("Training modes") }
+        item {
+            val modes = listOf(
+                TrainingMode("Gym & strength", "Weights, bars, bodyweight strength", Categories.STRENGTH, Icons.Outlined.FitnessCenter),
+                TrainingMode("Yoga", "Flow, balance and breath", Categories.YOGA, Icons.Outlined.SelfImprovement),
+                TrainingMode("Stretching", "Mobility and recovery", Categories.STRETCHING, Icons.Outlined.AccessibilityNew),
+                TrainingMode("Cardio", "Heart rate and conditioning", Categories.CARDIO, Icons.AutoMirrored.Outlined.DirectionsRun),
+                TrainingMode("Core", "Abs, obliques and stability", Categories.CORE, Icons.Outlined.Bolt),
+                TrainingMode("Recovery", "Gentle reset days", Categories.RECOVERY, Icons.Outlined.Bedtime),
+            )
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                contentPadding = PaddingValues(vertical = 2.dp),
+            ) {
+                items(modes.size) { index ->
+                    val mode = modes[index]
+                    Surface(
+                        onClick = {
+                            categoryFilter = if (categoryFilter == mode.category) null else mode.category
+                        },
+                        shape = RoundedCornerShape(20.dp),
+                        color = if (categoryFilter == mode.category) {
+                            MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
+                        } else {
+                            MaterialTheme.colorScheme.surfaceContainer
+                        },
+                        modifier = Modifier.width(172.dp),
+                    ) {
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Icon(
+                                mode.icon,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(26.dp),
+                            )
+                            Text(mode.title, style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                mode.subtitle,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                "${ExerciseLibrary.ALL.count { it.category == mode.category }} movements",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -266,6 +334,13 @@ fun FitnessScreen(onNavigate: (String) -> Unit) {
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                             Spacer(Modifier.height(6.dp))
+                            Spacer(Modifier.height(8.dp))
+                            ExerciseDemo(
+                                exercise = exercise,
+                                modifier = Modifier.padding(vertical = 2.dp),
+                                playing = true,
+                                accent = MaterialTheme.colorScheme.primary,
+                            )
                             Text(exercise.instructions, style = MaterialTheme.typography.bodySmall)
                         } else {
                             Text(

@@ -136,6 +136,8 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
     fun setCheckInTime(v: Int) = apply { it.setCheckInReminderMin(v) }
     fun setVoiceEnabled(v: Boolean) = apply { it.setVoiceEnabled(v) }
     fun setVoiceRate(v: Float) = apply { it.setVoiceRate(v) }
+    fun setVoicePitch(v: Float) = apply { it.setVoicePitch(v) }
+    fun setSoundEffects(v: Boolean) = apply { it.setSoundEffects(v) }
     fun setSpeakQuotes(v: Boolean) = apply { it.setSpeakQuotes(v) }
     fun setSpeakAi(v: Boolean) = apply { it.setSpeakAiReplies(v) }
     fun setSpeakAlarm(v: Boolean) = apply { it.setSpeakAlarm(v) }
@@ -290,12 +292,32 @@ fun SettingsScreen(onNavigate: (String) -> Unit) {
                                 selected = kotlin.math.abs(s.voiceRate - rate) < 0.01f,
                                 onClick = {
                                     vm.setVoiceRate(rate)
-                                    voice?.configure(true, rate)
+                                    voice?.configure(true, rate, s.voicePitch)
                                     voice?.speakCue("This is your voice guide.")
                                 },
                             )
                         }
                     }
+                    Spacer(Modifier.height(10.dp))
+                    Text("Voice depth", style = MaterialTheme.typography.labelLarge)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(0.62f to "Deep", 0.72f to "Low", 0.85f to "Natural", 1.0f to "High").forEach { (pitch, label) ->
+                            PillChip(
+                                text = label,
+                                selected = kotlin.math.abs(s.voicePitch - pitch) < 0.01f,
+                                onClick = {
+                                    vm.setVoicePitch(pitch)
+                                    voice?.configure(true, s.voiceRate, pitch)
+                                    voice?.speakCue("This is your voice guide. Calm, deep, and on this phone.")
+                                },
+                            )
+                        }
+                    }
+                    Text(
+                        "Uses the best installed offline voice and a low pitch. No voice model is downloaded.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                     Spacer(Modifier.height(10.dp))
                     SettingSwitch(
                         title = "Speak stoic quotes",
@@ -321,9 +343,15 @@ fun SettingsScreen(onNavigate: (String) -> Unit) {
                         checked = s.breatheSoundEnabled,
                         onChecked = { vm.setBreatheSound(it) },
                     )
+                    SettingSwitch(
+                        title = "Interface sounds",
+                        subtitle = "Water drops, workout beeps and tap feedback. Short, quiet and generated on the phone.",
+                        checked = s.soundEffectsEnabled,
+                        onChecked = { vm.setSoundEffects(it) },
+                    )
                     TextButton(
                         onClick = {
-                            voice?.configure(true, s.voiceRate)
+                            voice?.configure(true, s.voiceRate, s.voicePitch)
                             voice?.speakCue(
                                 "Discipline is a promise you keep to yourself. " +
                                     "You have power over your mind, not outside events."

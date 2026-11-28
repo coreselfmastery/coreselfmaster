@@ -62,7 +62,7 @@ class BackupManager(private val context: Context, private val container: AppCont
             put("format", FORMAT)
             put("formatVersion", FORMAT_VERSION)
             put("exportedAt", System.currentTimeMillis())
-            put("appVersion", "0.7.0")
+            put("appVersion", "0.8.0")
 
             put("settings", JSONObject().apply {
                 put("onboardingComplete", settings.onboardingComplete)
@@ -74,6 +74,8 @@ class BackupManager(private val context: Context, private val container: AppCont
                 put("waketimeMin", settings.waketimeMin)
                 put("voiceEnabled", settings.voiceEnabled)
                 put("voiceRate", settings.voiceRate.toDouble())
+                put("voicePitch", settings.voicePitch.toDouble())
+                put("soundEffectsEnabled", settings.soundEffectsEnabled)
                 put("pledgeText", settings.pledgeText)
                 put("sleepChecklistDate", settings.sleepChecklistDate)
                 put("sleepChecklistMask", settings.sleepChecklistMask)
@@ -193,6 +195,8 @@ class BackupManager(private val context: Context, private val container: AppCont
         json.optString("pledgeText").takeIf { it.isNotEmpty() }?.let { repo.setPledgeText(it) }
         if (json.has("voiceEnabled")) repo.setVoiceEnabled(json.optBoolean("voiceEnabled", true))
         json.optDouble("voiceRate", 0.0).takeIf { it in 0.5..1.6 }?.let { repo.setVoiceRate(it.toFloat()) }
+        json.optDouble("voicePitch", 0.0).takeIf { it in 0.55..1.2 }?.let { repo.setVoicePitch(it.toFloat()) }
+        if (json.has("soundEffectsEnabled")) repo.setSoundEffects(json.optBoolean("soundEffectsEnabled", true))
         val checklistDate = json.optString("sleepChecklistDate")
         if (checklistDate.isNotEmpty()) {
             repo.setSleepChecklist(checklistDate, json.optInt("sleepChecklistMask", 0))

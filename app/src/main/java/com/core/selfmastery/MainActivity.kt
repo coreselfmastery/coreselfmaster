@@ -82,8 +82,12 @@ class MainActivity : FragmentActivity() {
             }
 
             val voice = app.container.coreVoice
-            LaunchedEffect(current.voiceEnabled, current.voiceRate) {
-                voice.configure(current.voiceEnabled, current.voiceRate)
+            LaunchedEffect(current.voiceEnabled, current.voiceRate, current.voicePitch) {
+                voice.configure(current.voiceEnabled, current.voiceRate, current.voicePitch)
+            }
+            LaunchedEffect(current.soundEffectsEnabled, current.breatheSoundEnabled) {
+                app.container.sfx.enabled = current.soundEffectsEnabled
+                app.container.breathCue.enabled = current.breatheSoundEnabled
             }
 
             CompositionLocalProvider(LocalCoreVoice provides voice) {

@@ -1,8 +1,15 @@
 package com.core.selfmastery.feature.hydration
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,6 +39,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
@@ -40,6 +51,8 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.core.selfmastery.core.data.AppSettings
 import com.core.selfmastery.core.data.SettingsRepository
+import com.core.selfmastery.CoreApp
+import com.core.selfmastery.core.design.components.PillChip
 import com.core.selfmastery.core.data.WaterRepository
 import com.core.selfmastery.core.database.entity.WaterEntry
 import com.core.selfmastery.core.design.components.CoreCard
@@ -47,6 +60,7 @@ import com.core.selfmastery.core.design.components.ScreenHeader
 import com.core.selfmastery.core.design.components.EmptyState
 import com.core.selfmastery.core.design.components.SectionHeader
 import com.core.selfmastery.core.design.theme.WaterBlue
+import com.core.selfmastery.core.design.theme.WaterBlueDeep
 import com.core.selfmastery.core.util.TimeUtils
 import com.core.selfmastery.core.util.VM
 import com.core.selfmastery.di.AppContainer
@@ -85,6 +99,7 @@ class HydrationViewModel(container: AppContainer) : ViewModel() {
 
     fun add(ml: Int, type: String = "WATER") = viewModelScope.launch { waterRepo.add(ml, type) }
     fun delete(id: Long) = viewModelScope.launch { waterRepo.delete(id) }
+    fun setTarget(ml: Int) = viewModelScope.launch { settingsRepo.setWaterTargetMl(ml) }
 
     companion object {
         val Factory = VM.factory { HydrationViewModel(it) }
@@ -95,6 +110,7 @@ class HydrationViewModel(container: AppContainer) : ViewModel() {
 fun HydrationScreen(onNavigate: (String) -> Unit) {
     val vm: HydrationViewModel = viewModel(factory = HydrationViewModel.Factory)
     val state by vm.uiState.collectAsStateWithLifecycle()
+    val sfx = (LocalContext.current.applicationContext as CoreApp).container.sfx
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -135,12 +151,58 @@ fun HydrationScreen(onNavigate: (String) -> Unit) {
             }
         }
 
+        item { SectionHeader("Daily target") }
+        item {
+            CoreCard {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("How much water today?", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            "Tap a target. It saves immediately and drives the bottle, week bars and reminders.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Text(
+                        "%.1f L".format(state.targetMl / 1000f),
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    listOf(1500, 2000, 2500, 3000, 3500, 4000, 4500).forEach { ml ->
+                        PillChip(
+                            text = "%.1f L".format(ml / 1000f),
+                            selected = state.targetMl == ml,
+                            onClick = {
+                                vm.setTarget(ml)
+                                sfx.success()
+                            },
+                        )
+                    }
+                }
+                Text(
+                    "Default 2.5 L is a starting point. Adjust for heat, training and your body.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+
         item { SectionHeader("Quick add") }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(150 to "Sip", 250 to "Glass", 500 to "Bottle", 750 to "Big bottle").forEach { (ml, label) ->
                     Surface(
-                        onClick = { vm.add(ml) },
+                        onClick = {
+                            vm.add(ml)
+                            sfx.waterDrop()
+                        },
                         shape = RoundedCornerShape(14.dp),
                         color = MaterialTheme.colorScheme.surfaceContainer,
                         modifier = Modifier.weight(1f),
@@ -171,7 +233,10 @@ fun HydrationScreen(onNavigate: (String) -> Unit) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("TEA" to "Tea", "COFFEE" to "Coffee", "MILK" to "Milk").forEach { (type, label) ->
                     Surface(
-                        onClick = { vm.add(200, type) },
+                        onClick = {
+                            vm.add(200, type)
+                            sfx.tap()
+                        },
                         shape = RoundedCornerShape(14.dp),
                         color = MaterialTheme.colorScheme.surfaceContainer,
                         modifier = Modifier.weight(1f),
@@ -241,49 +306,119 @@ fun HydrationScreen(onNavigate: (String) -> Unit) {
     }
 }
 
-/** GPU-friendly animated bottle: a single Canvas with an animated fill level. */
+/**
+ * Living water bottle: a slow surface wave, rising bubbles and a fill that
+ * animates every time the owner logs a drink. One Canvas, no image assets.
+ */
 @Composable
 private fun AnimatedBottle(progress: Float) {
     val animated by animateFloatAsState(
         targetValue = progress.coerceIn(0f, 1f),
-        animationSpec = tween(650),
+        animationSpec = tween(750),
         label = "bottleFill",
     )
-    Canvas(modifier = Modifier
-        .fillMaxWidth()
-        .height(190.dp)) {
-        val bottleWidth = size.width * 0.52f
-        val left = (size.width - bottleWidth) / 2
-        val top = size.height * 0.12f
-        val bodyHeight = size.height * 0.80f
-        val radius = CornerRadius(36f, 36f)
+    val motion = com.core.selfmastery.core.design.theme.LocalCoreMotion.current
+    val transition = rememberInfiniteTransition(label = "water")
+    val wave by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(4200, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart,
+        ),
+        label = "waterWave",
+    )
+    Canvas(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(210.dp)
+    ) {
+        val bottleWidth = size.width * 0.54f
+        val left = (size.width - bottleWidth) / 2f
+        val top = size.height * 0.15f
+        val bodyHeight = size.height * 0.78f
+        val radius = CornerRadius(42f, 42f)
+        val outline = WaterBlue.copy(alpha = 0.42f)
 
-        // Bottle outline
         drawRoundRect(
-            color = WaterBlue.copy(alpha = 0.35f),
+            color = WaterBlue.copy(alpha = 0.08f),
+            topLeft = Offset(left - 10f, top - 8f),
+            size = Size(bottleWidth + 20f, bodyHeight + 16f),
+            cornerRadius = CornerRadius(48f, 48f),
+        )
+        drawRoundRect(
+            color = outline,
             topLeft = Offset(left, top),
             size = Size(bottleWidth, bodyHeight),
             cornerRadius = radius,
             style = androidx.compose.ui.graphics.drawscope.Stroke(width = 5f),
         )
-        // Neck
         drawRoundRect(
-            color = WaterBlue.copy(alpha = 0.35f),
-            topLeft = Offset(left + bottleWidth * 0.30f, top - size.height * 0.06f),
-            size = Size(bottleWidth * 0.40f, size.height * 0.08f),
-            cornerRadius = CornerRadius(10f, 10f),
+            color = outline,
+            topLeft = Offset(left + bottleWidth * 0.30f, top - size.height * 0.07f),
+            size = Size(bottleWidth * 0.40f, size.height * 0.09f),
+            cornerRadius = CornerRadius(12f, 12f),
             style = androidx.compose.ui.graphics.drawscope.Stroke(width = 5f),
         )
-        // Water fill
+
         val fillHeight = bodyHeight * animated
         if (fillHeight > 0f) {
-            drawRoundRect(
-                color = WaterBlue.copy(alpha = 0.75f),
-                topLeft = Offset(left + 2.5f, top + bodyHeight - fillHeight),
-                size = Size(bottleWidth - 5f, fillHeight),
-                cornerRadius = radius,
-            )
+            val fillTop = top + bodyHeight - fillHeight
+            val waterPath = Path().apply {
+                addRoundRect(
+                    androidx.compose.ui.geometry.RoundRect(
+                        left + 3f,
+                        fillTop,
+                        left + bottleWidth - 3f,
+                        top + bodyHeight - 3f,
+                        radius,
+                    )
+                )
+            }
+            clipPath(waterPath) {
+                drawRect(
+                    color = WaterBlueDeep.copy(alpha = 0.55f),
+                    topLeft = Offset(left, fillTop + fillHeight * 0.30f),
+                    size = Size(bottleWidth, fillHeight),
+                )
+                drawRect(
+                    color = WaterBlue.copy(alpha = 0.80f),
+                    topLeft = Offset(left, fillTop + 8f),
+                    size = Size(bottleWidth, fillHeight),
+                )
+                val waveHeight = 10f + 4f * animated
+                val steps = 26
+                for (i in 0..steps) {
+                    val x = left + bottleWidth * i / steps
+                    val y = fillTop + kotlin.math.sin((i.toFloat() / steps * 2f * Math.PI + wave * 2f * Math.PI).toFloat()) * waveHeight
+                    drawLine(
+                        color = Color.White.copy(alpha = 0.24f),
+                        start = Offset(x, y - 2f),
+                        end = Offset(x, y + 2f),
+                        strokeWidth = 4f,
+                    )
+                }
+                if (motion.enabled) {
+                    repeat(7) { index ->
+                        val seed = (index * 37 + 11) % 100 / 100f
+                        val bubbleProgress = (wave + seed) % 1f
+                        val bx = left + bottleWidth * (0.20f + seed * 0.60f)
+                        val by = top + bodyHeight - 12f - bubbleProgress * bodyHeight * animated * 0.78f
+                        drawCircle(
+                            color = Color.White.copy(alpha = 0.24f * (1f - bubbleProgress * 0.6f)),
+                            radius = 2.2f + seed * 3.4f,
+                            center = Offset(bx, by),
+                        )
+                    }
+                }
+            }
         }
+        drawRoundRect(
+            color = Color.White.copy(alpha = 0.55f),
+            topLeft = Offset(left + bottleWidth * 0.16f, top + 18f),
+            size = Size(bottleWidth * 0.10f, bodyHeight * 0.22f),
+            cornerRadius = CornerRadius(6f, 6f),
+        )
     }
 }
 

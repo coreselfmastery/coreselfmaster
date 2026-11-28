@@ -178,6 +178,9 @@ fun CsmApp(
             composable(Destinations.EMERGENCY) {
                 EmergencyScreen(onNavigate = navigate)
             }
+            composable(Destinations.BREATHING) {
+                BreathingScreen(initialTechniqueId = "", onNavigate = navigate)
+            }
             composable(
                 route = Destinations.BREATHING + "?technique={technique}",
                 arguments = listOf(
@@ -215,6 +218,9 @@ fun CsmApp(
             }
             composable(Destinations.SEARCH) {
                 SearchScreen(onNavigate = navigate)
+            }
+            composable(Destinations.WORKOUT) {
+                WorkoutScreen(initialPlanId = "", onNavigate = navigate)
             }
             composable(
                 route = Destinations.WORKOUT + "?plan={plan}",

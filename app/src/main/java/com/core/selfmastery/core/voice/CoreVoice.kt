@@ -3,6 +3,7 @@ package com.core.selfmastery.core.voice
 import android.content.Context
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
+import android.speech.tts.Voice
 import androidx.compose.runtime.staticCompositionLocalOf
 import java.util.Locale
 import java.util.UUID
@@ -48,7 +49,7 @@ class CoreVoice(context: Context) {
         private set
 
     @Volatile
-    var pitch: Float = 1.0f
+    var pitch: Float = 0.72f
         private set
 
     private val initialising = AtomicBoolean(false)
@@ -60,7 +61,7 @@ class CoreVoice(context: Context) {
     fun configure(enabled: Boolean, rate: Float, pitch: Float = 1.0f) {
         this.enabled = enabled
         this.rate = rate.coerceIn(0.5f, 1.6f)
-        this.pitch = pitch.coerceIn(0.7f, 1.3f)
+        this.pitch = pitch.coerceIn(0.55f, 1.2f)
         if (!enabled) stop()
         applyRatePitch()
     }
@@ -84,6 +85,7 @@ class CoreVoice(context: Context) {
                 }
                 if (locale != null) {
                     tts.language = locale
+                    runCatching { selectOfflineVoice(tts, locale)?.let { tts.voice = it } }
                     applyRatePitch()
                     ready = true
                     available = true
@@ -126,6 +128,32 @@ class CoreVoice(context: Context) {
         runCatching { engine?.shutdown() }
         engine = null
         ready = false
+    }
+
+    /**
+     * Prefer a local, non-network voice. When the engine exposes a male voice,
+     * pick the highest-quality one; otherwise the low pitch set in settings
+     * gives every engine a deeper, calmer read.
+     */
+    private fun selectOfflineVoice(tts: TextToSpeech, locale: Locale): Voice? {
+        val voices = runCatching { tts.voices }.getOrNull() ?: return null
+        val offline = voices.filter {
+            !it.isNetworkConnectionRequired && !it.name.contains("network", ignoreCase = true)
+        }
+        if (offline.isEmpty()) return null
+        return offline
+            .filter { it.locale.language == locale.language }
+            .ifEmpty { offline.filter { it.locale.language == "en" } }
+            .ifEmpty { offline }
+            .sortedWith(
+                compareByDescending<Voice> {
+                    it.name.contains("male", ignoreCase = true) ||
+                        it.features.any { feature -> feature.contains("male", ignoreCase = true) }
+                }
+                    .thenByDescending { it.quality }
+                    .thenBy { it.name }
+            )
+            .firstOrNull()
     }
 
     private fun applyRatePitch() {

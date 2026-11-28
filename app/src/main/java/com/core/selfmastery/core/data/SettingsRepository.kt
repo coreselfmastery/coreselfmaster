@@ -41,11 +41,13 @@ data class AppSettings(
     val reduceMotion: Boolean = false,
     // Voice (on-device text-to-speech only)
     val voiceEnabled: Boolean = true,
-    val voiceRate: Float = 0.95f,
+    val voiceRate: Float = 0.92f,
+    val voicePitch: Float = 0.72f,
     val speakQuotes: Boolean = true,
     val speakAiReplies: Boolean = true,
     val speakAlarm: Boolean = true,
     val breatheSoundEnabled: Boolean = true,
+    val soundEffectsEnabled: Boolean = true,
     // Daily motivation notifications
     val morningQuoteEnabled: Boolean = false,
     val morningQuoteMin: Int = 7 * 60,
@@ -82,11 +84,13 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         journalLockEnabled = this[KEY_JOURNAL_LOCK] ?: false,
         reduceMotion = this[KEY_REDUCE_MOTION] ?: false,
         voiceEnabled = this[KEY_VOICE_ENABLED] ?: true,
-        voiceRate = this[KEY_VOICE_RATE] ?: 0.95f,
+        voiceRate = this[KEY_VOICE_RATE] ?: 0.92f,
+        voicePitch = this[KEY_VOICE_PITCH] ?: 0.72f,
         speakQuotes = this[KEY_SPEAK_QUOTES] ?: true,
         speakAiReplies = this[KEY_SPEAK_AI] ?: true,
         speakAlarm = this[KEY_SPEAK_ALARM] ?: true,
         breatheSoundEnabled = this[KEY_BREATHE_SOUND] ?: true,
+        soundEffectsEnabled = this[KEY_SFX] ?: true,
         morningQuoteEnabled = this[KEY_MORNING_QUOTE] ?: false,
         morningQuoteMin = this[KEY_MORNING_QUOTE_TIME] ?: (7 * 60),
         eveningQuoteEnabled = this[KEY_EVENING_QUOTE] ?: false,
@@ -121,10 +125,12 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
 
     suspend fun setVoiceEnabled(value: Boolean) = edit { it[KEY_VOICE_ENABLED] = value }
     suspend fun setVoiceRate(value: Float) = edit { it[KEY_VOICE_RATE] = value.coerceIn(0.5f, 1.6f) }
+    suspend fun setVoicePitch(value: Float) = edit { it[KEY_VOICE_PITCH] = value.coerceIn(0.55f, 1.2f) }
     suspend fun setSpeakQuotes(value: Boolean) = edit { it[KEY_SPEAK_QUOTES] = value }
     suspend fun setSpeakAiReplies(value: Boolean) = edit { it[KEY_SPEAK_AI] = value }
     suspend fun setSpeakAlarm(value: Boolean) = edit { it[KEY_SPEAK_ALARM] = value }
     suspend fun setBreatheSound(value: Boolean) = edit { it[KEY_BREATHE_SOUND] = value }
+    suspend fun setSoundEffects(value: Boolean) = edit { it[KEY_SFX] = value }
     suspend fun setMorningQuoteEnabled(value: Boolean) = edit { it[KEY_MORNING_QUOTE] = value }
     suspend fun setMorningQuoteMin(value: Int) = edit { it[KEY_MORNING_QUOTE_TIME] = value }
     suspend fun setEveningQuoteEnabled(value: Boolean) = edit { it[KEY_EVENING_QUOTE] = value }
@@ -159,6 +165,8 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         private val KEY_REDUCE_MOTION = booleanPreferencesKey("reduce_motion")
         private val KEY_VOICE_ENABLED = booleanPreferencesKey("voice_enabled")
         private val KEY_VOICE_RATE = floatPreferencesKey("voice_rate")
+        private val KEY_VOICE_PITCH = floatPreferencesKey("voice_pitch")
+        private val KEY_SFX = booleanPreferencesKey("sound_effects")
         private val KEY_SPEAK_QUOTES = booleanPreferencesKey("speak_quotes")
         private val KEY_SPEAK_AI = booleanPreferencesKey("speak_ai_replies")
         private val KEY_SPEAK_ALARM = booleanPreferencesKey("speak_alarm")
