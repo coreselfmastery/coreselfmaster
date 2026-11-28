@@ -32,6 +32,7 @@ import com.core.selfmastery.core.data.ThemeMode
 import com.core.selfmastery.core.design.theme.CoreTheme
 import com.core.selfmastery.core.voice.LocalCoreVoice
 import com.core.selfmastery.core.widget.WidgetUpdater
+import com.core.selfmastery.feature.onboarding.OnboardingScreen
 import com.core.selfmastery.navigation.CsmApp
 
 class MainActivity : FragmentActivity() {
@@ -92,11 +93,20 @@ class MainActivity : FragmentActivity() {
                     reducedMotion = current.reduceMotion,
                 ) {
                     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                        NotificationPermissionGate()
-                        CsmApp(
-                            pendingRoute = pendingRoute.value,
-                            onRouteConsumed = { pendingRoute.value = null },
-                        )
+                        if (!current.onboardingComplete) {
+                            OnboardingScreen(
+                                initialName = current.displayName,
+                                initialPledge = current.pledgeText,
+                                initialTheme = current.themeMode,
+                                initialReduceMotion = current.reduceMotion,
+                            )
+                        } else {
+                            NotificationPermissionGate()
+                            CsmApp(
+                                pendingRoute = pendingRoute.value,
+                                onRouteConsumed = { pendingRoute.value = null },
+                            )
+                        }
                     }
                 }
             }

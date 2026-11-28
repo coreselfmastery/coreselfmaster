@@ -21,8 +21,10 @@ music, soundscapes and progress analytics in one premium, quiet, offline app.
 | Accent | Core Gold `#F5C542` on Obsidian `#0A0B0E` |
 | Audience | Men training discipline, celibacy and self-mastery |
 
-## What's inside (v0.6.0)
+## What's inside (v0.6.1)
 
+- **First run** — a short, skippable setup: the offline promise, your name, your reason, theme and
+  a low-end-friendly motion choice. Everything stays editable in Settings.
 - **Home** — live clock, current season, animated streak counter, 7-day momentum sparkline,
   your written reason, hydration, tasks, and a stoic quote you can hear aloud or refresh.
 - **Discipline** — five seasons (Foundation → Legend), a personal pledge, animated streak counter,
@@ -41,12 +43,17 @@ music, soundscapes and progress analytics in one premium, quiet, offline app.
   and a frequencies/binaural lab with honest labeling.
 - **Tasks** — priorities, completion history. **Journal** — private, local, searchable, kind.
 - **Progress** — weekly discipline, hydration, workout, mindfulness, task and **urge-pattern**
-  analytics with animated bars, sparks and heat strips.
+  analytics with animated bars, sparks and heat strips, plus a plain-language **CORE read** of the
+  week that names the next useful lever instead of shaming a missed day.
 - **Alarms** — real `setAlarmClock` scheduling, a full-screen immersive wake screen with a live
   clock and time-aware sky, system alarm sound as a fallback when full-screen is blocked,
-  challenge gates, snooze, emergency stop, a 10-second test button and an optional spoken greeting.
-- **CORE AI** — premium voice conversation screen: animated orb, waveform, on-device TTS replies and
-  on-device-preferred speech input, with a typed fallback. Still rule-based and fully private.
+  math, phrase and **memory-sequence** challenge gates, snooze, emergency stop, a 10-second test
+  button and an optional spoken greeting.
+- **Quick actions from reminders** — log 250 ml or check in directly from the notification,
+  and every reminder tap opens the matching screen instead of Home.
+- **CORE AI** — premium voice conversation screen: animated orb, waveform, a spoken greeting,
+  on-device TTS replies, on-device-preferred speech input and an inline typed fallback. The orb and
+  waveform sleep when idle to save battery. Still rule-based and fully private.
 - **Settings** — theme (auto/dark/light), accent colour, display name, personal reason/pledge,
   hydration target & reminders, bedtime & wake time, wind-down/check-in reminders, **voice speed and
   usage switches**, morning + evening quote reminders, full-screen alarm and exact-alarm shortcuts,
@@ -56,6 +63,16 @@ music, soundscapes and progress analytics in one premium, quiet, offline app.
   screen headers, forward/back navigation transitions, milestone confetti, and a bottom bar that
   keeps its state. Every animation respects **Reduce motion**. Everything degrades gracefully on a
   3 GB phone.
+
+## v0.6.1 — first-run and everyday polish
+
+- a skippable first-run setup that teaches the offline promise and captures name, reason, theme
+  and motion comfort;
+- inline typed input in CORE VOICE, a spoken greeting, and no repeated old replies;
+- a memory-sequence wake-up challenge alongside math and phrase;
+- a plain-language weekly read on Progress;
+- log-water and check-in actions directly on reminder notifications, with matching deep links;
+- idle orb/waveform animations now actually stop, and charts expose TalkBack descriptions.
 
 ## v0.6.0 — experience pack
 

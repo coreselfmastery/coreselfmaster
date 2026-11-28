@@ -1,8 +1,20 @@
-# Implementation Ledger — v0.1.0 baseline, updated through v0.6.0
+# Implementation Ledger — v0.1.0 baseline, updated through v0.6.1
 
 Honest status of every major system. Legend:
 **Complete** (works + persisted + error-handled) · **Partial** (works with limits, listed) ·
 **Planned** (not in this release) · **Device-verified** only after the owner confirms on the phone.
+
+## v0.6.1 polish
+
+| Feature | Status | Notes |
+|---|---|---|
+| First-run onboarding (offline promise, name, reason, theme, reduce motion) | Complete | Skippable; all values editable in Settings |
+| CORE VOICE typed fallback + spoken greeting | Complete | Old replies are not repeated; idle orb/waveform stop |
+| Memory-sequence wake-up challenge | Complete | Pure generator unit-tested; 4/5/6 digits by difficulty |
+| Weekly CORE read on Progress | Complete | Plain language, no invented trends; pure helper unit-tested |
+| Reminder quick actions (log 250 ml, check in) | Complete | Actions cancel the notification and refresh widgets |
+| Reminder deep links to the matching screen | Complete | Unique PendingIntent per notification id |
+| Chart TalkBack descriptions | Complete | Sparkline, bar chart and heat strip |
 
 ## v0.6.0 experience pack
 

@@ -48,6 +48,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -68,6 +69,7 @@ import androidx.lifecycle.lifecycleScope
 import com.core.selfmastery.CoreApp
 import com.core.selfmastery.core.audio.ToneEngine
 import com.core.selfmastery.core.database.entity.AlarmEntity
+import com.core.selfmastery.core.alarm.WakeChallenges
 import com.core.selfmastery.core.database.entity.AlarmChallenge
 import com.core.selfmastery.core.design.theme.CoreTheme
 import com.core.selfmastery.core.design.theme.LocalCoreMotion
@@ -76,7 +78,6 @@ import com.core.selfmastery.core.voice.LocalCoreVoice
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
-import kotlin.random.Random
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -477,7 +478,19 @@ private fun ChallengeCard(challenge: String, level: Int, onSolved: () -> Unit) {
     var answer by rememberSaveable { mutableStateOf("") }
     var error by rememberSaveable { mutableStateOf(false) }
 
-    val problem = remember(challenge, level) { generateChallenge(challenge, level) }
+    val problem = remember(challenge, level) { WakeChallenges.generate(challenge, level) }
+    var revealed by rememberSaveable(problem) { mutableStateOf(problem.reveal == null) }
+    var revealLeft by rememberSaveable(problem) { mutableIntStateOf(problem.revealSeconds) }
+
+    LaunchedEffect(problem) {
+        if (problem.reveal != null) {
+            while (revealLeft > 0) {
+                delay(1_000)
+                revealLeft--
+            }
+            revealed = true
+        }
+    }
 
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
@@ -486,32 +499,53 @@ private fun ChallengeCard(challenge: String, level: Int, onSolved: () -> Unit) {
             color = Color.White,
         )
         Spacer(Modifier.height(12.dp))
-        Text(
-            problem.question,
-            style = MaterialTheme.typography.displaySmall,
-            color = Color(0xFFF5C542),
-        )
-        Spacer(Modifier.height(12.dp))
-        OutlinedTextField(
-            value = answer,
-            onValueChange = {
-                answer = it
-                error = false
-            },
-            label = { Text("Answer") },
-            isError = error,
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
-            modifier = Modifier.fillMaxWidth(0.7f),
-        )
+        if (problem.reveal != null && !revealed) {
+            Text(
+                problem.reveal,
+                style = MaterialTheme.typography.displaySmall,
+                color = Color(0xFFF5C542),
+            )
+            Text(
+                "Memorise · hiding in ${revealLeft}s",
+                style = MaterialTheme.typography.labelMedium,
+                color = Color(0xFF9AA0A6),
+            )
+        } else {
+            Text(
+                problem.prompt,
+                style = MaterialTheme.typography.headlineSmall,
+                color = Color(0xFFF5C542),
+                textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.height(12.dp))
+            OutlinedTextField(
+                value = answer,
+                onValueChange = {
+                    answer = it
+                    error = false
+                },
+                label = { Text("Answer") },
+                isError = error,
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = if (challenge == AlarmChallenge.SEQUENCE) {
+                        KeyboardType.Number
+                    } else {
+                        KeyboardType.Text
+                    }
+                ),
+                modifier = Modifier.fillMaxWidth(0.7f),
+            )
+        }
         if (error) {
             Spacer(Modifier.height(4.dp))
             Text("Not yet — try again", color = MaterialTheme.colorScheme.error)
         }
         Spacer(Modifier.height(12.dp))
         Button(
+            enabled = revealed,
             onClick = {
-                if (answer.trim().equals(problem.answer, ignoreCase = true)) onSolved()
+                if (WakeChallenges.matches(problem.answer, answer)) onSolved()
                 else {
                     error = true
                     answer = ""
@@ -525,33 +559,5 @@ private fun ChallengeCard(challenge: String, level: Int, onSolved: () -> Unit) {
             style = MaterialTheme.typography.labelSmall,
             color = Color(0xFF9AA0A6),
         )
-    }
-}
-
-private data class Challenge(val question: String, val answer: String)
-
-private fun generateChallenge(kind: String, level: Int): Challenge {
-    val rng = Random(System.nanoTime())
-    return when (kind) {
-        AlarmChallenge.MATH -> {
-            val bound = when {
-                level >= 3 -> 99
-                level == 2 -> 49
-                else -> 19
-            }
-            val a = rng.nextInt(bound) + 1
-            val b = rng.nextInt(bound) + 1
-            when {
-                level >= 3 && rng.nextBoolean() -> Challenge("$a × $b", (a * b).toString())
-                level >= 2 && rng.nextBoolean() -> Challenge("$a + $b", (a + b).toString())
-                else -> Challenge("${a + b} − $b", a.toString())
-            }
-        }
-        AlarmChallenge.PHRASE -> {
-            val phrases = listOf("I am awake", "discipline", "own the day", "no excuses", "rise now")
-            val phrase = phrases[rng.nextInt(phrases.size)]
-            Challenge("Type: \"$phrase\"", phrase)
-        }
-        else -> Challenge("", "")
     }
 }

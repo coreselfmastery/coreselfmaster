@@ -106,12 +106,18 @@ class NotificationHelper(private val context: Context) {
         text: String,
         snoozeMinutes: Int? = null,
         snoozeReminderId: Long? = null,
+        tapRoute: String? = null,
+        actionLabel: String? = null,
+        actionIntent: PendingIntent? = null,
     ) {
         if (!canPostNotifications()) return
+        val tap = Intent(context, MainActivity::class.java).apply {
+            if (tapRoute != null) putExtra(MainActivity.EXTRA_ROUTE, tapRoute)
+        }
         val tapIntent = PendingIntent.getActivity(
             context,
-            0,
-            Intent(context, MainActivity::class.java),
+            id,
+            tap,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 
@@ -137,6 +143,9 @@ class NotificationHelper(private val context: Context) {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
             builder.addAction(0, "Snooze $snoozeMinutes min", snoozePi)
+        }
+        if (actionLabel != null && actionIntent != null) {
+            builder.addAction(0, actionLabel, actionIntent)
         }
 
         try {

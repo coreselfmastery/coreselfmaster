@@ -209,6 +209,7 @@ private fun AlarmRow(
                                 when (alarm.challenge) {
                                     AlarmChallenge.MATH -> "math challenge"
                                     AlarmChallenge.PHRASE -> "phrase challenge"
+                                    AlarmChallenge.SEQUENCE -> "sequence challenge"
                                     else -> ""
                                 }
                             )
@@ -312,6 +313,11 @@ private fun AlarmEditorDialog(
                         selected = challenge == AlarmChallenge.PHRASE,
                         onClick = { challenge = AlarmChallenge.PHRASE },
                         label = { Text("Phrase") },
+                    )
+                    FilterChip(
+                        selected = challenge == AlarmChallenge.SEQUENCE,
+                        onClick = { challenge = AlarmChallenge.SEQUENCE },
+                        label = { Text("Sequence") },
                     )
                 }
                 if (challenge == AlarmChallenge.MATH) {

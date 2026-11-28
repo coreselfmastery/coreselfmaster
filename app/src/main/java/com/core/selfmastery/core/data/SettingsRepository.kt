@@ -17,6 +17,7 @@ private val Context.settingsStore: DataStore<Preferences> by preferencesDataStor
 enum class ThemeMode { SYSTEM, DARK, LIGHT }
 
 data class AppSettings(
+    val onboardingComplete: Boolean = false,
     val displayName: String = "",
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val accentHex: String = "#F5C542",
@@ -61,6 +62,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
     val settingsFlow: Flow<AppSettings> = store.data.map { p -> p.toSettings() }
 
     private fun Preferences.toSettings(): AppSettings = AppSettings(
+        onboardingComplete = this[KEY_ONBOARDING] ?: false,
         displayName = this[KEY_NAME] ?: "",
         themeMode = runCatching { ThemeMode.valueOf(this[KEY_THEME] ?: "SYSTEM") }.getOrDefault(ThemeMode.SYSTEM),
         accentHex = this[KEY_ACCENT] ?: "#F5C542",
@@ -90,6 +92,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         pledgeText = this[KEY_PLEDGE] ?: "",
     )
 
+    suspend fun setOnboardingComplete(value: Boolean) = edit { it[KEY_ONBOARDING] = value }
     suspend fun setDisplayName(value: String) = edit { it[KEY_NAME] = value }
     suspend fun setThemeMode(value: ThemeMode) = edit { it[KEY_THEME] = value.name }
     suspend fun setAccentHex(value: String) = edit { it[KEY_ACCENT] = value }
@@ -129,6 +132,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
     }
 
     companion object {
+        private val KEY_ONBOARDING = booleanPreferencesKey("onboarding_complete")
         private val KEY_NAME = stringPreferencesKey("display_name")
         private val KEY_THEME = stringPreferencesKey("theme_mode")
         private val KEY_ACCENT = stringPreferencesKey("accent_hex")

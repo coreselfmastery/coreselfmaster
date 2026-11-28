@@ -41,6 +41,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -171,6 +173,7 @@ fun Sparkline(
     accent: Color = MaterialTheme.colorScheme.primary,
     maxValue: Float = values.maxOrNull()?.coerceAtLeast(1f) ?: 1f,
     showDots: Boolean = true,
+    accessibilityLabel: String? = null,
 ) {
     val motion = LocalCoreMotion.current
     val reveal by animateFloatAsState(
@@ -178,7 +181,14 @@ fun Sparkline(
         animationSpec = motion.tweenOf(900),
         label = "sparkReveal",
     )
-    Canvas(modifier.fillMaxWidth().height(64.dp)) {
+    val label = accessibilityLabel ?: "Trend chart with ${values.size} points" +
+        (values.lastOrNull()?.let { ", latest ${it.toInt()}" } ?: "")
+    Canvas(
+        modifier
+            .fillMaxWidth()
+            .height(64.dp)
+            .semantics { contentDescription = label }
+    ) {
         if (values.size < 2) return@Canvas
         val w = size.width
         val h = size.height
@@ -237,6 +247,7 @@ fun AnimatedBarChart(
     accent: Color = MaterialTheme.colorScheme.primary,
     target: Float? = null,
     barHeight: Dp = 120.dp,
+    accessibilityLabel: String? = null,
 ) {
     val motion = LocalCoreMotion.current
     val reveal by animateFloatAsState(
@@ -246,7 +257,8 @@ fun AnimatedBarChart(
     )
     val maxValue = maxOf(values.maxOrNull() ?: 1f, target ?: 0f, 1f)
     val targetColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
-    Column(modifier) {
+    val label = accessibilityLabel ?: "Bar chart with ${values.size} values, total ${values.sum().toInt()}"
+    Column(modifier.semantics { contentDescription = label }) {
         Canvas(Modifier.fillMaxWidth().height(barHeight)) {
             if (values.isEmpty()) return@Canvas
             val count = values.size
@@ -300,9 +312,13 @@ fun HeatStrip(
     modifier: Modifier = Modifier,
     maxValue: Int = values.maxOrNull()?.coerceAtLeast(1) ?: 1,
     accent: Color = MaterialTheme.colorScheme.primary,
+    accessibilityLabel: String? = null,
 ) {
+    val label = accessibilityLabel ?: "Activity strip, ${values.count { it > 0 }} active of ${values.size} days"
     Row(
-        modifier.fillMaxWidth(),
+        modifier
+            .fillMaxWidth()
+            .semantics { contentDescription = label },
         horizontalArrangement = Arrangement.spacedBy(5.dp),
     ) {
         values.forEach { value ->
@@ -454,9 +470,9 @@ fun PulseOrb(
     accent: Color = MaterialTheme.colorScheme.primary,
 ) {
     val motion = LocalCoreMotion.current
-    val transition = rememberInfiniteTransition(label = "orb")
-    val pulse = if (motion.enabled) {
-        transition.animateFloat(
+    val scale = if (active && motion.enabled) {
+        val transition = rememberInfiniteTransition(label = "orb")
+        val pulse by transition.animateFloat(
             initialValue = 0.92f,
             targetValue = 1.08f,
             animationSpec = infiniteRepeatable(
@@ -465,10 +481,12 @@ fun PulseOrb(
             ),
             label = "orbPulse",
         )
+        pulse
+    } else if (active) {
+        1f
     } else {
-        null
+        0.94f
     }
-    val scale = if (active) (pulse?.value ?: 1f) else 0.94f
     Box(
         modifier.size(size).graphicsLayer { scaleX = scale; scaleY = scale },
         contentAlignment = Alignment.Center,

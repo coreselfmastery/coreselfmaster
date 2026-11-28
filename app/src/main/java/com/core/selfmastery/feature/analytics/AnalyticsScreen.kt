@@ -18,6 +18,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -29,6 +30,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.core.selfmastery.core.data.DisciplineRepository
 import com.core.selfmastery.core.data.PracticeRepository
+import com.core.selfmastery.core.data.ProgressInsights
 import com.core.selfmastery.core.data.TaskRepository
 import com.core.selfmastery.core.data.UrgeAnalytics
 import com.core.selfmastery.core.data.WaterRepository
@@ -171,6 +173,37 @@ fun AnalyticsScreen(onNavigate: (String) -> Unit) {
                     caption = "Workouts this week",
                     modifier = Modifier.weight(1f),
                 )
+            }
+        }
+
+        item {
+            val insights = remember(state) {
+                ProgressInsights.weekly(
+                    waterTotals = state.waterTotalsWeek,
+                    committedDays = state.committedThisWeek,
+                    workouts = state.workoutCountWeek,
+                    practiceMinutes = state.practiceMinutesWeek,
+                    tasksCompleted = state.tasksCompletedWeek,
+                    urgesLogged = state.urgesTotal,
+                    resistedRate = state.urgesResistedRate,
+                    topTrigger = state.topTrigger,
+                )
+            }
+            SectionHeader("CORE read this week")
+            CoreCard {
+                insights.forEachIndexed { index, insight ->
+                    if (index > 0) Spacer(Modifier.height(12.dp))
+                    Text(
+                        insight.title,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    Text(
+                        insight.body,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
 

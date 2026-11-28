@@ -45,6 +45,13 @@ The owner's phone is low-end. The rule: **more features must never mean more dra
 - Screen transitions are short fades with a tiny horizontal offset. Turning on
   Settings → Reduce motion collapses screen and component transitions to instant cuts.
 
+## v0.6.1 — cost notes
+- `PulseOrb` and the voice waveform no longer start an infinite transition while idle; they consume
+  frames only while listening or thinking.
+- Chart semantics are computed once per composition and add no draw work.
+- Onboarding is a single screen with no background services.
+- Notification quick actions run in a `goAsync()` receiver and finish immediately; no service is kept.
+
 ## v0.6.0 experience pack — cost notes
 
 - **Fitness demos** are `Canvas` line drawings. They animate only in the active

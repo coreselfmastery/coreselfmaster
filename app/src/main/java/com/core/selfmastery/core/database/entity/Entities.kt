@@ -244,7 +244,8 @@ object AlarmChallenge {
     const val NONE = "NONE"
     const val MATH = "MATH"
     const val PHRASE = "PHRASE"
-    val ALL = listOf(NONE, MATH, PHRASE)
+    const val SEQUENCE = "SEQUENCE"
+    val ALL = listOf(NONE, MATH, PHRASE, SEQUENCE)
 }
 
 /**

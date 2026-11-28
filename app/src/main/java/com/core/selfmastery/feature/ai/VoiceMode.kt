@@ -26,14 +26,18 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Mic
+import androidx.compose.material.icons.outlined.Send
 import androidx.compose.material.icons.outlined.Stop
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -49,6 +53,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -94,14 +99,30 @@ fun VoiceConversationDialog(
     var canRecognise by remember {
         mutableStateOf(runCatching { SpeechRecognizer.isRecognitionAvailable(context) }.getOrDefault(false))
     }
+    var typed by remember { mutableStateOf("") }
 
     val lastReply = messages.lastOrNull { !it.fromUser }?.text
+    // The last reply was spoken before this dialog opened; do not repeat it.
+    var spokenReply by remember { mutableStateOf(lastReply) }
 
-    // Speak each new assistant reply while voice mode is open.
+    LaunchedEffect(Unit) {
+        if (settings.voiceEnabled && settings.speakAiReplies) {
+            voice?.configure(true, settings.voiceRate)
+            voice?.speak("Voice mode ready. Ask me anything.")
+        }
+    }
+
+    // Speak only replies that arrive while this dialog is open.
     LaunchedEffect(lastReply, settings.speakAiReplies, settings.voiceEnabled) {
-        if (settings.voiceEnabled && settings.speakAiReplies && !lastReply.isNullOrBlank()) {
+        if (
+            settings.voiceEnabled &&
+            settings.speakAiReplies &&
+            !lastReply.isNullOrBlank() &&
+            lastReply != spokenReply
+        ) {
             voice?.configure(true, settings.voiceRate)
             voice?.speak(lastReply)
+            spokenReply = lastReply
         }
     }
 
@@ -126,6 +147,16 @@ fun VoiceConversationDialog(
             runCatching { recognizer?.destroy() }
             voice?.stop()
         }
+    }
+
+    fun submit(text: String) {
+        val value = text.trim()
+        if (value.isBlank() || thinking) return
+        typed = ""
+        partial = ""
+        listening = false
+        runCatching { recognizer?.stopListening() }
+        onSend(value)
     }
 
     fun startListening() {
@@ -184,7 +215,7 @@ fun VoiceConversationDialog(
                 partial = text
                 if (text.isNotBlank()) {
                     notice = null
-                    onSend(text)
+                    submit(text)
                 }
             }
 
@@ -308,6 +339,37 @@ fun VoiceConversationDialog(
                 }
 
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    OutlinedTextField(
+                        value = typed,
+                        onValueChange = { typed = it.take(280) },
+                        placeholder = { Text("Or type to CORE") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                        keyboardActions = KeyboardActions(onSend = { submit(typed) }),
+                        trailingIcon = {
+                            IconButton(
+                                onClick = { submit(typed) },
+                                enabled = typed.isNotBlank() && !thinking,
+                            ) {
+                                Icon(
+                                    Icons.Outlined.Send,
+                                    contentDescription = "Send typed message",
+                                    tint = MaterialTheme.colorScheme.primary,
+                                )
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(0.92f),
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    if (!settings.voiceEnabled) {
+                        Text(
+                            "Voice output is off in Settings. Typing still works.",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Color(0xFFA8ADB8),
+                            textAlign = TextAlign.Center,
+                        )
+                        Spacer(Modifier.height(6.dp))
+                    }
                     Button(
                         onClick = {
                             if (listening) {
@@ -349,13 +411,18 @@ fun VoiceConversationDialog(
 @Composable
 private fun Waveform(active: Boolean, accent: Color) {
     val motion = LocalCoreMotion.current
-    val transition = rememberInfiniteTransition(label = "waveform")
-    val phase by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(900, easing = LinearEasing)),
-        label = "wavePhase",
-    )
+    val phase = if (active && motion.enabled) {
+        val transition = rememberInfiniteTransition(label = "waveform")
+        val value by transition.animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(tween(900, easing = LinearEasing)),
+            label = "wavePhase",
+        )
+        value
+    } else {
+        0f
+    }
     val bars = 7
     Canvas(Modifier.fillMaxWidth(0.55f).height(44.dp)) {
         val gap = size.width / (bars * 2f)
