@@ -24,6 +24,10 @@ object Destinations {
     const val LIBRARY = "library"
     const val LIFE = "life"
 
+    /** Pseudo-route: pop the back stack (falls back to Home). Never a real screen. */
+    const val BACK = "__back__"
+    const val TRAINER = "trainer"
+
     // Secondary destinations
     const val TASKS = "tasks"
     const val JOURNAL = "journal"
@@ -55,7 +59,7 @@ object Destinations {
         HOME, DISCIPLINE, FITNESS, WELLNESS, LIBRARY,
         TASKS, JOURNAL, EMERGENCY, BREATHING, MEDITATION, HYDRATION, NUTRITION,
         SLEEP, MUSIC, ANALYTICS, SETTINGS, SEARCH, WORKOUT, SOUNDCAPES,
-        FREQUENCIES, ALARMS, REMINDERS, FOCUS, CORE_AI, LIFE, GALLERY, PERMISSIONS, JAPA,
+        FREQUENCIES, ALARMS, REMINDERS, FOCUS, CORE_AI, LIFE, GALLERY, PERMISSIONS, JAPA, TRAINER,
     )
 
     fun breathing(techniqueId: String? = null): String =

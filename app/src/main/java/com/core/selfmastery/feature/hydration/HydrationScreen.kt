@@ -114,6 +114,7 @@ class HydrationViewModel(container: AppContainer) : ViewModel() {
 @Composable
 fun HydrationScreen(onNavigate: (String) -> Unit) {
     val vm: HydrationViewModel = viewModel(factory = HydrationViewModel.Factory)
+    val toast = com.core.selfmastery.core.design.components.rememberCoreToast()
     val state by vm.uiState.collectAsStateWithLifecycle()
     val sfx = (LocalContext.current.applicationContext as CoreApp).container.sfx
 
@@ -126,7 +127,7 @@ fun HydrationScreen(onNavigate: (String) -> Unit) {
                 eyebrow = "HYDRATION",
                 title = "Water is discipline",
                 subtitle = "Small sips, repeated. The body keeps the score.",
-                onBack = { onNavigate(com.core.selfmastery.navigation.Destinations.HOME) },
+                onBack = { onNavigate(com.core.selfmastery.navigation.Destinations.BACK) },
             )
         }
 
@@ -211,6 +212,7 @@ fun HydrationScreen(onNavigate: (String) -> Unit) {
                         onClick = {
                             vm.add(ml)
                             sfx.waterDrop()
+                            toast("+$ml ml logged")
                         },
                         shape = RoundedCornerShape(14.dp),
                         color = MaterialTheme.colorScheme.surfaceContainer,
@@ -245,6 +247,7 @@ fun HydrationScreen(onNavigate: (String) -> Unit) {
                         onClick = {
                             vm.add(200, type)
                             sfx.tap()
+                            toast("Drink logged")
                         },
                         shape = RoundedCornerShape(14.dp),
                         color = MaterialTheme.colorScheme.surfaceContainer,
@@ -290,7 +293,10 @@ fun HydrationScreen(onNavigate: (String) -> Unit) {
                         if (entry.drinkType == "WATER") "${entry.amountMl} ml" else "${entry.amountMl} ml ${entry.drinkType.lowercase()}",
                         style = MaterialTheme.typography.bodyMedium,
                     )
-                    IconButton(onClick = { vm.delete(entry.id) }) {
+                    IconButton(onClick = {
+                        vm.delete(entry.id)
+                        toast("Entry removed")
+                    }) {
                         Icon(
                             Icons.Outlined.Delete,
                             contentDescription = "Delete entry",

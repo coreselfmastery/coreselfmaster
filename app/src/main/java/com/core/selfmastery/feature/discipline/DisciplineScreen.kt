@@ -350,6 +350,40 @@ fun DisciplineScreen(onNavigate: (String) -> Unit) {
         }
 
         item {
+            Spacer(Modifier.height(10.dp))
+            val thisWeek = last14.takeLast(7).count { it > 0f }
+            val previousWeek = last14.take(7).count { it > 0f }
+            val delta = thisWeek - previousWeek
+            com.core.selfmastery.core.design.components.TripleRingCard(
+                title = when {
+                    delta > 0 -> "WEEKLY REVIEW: UP $delta ON LAST WEEK"
+                    delta < 0 -> "WEEKLY REVIEW: DOWN ${-delta} ON LAST WEEK"
+                    else -> "WEEKLY REVIEW: HOLDING STEADY"
+                },
+                rings = listOf(
+                    com.core.selfmastery.core.design.components.RingSpec(
+                        label = "Check-ins this week",
+                        progress = thisWeek / 7f,
+                        color = MaterialTheme.colorScheme.primary,
+                        valueText = "$thisWeek of 7",
+                    ),
+                    com.core.selfmastery.core.design.components.RingSpec(
+                        label = "Urges resisted",
+                        progress = urgeSummary.resistedRate,
+                        color = MaterialTheme.colorScheme.secondary,
+                        valueText = if (urgeSummary.total == 0) "None logged" else "${urgeSummary.resisted} of ${urgeSummary.total}",
+                    ),
+                    com.core.selfmastery.core.design.components.RingSpec(
+                        label = "Progress to next milestone",
+                        progress = d.currentStreak.toFloat() / d.nextMilestone.coerceAtLeast(1),
+                        color = MaterialTheme.colorScheme.tertiary,
+                        valueText = "${d.currentStreak} of ${d.nextMilestone} days",
+                    ),
+                ),
+            )
+        }
+
+        item {
             SectionHeader(
                 "Urge patterns",
                 actionLabel = if (state.urges.isEmpty()) null else "Log",

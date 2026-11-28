@@ -105,7 +105,7 @@ fun SearchScreen(onNavigate: (String) -> Unit) {
             eyebrow = "SEARCH",
             title = "Search everything",
             subtitle = "Tasks, journal, music — one query.",
-            onBack = { onNavigate(com.core.selfmastery.navigation.Destinations.HOME) },
+            onBack = { onNavigate(com.core.selfmastery.navigation.Destinations.BACK) },
         )
 
         OutlinedTextField(

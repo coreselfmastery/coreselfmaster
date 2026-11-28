@@ -94,7 +94,7 @@ fun PermissionsScreen(onNavigate: (String) -> Unit) {
                 eyebrow = "LIFE • PERMISSIONS",
                 title = "Permission center",
                 subtitle = "You decide what this phone is allowed to see.",
-                onBack = { onNavigate(Destinations.LIFE) },
+                onBack = { onNavigate(com.core.selfmastery.navigation.Destinations.BACK) },
             )
         }
 

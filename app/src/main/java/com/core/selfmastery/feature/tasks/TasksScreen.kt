@@ -148,6 +148,7 @@ class TasksViewModel(container: AppContainer) : ViewModel() {
 @Composable
 fun TasksScreen(onNavigate: (String) -> Unit) {
     val vm: TasksViewModel = viewModel(factory = TasksViewModel.Factory)
+    val toast = com.core.selfmastery.core.design.components.rememberCoreToast()
     val state by vm.uiState.collectAsStateWithLifecycle()
 
     var showAdd by rememberSaveable { mutableStateOf(false) }
@@ -161,7 +162,7 @@ fun TasksScreen(onNavigate: (String) -> Unit) {
             ScreenHeader(
                 title = "Tasks",
                 subtitle = "Plan the work. Work the plan. Repeat what matters.",
-                onBack = { onNavigate(com.core.selfmastery.navigation.Destinations.HOME) },
+                onBack = { onNavigate(com.core.selfmastery.navigation.Destinations.BACK) },
             )
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(TaskView.entries) { view ->
@@ -245,6 +246,7 @@ fun TasksScreen(onNavigate: (String) -> Unit) {
                                                 .toInstant().toEpochMilli()
                                         }
                                         vm.add(newTitle, newPriority, dueAt, newRecurrence)
+                                        toast("Task added")
                                         newTitle = ""
                                         showAdd = false
                                     },
@@ -283,7 +285,10 @@ fun TasksScreen(onNavigate: (String) -> Unit) {
                         task = task,
                         subtasks = state.subtasks[task.id].orEmpty(),
                         onToggle = { vm.toggle(task) },
-                        onDelete = { vm.delete(task.id) },
+                        onDelete = {
+                            vm.delete(task.id)
+                            toast("Task deleted")
+                        },
                         onExpand = { vm.expand(task.id) },
                         onAddSubtask = { vm.addSubtask(task.id, it) },
                         onToggleSubtask = { vm.toggleSubtask(it) },

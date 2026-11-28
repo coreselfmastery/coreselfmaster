@@ -99,7 +99,7 @@ fun NutritionScreen(onNavigate: (String) -> Unit) {
                 eyebrow = "NUTRITION",
                 title = "Fuel the build",
                 subtitle = "Eat for the man you are becoming.",
-                onBack = { onNavigate(com.core.selfmastery.navigation.Destinations.WELLNESS) },
+                onBack = { onNavigate(com.core.selfmastery.navigation.Destinations.BACK) },
             )
         }
 

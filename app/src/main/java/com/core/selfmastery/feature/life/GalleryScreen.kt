@@ -162,7 +162,7 @@ fun GalleryScreen(onNavigate: (String) -> Unit) {
                     eyebrow = "LIFE • GALLERY",
                     title = "Progress in pictures",
                     subtitle = "Morning weight, work, meals and moments — kept only on this phone.",
-                    onBack = { onNavigate(Destinations.LIFE) },
+                    onBack = { onNavigate(com.core.selfmastery.navigation.Destinations.BACK) },
                 )
             }
 

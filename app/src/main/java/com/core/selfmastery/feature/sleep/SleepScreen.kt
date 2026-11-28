@@ -90,7 +90,7 @@ fun SleepScreen(onNavigate: (String) -> Unit) {
                 eyebrow = "SLEEP",
                 title = "Sleep & recovery",
                 subtitle = "Discipline is built at night.",
-                onBack = { onNavigate(com.core.selfmastery.navigation.Destinations.WELLNESS) },
+                onBack = { onNavigate(com.core.selfmastery.navigation.Destinations.BACK) },
             )
         }
 

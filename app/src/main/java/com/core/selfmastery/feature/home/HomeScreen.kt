@@ -113,6 +113,7 @@ import kotlinx.coroutines.delay
 fun HomeScreen(onNavigate: (String) -> Unit) {
     val vm: HomeViewModel = viewModel(factory = HomeViewModel.Factory)
     val state by vm.uiState.collectAsStateWithLifecycle()
+    val toast = com.core.selfmastery.core.design.components.rememberCoreToast()
     var liveNow by remember { mutableStateOf(LocalDateTime.now()) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -187,8 +188,40 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
                 waterPct = (state.waterProgress * 100).toInt(),
                 seasonName = state.seasonName,
                 recentCheckIns = state.recentCheckIns,
-                onCheckIn = { vm.checkIn() },
+                onCheckIn = {
+                    vm.checkIn()
+                    toast("Checked in. Today is locked in.")
+                },
                 onOpenDiscipline = { onNavigate(Destinations.DISCIPLINE) },
+            )
+        }
+
+        item {
+            Spacer(Modifier.height(10.dp))
+            val openTasks = state.activeTasks.count { !it.completed }
+            val taskTotal = state.completedToday + openTasks
+            com.core.selfmastery.core.design.components.TripleRingCard(
+                title = "TODAY AT A GLANCE",
+                rings = listOf(
+                    com.core.selfmastery.core.design.components.RingSpec(
+                        label = "Streak to day ${state.nextMilestone}",
+                        progress = state.milestoneProgress,
+                        color = MaterialTheme.colorScheme.primary,
+                        valueText = "${state.streakDays} days",
+                    ),
+                    com.core.selfmastery.core.design.components.RingSpec(
+                        label = "Tasks done",
+                        progress = if (taskTotal > 0) state.completedToday.toFloat() / taskTotal else 0f,
+                        color = MaterialTheme.colorScheme.secondary,
+                        valueText = "${state.completedToday} of $taskTotal",
+                    ),
+                    com.core.selfmastery.core.design.components.RingSpec(
+                        label = "Water goal",
+                        progress = state.waterProgress,
+                        color = WaterBlue,
+                        valueText = "${(state.waterProgress * 100).toInt().coerceAtMost(100)}%",
+                    ),
+                ),
             )
         }
 
@@ -230,7 +263,10 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
             HydrationCard(
                 waterMl = state.waterMl,
                 targetMl = state.waterTargetMl,
-                onQuickAdd = { vm.addWater(250) },
+                onQuickAdd = {
+                    vm.addWater(250)
+                    toast("+250 ml logged")
+                },
                 onOpen = { onNavigate(Destinations.HYDRATION) },
             )
         }

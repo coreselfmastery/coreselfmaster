@@ -31,6 +31,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -110,7 +112,7 @@ fun MeditationScreen(onNavigate: (String) -> Unit) {
                 eyebrow = "MEDITATION",
                 title = "Stillness is a strength drill",
                 subtitle = "Sit. Breathe. Return. Repeat.",
-                onBack = { onNavigate(com.core.selfmastery.navigation.Destinations.WELLNESS) },
+                onBack = { onNavigate(com.core.selfmastery.navigation.Destinations.BACK) },
             )
         }
 
@@ -123,10 +125,40 @@ fun MeditationScreen(onNavigate: (String) -> Unit) {
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.primary,
                         )
-                        Text(
-                            "%d:%02d".format(secondsLeft / 60, secondsLeft % 60),
-                            style = MaterialTheme.typography.displayMedium,
-                        )
+                        val arcColor = MaterialTheme.colorScheme.primary
+                        val totalSeconds = (durationMin * 60).coerceAtLeast(1)
+                        val sessionProgress = androidx.compose.animation.core.animateFloatAsState(
+                            targetValue = (1f - secondsLeft.toFloat() / totalSeconds).coerceIn(0f, 1f),
+                            animationSpec = androidx.compose.animation.core.tween(
+                                durationMillis = 1000,
+                                easing = androidx.compose.animation.core.LinearEasing,
+                            ),
+                            label = "meditationRing",
+                        ).value
+                        Box(contentAlignment = Alignment.Center) {
+                            com.core.selfmastery.core.design.components.PulseOrb(active = true, size = 220.dp)
+                            androidx.compose.foundation.Canvas(Modifier.size(220.dp)) {
+                                val strokeWidth = 6.dp.toPx()
+                                val inset = strokeWidth / 2f
+                                val arcSize = androidx.compose.ui.geometry.Size(size.width - strokeWidth, size.height - strokeWidth)
+                                drawArc(
+                                    color = arcColor,
+                                    startAngle = -90f,
+                                    sweepAngle = 360f * sessionProgress,
+                                    useCenter = false,
+                                    topLeft = androidx.compose.ui.geometry.Offset(inset, inset),
+                                    size = arcSize,
+                                    style = androidx.compose.ui.graphics.drawscope.Stroke(
+                                        width = strokeWidth,
+                                        cap = androidx.compose.ui.graphics.StrokeCap.Round,
+                                    ),
+                                )
+                            }
+                            Text(
+                                "%d:%02d".format(secondsLeft / 60, secondsLeft % 60),
+                                style = MaterialTheme.typography.displayMedium,
+                            )
+                        }
                         Text(
                             technique.guidance,
                             style = MaterialTheme.typography.bodyMedium,
