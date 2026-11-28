@@ -28,7 +28,7 @@ class FocusReceiver : BroadcastReceiver() {
                         startedAt = snapshot.startedAt,
                         plannedMin = snapshot.plannedMin,
                         actualMin = snapshot.plannedMin,
-                        taskId = null,
+                        taskId = snapshot.taskId,
                         completed = true,
                     )
                 }

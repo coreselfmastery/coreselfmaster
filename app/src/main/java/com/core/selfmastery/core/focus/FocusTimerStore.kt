@@ -14,6 +14,7 @@ data class FocusSnapshot(
     val endsAt: Long,
     val plannedMin: Int,
     val onBreak: Boolean,
+    val taskId: Long? = null,
 )
 
 class FocusTimerStore(context: Context) {
@@ -24,7 +25,7 @@ class FocusTimerStore(context: Context) {
 
     fun snapshot(): FocusSnapshot? = synchronized(lock) { read() }
 
-    fun start(startedAt: Long, endsAt: Long, plannedMin: Int, onBreak: Boolean) {
+    fun start(startedAt: Long, endsAt: Long, plannedMin: Int, onBreak: Boolean, taskId: Long?) {
         synchronized(lock) {
             prefs.edit()
                 .putBoolean(KEY_RUNNING, true)
@@ -32,6 +33,7 @@ class FocusTimerStore(context: Context) {
                 .putLong(KEY_ENDS_AT, endsAt)
                 .putInt(KEY_PLANNED_MIN, plannedMin.coerceIn(1, 180))
                 .putBoolean(KEY_ON_BREAK, onBreak)
+                .putLong(KEY_TASK_ID, taskId ?: NO_TASK)
                 .apply()
         }
     }
@@ -68,6 +70,7 @@ class FocusTimerStore(context: Context) {
             endsAt = endsAt,
             plannedMin = planned,
             onBreak = prefs.getBoolean(KEY_ON_BREAK, false),
+            taskId = prefs.getLong(KEY_TASK_ID, NO_TASK).takeIf { it > 0L },
         )
     }
 
@@ -77,5 +80,7 @@ class FocusTimerStore(context: Context) {
         const val KEY_ENDS_AT = "ends_at"
         const val KEY_PLANNED_MIN = "planned_min"
         const val KEY_ON_BREAK = "on_break"
+        const val KEY_TASK_ID = "task_id"
+        const val NO_TASK = -1L
     }
 }

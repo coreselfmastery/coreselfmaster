@@ -66,6 +66,7 @@ class FocusViewModel(container: AppContainer) : ViewModel() {
         val running: Boolean = false,
         val secondsLeft: Int = 25 * 60,
         val onBreak: Boolean = false,
+        val taskId: Long? = null,
     )
 
     private val _timer = kotlinx.coroutines.flow.MutableStateFlow(TimerState())
@@ -97,6 +98,7 @@ class FocusViewModel(container: AppContainer) : ViewModel() {
             running = true,
             secondsLeft = remaining,
             onBreak = snapshot.onBreak,
+            taskId = snapshot.taskId,
         )
         startTicker()
     }
@@ -107,6 +109,11 @@ class FocusViewModel(container: AppContainer) : ViewModel() {
             plannedMin = minutes,
             secondsLeft = minutes * 60,
         )
+    }
+
+    fun selectTask(taskId: Long?) {
+        if (_timer.value.running) return
+        _timer.value = _timer.value.copy(taskId = taskId)
     }
 
     fun startPause() {
@@ -126,7 +133,7 @@ class FocusViewModel(container: AppContainer) : ViewModel() {
         val elapsed = (t.plannedMin * 60 - t.secondsLeft).coerceAtLeast(0)
         startedAtMs = now - elapsed * 1000L
         val endsAt = now + t.secondsLeft * 1000L
-        store.start(startedAtMs, endsAt, t.plannedMin, t.onBreak)
+        store.start(startedAtMs, endsAt, t.plannedMin, t.onBreak, t.taskId)
         FocusTimerScheduler.schedule(appContext, endsAt)
         _timer.value = t.copy(running = true)
         startTicker()
@@ -174,6 +181,7 @@ class FocusViewModel(container: AppContainer) : ViewModel() {
                 startedAt = snapshot?.startedAt ?: startedAtMs,
                 plannedMin = t.plannedMin,
                 actualMin = elapsedSec / 60,
+                taskId = snapshot?.taskId ?: t.taskId,
                 completed = false,
             )
         }
@@ -192,6 +200,7 @@ class FocusViewModel(container: AppContainer) : ViewModel() {
                 startedAt = snapshot?.startedAt ?: startedAtMs,
                 plannedMin = t.plannedMin,
                 actualMin = elapsedSec / 60,
+                taskId = snapshot?.taskId ?: t.taskId,
                 completed = false,
             )
         }
@@ -210,6 +219,7 @@ class FocusViewModel(container: AppContainer) : ViewModel() {
                 startedAt = snapshot.startedAt,
                 plannedMin = snapshot.plannedMin,
                 actualMin = snapshot.plannedMin,
+                taskId = snapshot.taskId,
                 completed = true,
             )
         }
@@ -221,10 +231,16 @@ class FocusViewModel(container: AppContainer) : ViewModel() {
         )
     }
 
-    private fun logSession(startedAt: Long, plannedMin: Int, actualMin: Int, completed: Boolean) {
+    private fun logSession(
+        startedAt: Long,
+        plannedMin: Int,
+        actualMin: Int,
+        taskId: Long?,
+        completed: Boolean,
+    ) {
         if (actualMin < 1) return
         viewModelScope.launch {
-            repo.log(startedAt, plannedMin, actualMin, taskId = null, completed = completed)
+            repo.log(startedAt, plannedMin, actualMin, taskId = taskId, completed = completed)
         }
     }
 
@@ -238,6 +254,7 @@ fun FocusScreen(onNavigate: (String) -> Unit) {
     val vm: FocusViewModel = viewModel(factory = FocusViewModel.Factory)
     val timer by vm.timer.collectAsStateWithLifecycle()
     val history by vm.history.collectAsStateWithLifecycle()
+    val activeTasks by vm.activeTasks.collectAsStateWithLifecycle()
     val progress = if (timer.plannedMin > 0) {
         (1f - timer.secondsLeft / (timer.plannedMin * 60f)).coerceIn(0f, 1f)
     } else {
@@ -327,6 +344,30 @@ fun FocusScreen(onNavigate: (String) -> Unit) {
                             onClick = { vm.setPlannedMinutes(minutes) },
                             label = { Text("$minutes") },
                         )
+                    }
+                }
+                if (activeTasks.isNotEmpty() && !timer.onBreak) {
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        "Link this block to a task (optional)",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    androidx.compose.foundation.lazy.LazyRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        items(activeTasks.take(8).size) { index ->
+                            val task = activeTasks[index]
+                            FilterChip(
+                                selected = timer.taskId == task.id,
+                                enabled = !timer.running,
+                                onClick = {
+                                    vm.selectTask(if (timer.taskId == task.id) null else task.id)
+                                },
+                                label = { Text(task.title.take(28), maxLines = 1) },
+                            )
+                        }
                     }
                 }
                 if (timer.running) {

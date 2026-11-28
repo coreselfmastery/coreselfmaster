@@ -10,6 +10,7 @@ Honest status of every major system. Legend:
 |---|---|---|
 | Focus timer survives navigation, app death and reboot | Complete | `FocusTimerStore` snapshot + AlarmManager re-arm on boot |
 | Focus completion notification when app is killed | Complete | `FocusReceiver` logs once through the shared store; no duplicate rows |
+| Focus linked to an open task | Complete | Task id is in the persisted snapshot and survives the background receiver |
 | Guided plans open in the workout builder | Complete | Route argument preloads the plan; owner can review before starting |
 | Search result navigation | Complete | Tasks, Journal and Music rows open their screens |
 | Daily journal prompt + mood | Complete | Deterministic offline rotation; pure prompt helper unit-tested |

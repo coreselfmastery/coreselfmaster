@@ -69,7 +69,7 @@ music, soundscapes and progress analytics in one premium, quiet, offline app.
 
 ## v0.7.0 — focus that survives, plans that start, a journal that asks
 
-- focus blocks now persist across app death and reboot, and post a completion notification;
+- focus blocks now persist across app death and reboot, post a completion notification, and can be linked to one of your open tasks;
 - guided workout plans are tappable and load their movements into the builder;
 - search results open their real screens instead of doing nothing;
 - journal offers a deterministic daily prompt and optional mood tracking;
