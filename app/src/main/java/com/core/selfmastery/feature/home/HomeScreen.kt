@@ -196,6 +196,35 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
             )
         }
 
+        item {
+            Spacer(Modifier.height(10.dp))
+            val openTasks = state.activeTasks.count { !it.completed }
+            val taskTotal = state.completedToday + openTasks
+            com.core.selfmastery.core.design.components.TripleRingCard(
+                title = "TODAY AT A GLANCE",
+                rings = listOf(
+                    com.core.selfmastery.core.design.components.RingSpec(
+                        label = "Streak to day ${state.nextMilestone}",
+                        progress = state.milestoneProgress,
+                        color = MaterialTheme.colorScheme.primary,
+                        valueText = "${state.streakDays} days",
+                    ),
+                    com.core.selfmastery.core.design.components.RingSpec(
+                        label = "Tasks done",
+                        progress = if (taskTotal > 0) state.completedToday.toFloat() / taskTotal else 0f,
+                        color = MaterialTheme.colorScheme.secondary,
+                        valueText = "${state.completedToday} of $taskTotal",
+                    ),
+                    com.core.selfmastery.core.design.components.RingSpec(
+                        label = "Water goal",
+                        progress = state.waterProgress,
+                        color = WaterBlue,
+                        valueText = "${(state.waterProgress * 100).toInt().coerceAtMost(100)}%",
+                    ),
+                ),
+            )
+        }
+
         if (state.pledge.isNotBlank()) {
             item {
                 Spacer(Modifier.height(10.dp))
