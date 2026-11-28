@@ -1,8 +1,20 @@
-# Implementation Ledger — v0.1.0 baseline, updated through v0.6.1
+# Implementation Ledger — v0.1.0 baseline, updated through v0.7.0
 
 Honest status of every major system. Legend:
 **Complete** (works + persisted + error-handled) · **Partial** (works with limits, listed) ·
 **Planned** (not in this release) · **Device-verified** only after the owner confirms on the phone.
+
+## v0.7.0 focus & continuity
+
+| Feature | Status | Notes |
+|---|---|---|
+| Focus timer survives navigation, app death and reboot | Complete | `FocusTimerStore` snapshot + AlarmManager re-arm on boot |
+| Focus completion notification when app is killed | Complete | `FocusReceiver` logs once through the shared store; no duplicate rows |
+| Guided plans open in the workout builder | Complete | Route argument preloads the plan; owner can review before starting |
+| Search result navigation | Complete | Tasks, Journal and Music rows open their screens |
+| Daily journal prompt + mood | Complete | Deterministic offline rotation; pure prompt helper unit-tested |
+| Wind-down checklist persistence | Complete | DataStore date + bit mask; resets each calendar day |
+| Weekly focus metrics on Progress | Complete | Real session minutes and block count |
 
 ## v0.6.1 polish
 
@@ -48,22 +60,22 @@ Honest status of every major system. Legend:
 | Meditation: 7 practices, timer, soft chime | Complete | Chime generated on-device |
 | Sleep: schedule display, wind-down checklist, journal | Complete | Does not measure sleep (stated in-app) |
 | Tasks: priorities, completion history | Complete | Not yet device-verified |
-| Journal: entries, kinds, delete, search | Complete | Encryption planned v0.2 (see below) |
+| Journal: entries, kinds, delete, search | Complete | Encrypted vault, daily prompt and mood in current release |
 | Fitness: exercise library, plans, guided session | Complete | 20 exercises with instructions |
 | Camera rep counting | Planned | Phase 5 of roadmap — v0.2 |
 | Music: import (SAF), categories, favorites, queue | Complete | Persistable URI permissions |
 | Music: background playback + lock-screen controls | Complete | Media3 MediaSessionService |
 | Noise mixer (white/pink/brown) | Complete | Generated PCM, static AudioTrack loops |
 | Frequencies & binaural | Complete | Honest labeling, no healing claims |
-| Search (tasks, journal, tracks) | Complete | Not yet device-verified |
+| Search (tasks, journal, tracks) | Complete | Results navigate to their screens in v0.7.0 |
 | Analytics (weekly views) | Complete | Not yet device-verified |
 | Settings & customization | Complete | Reminders re-arm immediately on change |
-| Home-screen widgets | Planned | v0.3 |
-| CORE AI (on-device LLM, voice) | Planned | v0.4 — LiteRT-LM/MediaPipe path under evaluation |
-| Alarm clock (multi-alarm, challenges, QR) | Planned | v0.2 — reminder engine is the foundation |
-| Focus sessions / Pomodoro | Planned | v0.3 |
-| Encrypted journal vault + biometric lock | Planned | v0.2 |
-| Backup/export | Planned | v0.2 |
+| Home-screen widgets | Complete | Four Glance widgets; refresh on open/action/boot + low-frequency worker |
+| CORE AI (rule-based console + voice) | Complete | On-device LLM remains planned for a later release |
+| Alarm clock: multi-alarm, weekday masks, challenges, snooze | Complete | QR wake-up remains planned |
+| Focus sessions / Pomodoro | Complete | Alarm-backed completion added in v0.7.0 |
+| Encrypted journal vault + biometric lock | Complete | AES-256-GCM at rest; needs device verification |
+| Backup/export | Complete | Owner-controlled SAF export/import |
 | CI: build + test + lint on every commit | Complete | Runs independent, never cancels |
 | CD: signed APK from tag → GitHub Release | Complete | Secrets-based signing |
 | Battery/RAM architecture | Complete | See docs/PERFORMANCE.md |
@@ -115,13 +127,13 @@ confirms on a real phone.
 | Tasks: views (Today/Upcoming/Overdue/All/Completed) | Complete | Quick due chips (today/tomorrow/next week); full calendar picker planned |
 | Journal: AES-256-GCM encryption at rest (Android Keystore) | Complete | Legacy plaintext entries stay readable; backup disabled for privacy |
 | Journal: biometric/credential lock | Complete | Opt-in from journal header; needs device verification |
-| Focus: custom-duration timer + honest history | Complete | Finished and partial sessions both recorded |
+| Focus: custom-duration timer + honest history | Complete | Finished/partial sessions recorded; background completion in v0.7.0 |
 | Animation: graphicsLayer-backed circle scaling | Complete | Breathing + emergency circles; GPU layer, no per-frame recomposition |
 | Breathing: monotonic-clock tick alignment | Complete | elapsedRealtime-anchored; no drift from engine |
 | Database migration v1→v2 (no data loss) | Complete | Explicit migration; destructive fallback removed |
-| Widgets (Glance) | Planned | v0.3 as scheduled; not started |
+| Widgets (Glance) | Complete | Next alarm, tasks, hydration, streak; action callbacks write Room |
 | Location-aware features | Planned | v0.3+; nothing implemented, nothing claimed |
-| Backup/export UI | Planned | v0.3 |
+| Backup/export UI | Complete | Full JSON backup of DB + settings through the system file picker |
 
 Not device-verified yet: alarm firing under Doze on the owner's phone,
 biometric prompt UX, migration on a real v0.1.0 install.

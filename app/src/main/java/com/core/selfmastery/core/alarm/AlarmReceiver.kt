@@ -304,9 +304,14 @@ class BootReceiver : BroadcastReceiver() {
         val pending = goAsync()
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             try {
-                val settings: AppSettings = (appContext as CoreApp).container
-                    .settingsRepository.settingsFlow.first()
+                val container = (appContext as CoreApp).container
+                val settings: AppSettings = container.settingsRepository.settingsFlow.first()
                 AlarmScheduler.rescheduleAll(appContext, settings)
+                container.focusTimerStore.snapshot()?.let { focus ->
+                    // Re-arm the focus block; a past end time is processed immediately.
+                    val triggerAt = maxOf(focus.endsAt, System.currentTimeMillis() + 1_000L)
+                    com.core.selfmastery.core.focus.FocusTimerScheduler.schedule(appContext, triggerAt)
+                }
                 com.core.selfmastery.core.widget.WidgetUpdater.refreshAll(appContext)
             } catch (t: Throwable) {
                 // Settings will be rescheduled on next app open.

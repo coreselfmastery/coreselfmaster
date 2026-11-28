@@ -21,7 +21,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Air
-import androidx.compose.material.icons.outlined.VolumeUp
+import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -150,7 +150,7 @@ fun BreathingScreen(initialTechniqueId: String, onNavigate: (String) -> Unit) {
                             voice?.speakCue("Breathe in slowly. Hold. Breathe out longer.")
                         }
                     }) {
-                        Icon(Icons.Outlined.VolumeUp, contentDescription = "Voice guide")
+                        Icon(Icons.AutoMirrored.Outlined.VolumeUp, contentDescription = "Voice guide")
                     }
                 },
             )

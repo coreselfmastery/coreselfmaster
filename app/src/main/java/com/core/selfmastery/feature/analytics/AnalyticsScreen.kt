@@ -57,6 +57,8 @@ data class AnalyticsUiState(
     val disciplineBooleansWeek: List<Boolean> = emptyList(),
     val workoutCountWeek: Int = 0,
     val practiceMinutesWeek: Int = 0,
+    val focusMinutesWeek: Int = 0,
+    val focusBlocksWeek: Int = 0,
     val tasksCompletedWeek: Int = 0,
     val urgeDays: List<Int> = emptyList(),
     val urgesTotal: Int = 0,
@@ -88,7 +90,8 @@ class AnalyticsViewModel(container: AppContainer) : ViewModel() {
         },
         container.taskRepository.observeCompleted(),
         container.urgeRepository.observeRecent(60),
-    ) { core, completedTasks, urges ->
+        container.focusRepository.observeSince(TimeUtils.startOfDayMillis(LocalDate.now().minusDays(6))),
+    ) { core, completedTasks, urges, focusSessions ->
         val weekStart = LocalDate.now().minusDays(6)
         val byDate = core.entries.associateBy { it.date }
         AnalyticsUiState(
@@ -106,6 +109,8 @@ class AnalyticsViewModel(container: AppContainer) : ViewModel() {
             },
             workoutCountWeek = core.workouts.count { it.date >= weekStart.toString() },
             practiceMinutesWeek = core.practices.sumOf { it.durationSec } / 60,
+            focusMinutesWeek = focusSessions.sumOf { it.actualMin },
+            focusBlocksWeek = focusSessions.size,
             tasksCompletedWeek = completedTasks.count { (it.completedAt ?: 0) >= TimeUtils.startOfDayMillis(weekStart) },
             urgeDays = UrgeAnalytics.byDay(urges, 14),
             urgesTotal = urges.size,
@@ -177,12 +182,34 @@ fun AnalyticsScreen(onNavigate: (String) -> Unit) {
         }
 
         item {
+            Row(
+                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp),
+                modifier = Modifier.padding(top = 10.dp),
+            ) {
+                StatTile(
+                    icon = Icons.Outlined.Timer,
+                    value = "${state.focusMinutesWeek}m",
+                    caption = "Focused this week",
+                    modifier = Modifier.weight(1f),
+                )
+                StatTile(
+                    icon = Icons.Outlined.Timer,
+                    value = "${state.focusBlocksWeek}",
+                    caption = "Focus blocks",
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+
+        item {
             val insights = remember(state) {
                 ProgressInsights.weekly(
                     waterTotals = state.waterTotalsWeek,
                     committedDays = state.committedThisWeek,
                     workouts = state.workoutCountWeek,
                     practiceMinutes = state.practiceMinutesWeek,
+                    focusMinutes = state.focusMinutesWeek,
+                    focusBlocks = state.focusBlocksWeek,
                     tasksCompleted = state.tasksCompletedWeek,
                     urgesLogged = state.urgesTotal,
                     resistedRate = state.urgesResistedRate,

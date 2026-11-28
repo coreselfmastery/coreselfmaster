@@ -132,7 +132,12 @@ fun SearchScreen(onNavigate: (String) -> Unit) {
                 if (state.tasks.isNotEmpty()) {
                     item { ResultHeader("Tasks") }
                     items(state.tasks.size, key = { "task-${state.tasks[it].id}" }) { index ->
-                        ResultRow(icon = Icons.Outlined.TaskAlt, title = state.tasks[index].title, subtitle = null)
+                        ResultRow(
+                            icon = Icons.Outlined.TaskAlt,
+                            title = state.tasks[index].title,
+                            subtitle = "Task",
+                            onClick = { onNavigate(com.core.selfmastery.navigation.Destinations.TASKS) },
+                        )
                     }
                 }
                 if (state.journal.isNotEmpty()) {
@@ -143,6 +148,7 @@ fun SearchScreen(onNavigate: (String) -> Unit) {
                             icon = Icons.Outlined.Book,
                             title = entry.title ?: "Journal entry",
                             subtitle = entry.text.take(80),
+                            onClick = { onNavigate(com.core.selfmastery.navigation.Destinations.JOURNAL) },
                         )
                     }
                 }
@@ -150,7 +156,12 @@ fun SearchScreen(onNavigate: (String) -> Unit) {
                     item { ResultHeader("Music") }
                     items(state.tracks.size, key = { "track-${state.tracks[it].id}" }) { index ->
                         val track = state.tracks[index]
-                        ResultRow(icon = Icons.Outlined.MusicNote, title = track.title, subtitle = "Music")
+                        ResultRow(
+                            icon = Icons.Outlined.MusicNote,
+                            title = track.title,
+                            subtitle = "Music",
+                            onClick = { onNavigate(com.core.selfmastery.navigation.Destinations.MUSIC) },
+                        )
                     }
                 }
                 if (state.tasks.isEmpty() && state.journal.isEmpty() && state.tracks.isEmpty()) {
@@ -176,8 +187,14 @@ private fun ResultHeader(title: String) {
 }
 
 @Composable
-private fun ResultRow(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, subtitle: String?) {
+private fun ResultRow(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    title: String,
+    subtitle: String?,
+    onClick: () -> Unit,
+) {
     Surface(
+        onClick = onClick,
         color = MaterialTheme.colorScheme.surfaceContainer,
         shape = RoundedCornerShape(14.dp),
         modifier = Modifier
@@ -190,7 +207,7 @@ private fun ResultRow(icon: androidx.compose.ui.graphics.vector.ImageVector, tit
         ) {
             Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
             Spacer(Modifier.width(8.dp))
-            Column {
+            Column(Modifier.weight(1f)) {
                 Text(title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (subtitle != null) {
                     Text(
@@ -202,6 +219,11 @@ private fun ResultRow(icon: androidx.compose.ui.graphics.vector.ImageVector, tit
                     )
                 }
             }
+            Text(
+                "Open",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.primary,
+            )
         }
     }
 }

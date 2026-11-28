@@ -18,6 +18,7 @@ import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -35,12 +36,17 @@ import com.core.selfmastery.core.data.FocusRepository
 import com.core.selfmastery.core.data.TaskRepository
 import com.core.selfmastery.core.database.entity.FocusSessionEntity
 import com.core.selfmastery.core.design.components.CoreCard
+import com.core.selfmastery.core.focus.FocusSnapshot
+import com.core.selfmastery.core.focus.FocusTimerScheduler
 import com.core.selfmastery.core.design.components.EmptyState
 import com.core.selfmastery.core.design.components.ScreenHeader
 import com.core.selfmastery.core.design.components.SectionHeader
 import com.core.selfmastery.core.util.VM
 import com.core.selfmastery.di.AppContainer
 import com.core.selfmastery.feature.music.ContextMusicSection
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
@@ -51,13 +57,15 @@ import kotlinx.coroutines.launch
 class FocusViewModel(container: AppContainer) : ViewModel() {
     private val repo: FocusRepository = container.focusRepository
     private val taskRepo: TaskRepository = container.taskRepository
+    private val store = container.focusTimerStore
+    private val appContext = container.context
+    private val notifications = container.notificationHelper
 
     data class TimerState(
         val plannedMin: Int = 25,
         val running: Boolean = false,
         val secondsLeft: Int = 25 * 60,
         val onBreak: Boolean = false,
-        val completedToday: Int = 0,
     )
 
     private val _timer = kotlinx.coroutines.flow.MutableStateFlow(TimerState())
@@ -72,12 +80,32 @@ class FocusViewModel(container: AppContainer) : ViewModel() {
     private var startedAtMs: Long = 0
     private var tickJob: Job? = null
 
+    init {
+        restoreRunningBlock()
+    }
+
+    private fun restoreRunningBlock() {
+        val snapshot = store.snapshot() ?: return
+        val remaining = ((snapshot.endsAt - System.currentTimeMillis() + 999) / 1000).toInt()
+        if (remaining <= 0) {
+            completeBlock(store.finish() ?: return)
+            return
+        }
+        startedAtMs = snapshot.startedAt
+        _timer.value = TimerState(
+            plannedMin = snapshot.plannedMin,
+            running = true,
+            secondsLeft = remaining,
+            onBreak = snapshot.onBreak,
+        )
+        startTicker()
+    }
+
     fun setPlannedMinutes(minutes: Int) {
         if (_timer.value.running) return
-        _timer.value = _timer.value.copy(
+        _timer.value = TimerState(
             plannedMin = minutes,
             secondsLeft = minutes * 60,
-            onBreak = false,
         )
     }
 
@@ -85,23 +113,49 @@ class FocusViewModel(container: AppContainer) : ViewModel() {
         val t = _timer.value
         if (t.running) {
             tickJob?.cancel()
+            store.stop()
+            FocusTimerScheduler.cancel(appContext)
             _timer.value = t.copy(running = false)
-        } else {
-            startedAtMs = System.currentTimeMillis() - ((t.plannedMin * 60 - t.secondsLeft) * 1000L)
-            _timer.value = t.copy(running = true)
-            tickJob = viewModelScope.launch {
-                while (true) {
-                    delay(1_000)
-                    val cur = _timer.value
-                    if (!cur.running) return@launch
-                    val next = cur.secondsLeft - 1
-                    if (next <= 0) {
-                        _timer.value = cur.copy(running = false, secondsLeft = 0)
-                        logSession(cur.plannedMin, cur.plannedMin, completed = !cur.onBreak)
-                        break
-                    }
-                    _timer.value = cur.copy(secondsLeft = next)
+            return
+        }
+        if (t.secondsLeft <= 0) {
+            _timer.value = TimerState(plannedMin = t.plannedMin)
+            return
+        }
+        val now = System.currentTimeMillis()
+        val elapsed = (t.plannedMin * 60 - t.secondsLeft).coerceAtLeast(0)
+        startedAtMs = now - elapsed * 1000L
+        val endsAt = now + t.secondsLeft * 1000L
+        store.start(startedAtMs, endsAt, t.plannedMin, t.onBreak)
+        FocusTimerScheduler.schedule(appContext, endsAt)
+        _timer.value = t.copy(running = true)
+        startTicker()
+    }
+
+    private fun startTicker() {
+        tickJob?.cancel()
+        tickJob = viewModelScope.launch {
+            while (true) {
+                delay(1_000)
+                val current = _timer.value
+                if (!current.running) return@launch
+                val snapshot = store.snapshot()
+                val remaining = if (snapshot != null) {
+                    ((snapshot.endsAt - System.currentTimeMillis() + 999) / 1000).toInt()
+                } else {
+                    current.secondsLeft - 1
                 }
+                if (remaining <= 0) {
+                    val finished = store.finish()
+                    FocusTimerScheduler.cancel(appContext)
+                    if (finished != null) {
+                        completeBlock(finished)
+                    } else {
+                        _timer.value = TimerState(plannedMin = current.plannedMin)
+                    }
+                    return@launch
+                }
+                _timer.value = current.copy(secondsLeft = remaining)
             }
         }
     }
@@ -109,32 +163,68 @@ class FocusViewModel(container: AppContainer) : ViewModel() {
     fun reset() {
         tickJob?.cancel()
         val t = _timer.value
-        if (t.running) {
-            val elapsedMin = (t.plannedMin * 60 - t.secondsLeft) / 60
-            if (elapsedMin >= 1) logSession(t.plannedMin, elapsedMin, completed = false)
+        val snapshot = store.snapshot()
+        val elapsedSec = if (t.onBreak) {
+            0
+        } else {
+            (t.plannedMin * 60 - t.secondsLeft).coerceAtLeast(0)
         }
-        _timer.value = TimerState(plannedMin = t.plannedMin, secondsLeft = t.plannedMin * 60)
+        if (elapsedSec >= 60) {
+            logSession(
+                startedAt = snapshot?.startedAt ?: startedAtMs,
+                plannedMin = t.plannedMin,
+                actualMin = elapsedSec / 60,
+                completed = false,
+            )
+        }
+        store.stop()
+        FocusTimerScheduler.cancel(appContext)
+        _timer.value = TimerState(plannedMin = t.plannedMin)
     }
 
     fun switchToBreak() {
         tickJob?.cancel()
         val t = _timer.value
-        _timer.value = t.copy(
-            running = false,
-            onBreak = true,
+        val snapshot = store.snapshot()
+        val elapsedSec = (t.plannedMin * 60 - t.secondsLeft).coerceAtLeast(0)
+        if (!t.onBreak && elapsedSec >= 60) {
+            logSession(
+                startedAt = snapshot?.startedAt ?: startedAtMs,
+                plannedMin = t.plannedMin,
+                actualMin = elapsedSec / 60,
+                completed = false,
+            )
+        }
+        store.stop()
+        FocusTimerScheduler.cancel(appContext)
+        _timer.value = TimerState(
             plannedMin = 5,
             secondsLeft = 5 * 60,
+            onBreak = true,
         )
     }
 
-    private fun logSession(plannedMin: Int, actualMin: Int, completed: Boolean) {
+    private fun completeBlock(snapshot: FocusSnapshot) {
+        if (!snapshot.onBreak) {
+            logSession(
+                startedAt = snapshot.startedAt,
+                plannedMin = snapshot.plannedMin,
+                actualMin = snapshot.plannedMin,
+                completed = true,
+            )
+        }
+        notifications.showFocusComplete(snapshot.onBreak, snapshot.plannedMin)
+        val nextPlanned = if (snapshot.onBreak) 25 else snapshot.plannedMin
+        _timer.value = TimerState(
+            plannedMin = nextPlanned,
+            secondsLeft = nextPlanned * 60,
+        )
+    }
+
+    private fun logSession(startedAt: Long, plannedMin: Int, actualMin: Int, completed: Boolean) {
+        if (actualMin < 1) return
         viewModelScope.launch {
-            repo.log(startedAtMs, plannedMin, actualMin, taskId = null, completed = completed)
-            if (completed) {
-                _timer.value = _timer.value.copy(
-                    completedToday = _timer.value.completedToday + 1,
-                )
-            }
+            repo.log(startedAt, plannedMin, actualMin, taskId = null, completed = completed)
         }
     }
 
@@ -148,6 +238,16 @@ fun FocusScreen(onNavigate: (String) -> Unit) {
     val vm: FocusViewModel = viewModel(factory = FocusViewModel.Factory)
     val timer by vm.timer.collectAsStateWithLifecycle()
     val history by vm.history.collectAsStateWithLifecycle()
+    val progress = if (timer.plannedMin > 0) {
+        (1f - timer.secondsLeft / (timer.plannedMin * 60f)).coerceIn(0f, 1f)
+    } else {
+        0f
+    }
+    val todaySessions = history.count { session ->
+        session.completed && Instant.ofEpochMilli(session.startedAt)
+            .atZone(ZoneId.systemDefault())
+            .toLocalDate() == LocalDate.now()
+    }
 
     Column(
         modifier = Modifier
@@ -175,6 +275,25 @@ fun FocusScreen(onNavigate: (String) -> Unit) {
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                Spacer(Modifier.height(10.dp))
+                LinearProgressIndicator(
+                    progress = { progress },
+                    modifier = Modifier
+                        .fillMaxWidth(0.82f)
+                        .height(6.dp),
+                    color = if (timer.onBreak) MaterialTheme.colorScheme.secondary
+                    else MaterialTheme.colorScheme.primary,
+                    trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                )
+                if (todaySessions > 0) {
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        if (todaySessions == 1) "1 completed block today"
+                        else "$todaySessions completed blocks today",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 Spacer(Modifier.height(14.dp))
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -204,6 +323,7 @@ fun FocusScreen(onNavigate: (String) -> Unit) {
                     listOf(15, 25, 45, 50, 90).forEach { minutes ->
                         FilterChip(
                             selected = timer.plannedMin == minutes && !timer.onBreak,
+                            enabled = !timer.running,
                             onClick = { vm.setPlannedMinutes(minutes) },
                             label = { Text("$minutes") },
                         )
@@ -212,7 +332,7 @@ fun FocusScreen(onNavigate: (String) -> Unit) {
                 if (timer.running) {
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        "Leaving this screen keeps the timer running — it survives navigation.",
+                        "The timer runs in the background and restores after an app restart. A notification confirms the end.",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

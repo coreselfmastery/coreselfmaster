@@ -12,6 +12,8 @@ class ProgressInsightsTest {
         committed: Int = 5,
         workouts: Int = 3,
         practice: Int = 40,
+        focus: Int = 0,
+        focusBlocks: Int = 0,
         tasks: Int = 4,
         urges: Int = 0,
         resisted: Float = 0f,
@@ -21,6 +23,8 @@ class ProgressInsightsTest {
         committedDays = committed,
         workouts = workouts,
         practiceMinutes = practice,
+        focusMinutes = focus,
+        focusBlocks = focusBlocks,
         tasksCompleted = tasks,
         urgesLogged = urges,
         resistedRate = resisted,
@@ -47,6 +51,14 @@ class ProgressInsightsTest {
         assertTrue(urge != null)
         assertTrue(urge!!.body.contains("66%"))
         assertTrue(urge.body.contains("Stress"))
+    }
+
+    @Test
+    fun `focus appears inside body and mind when present`() {
+        val insights = week(focus = 120, focusBlocks = 4)
+        val body = insights.firstOrNull { it.title == "Body and mind" }
+        assertTrue(body != null)
+        assertTrue(body!!.body.contains("120 focus minutes across 4 blocks"))
     }
 
     @Test

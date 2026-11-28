@@ -16,7 +16,6 @@ import androidx.compose.material.icons.outlined.Book
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.LockOpen
-import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -28,6 +27,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -40,6 +40,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.core.selfmastery.core.data.JournalPrompts
 import com.core.selfmastery.core.data.JournalRepository
 import com.core.selfmastery.core.database.entity.JournalEntry
 import com.core.selfmastery.core.design.components.CoreCard
@@ -74,8 +75,8 @@ class JournalViewModel(
         settings.setJournalLockEnabled(enabled)
     }
 
-    fun add(title: String?, text: String, kind: String) = viewModelScope.launch {
-        repo.add(title, text, null, kind, kind)
+    fun add(title: String?, text: String, kind: String, mood: Int?) = viewModelScope.launch {
+        repo.add(title, text, mood, kind, kind)
     }
 
     fun delete(id: Long) = viewModelScope.launch { repo.delete(id) }
@@ -109,7 +110,9 @@ fun JournalScreen(onNavigate: (String) -> Unit) {
     var newTitle by rememberSaveable { mutableStateOf("") }
     var newText by rememberSaveable { mutableStateOf("") }
     var newKind by rememberSaveable { mutableStateOf(JournalEntry.KIND_JOURNAL) }
+    var newMood by rememberSaveable { mutableStateOf<Int?>(null) }
     var confirmDelete by rememberSaveable { mutableStateOf<Long?>(null) }
+    val prompt = remember { JournalPrompts.forDate() }
 
     androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
@@ -184,6 +187,30 @@ fun JournalScreen(onNavigate: (String) -> Unit) {
                     start = 16.dp, end = 16.dp, bottom = 24.dp,
                 ),
             ) {
+                item {
+                    CoreCard(Modifier.padding(top = 8.dp)) {
+                        Column {
+                            Text(
+                                "PROMPT OF THE DAY",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                            Text(prompt.title, style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                prompt.question,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            TextButton(onClick = {
+                                newTitle = prompt.title
+                                newText = prompt.question + "\n\n"
+                                newKind = JournalEntry.KIND_JOURNAL
+                                showAdd = true
+                            }) { Text("Write on this prompt") }
+                        }
+                    }
+                }
+
                 if (showAdd) {
                     item {
                         CoreCard {
@@ -217,12 +244,35 @@ fun JournalScreen(onNavigate: (String) -> Unit) {
                                     }
                                 }
                                 Spacer(Modifier.height(6.dp))
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Text("Mood (optional)", style = MaterialTheme.typography.labelMedium)
+                                    Spacer(Modifier.weight(1f))
+                                    Text(
+                                        "1 low · 5 high",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    (1..5).forEach { value ->
+                                        PillChip(
+                                            text = value.toString(),
+                                            selected = newMood == value,
+                                            onClick = { newMood = if (newMood == value) null else value },
+                                        )
+                                    }
+                                }
+                                Spacer(Modifier.height(6.dp))
                                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                     Button(
                                         onClick = {
-                                            vm.add(newTitle.ifBlank { null }, newText, newKind)
+                                            vm.add(newTitle.ifBlank { null }, newText, newKind, newMood)
                                             newTitle = ""
                                             newText = ""
+                                            newMood = null
                                             showAdd = false
                                         },
                                         enabled = newText.isNotBlank(),
@@ -262,16 +312,18 @@ fun JournalScreen(onNavigate: (String) -> Unit) {
             if (!needsUnlock) journalList()
         }
 
-        androidx.compose.material3.ExtendedFloatingActionButton(
-            onClick = { showAdd = !showAdd },
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(20.dp),
-            containerColor = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary,
-            text = { Text(if (showAdd) "Close" else "New entry") },
-            icon = { Icon(Icons.Outlined.Book, contentDescription = null) },
-        )
+        if (!needsUnlock) {
+            androidx.compose.material3.ExtendedFloatingActionButton(
+                onClick = { showAdd = !showAdd },
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(20.dp),
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+                text = { Text(if (showAdd) "Close" else "New entry") },
+                icon = { Icon(Icons.Outlined.Book, contentDescription = null) },
+            )
+        }
     }
 
     if (confirmDelete != null) {
@@ -318,7 +370,8 @@ private fun JournalRow(entry: JournalEntry, onDelete: () -> Unit) {
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    TimeUtils.formatDay(entry.createdAt) + " • " + TimeUtils.formatTime(entry.createdAt),
+                    TimeUtils.formatDay(entry.createdAt) + " • " + TimeUtils.formatTime(entry.createdAt) +
+                        (entry.mood?.let { " • Mood $it/5" } ?: ""),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

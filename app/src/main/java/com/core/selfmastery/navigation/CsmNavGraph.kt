@@ -216,8 +216,19 @@ fun CsmApp(
             composable(Destinations.SEARCH) {
                 SearchScreen(onNavigate = navigate)
             }
-            composable(Destinations.WORKOUT) {
-                WorkoutScreen(onNavigate = navigate)
+            composable(
+                route = Destinations.WORKOUT + "?plan={plan}",
+                arguments = listOf(
+                    navArgument("plan") {
+                        type = NavType.StringType
+                        defaultValue = ""
+                    }
+                ),
+            ) { entry ->
+                WorkoutScreen(
+                    initialPlanId = entry.arguments?.getString("plan").orEmpty(),
+                    onNavigate = navigate,
+                )
             }
             composable(Destinations.SOUNDCAPES) {
                 com.core.selfmastery.feature.sounds.SoundscapesScreen(onNavigate = navigate)

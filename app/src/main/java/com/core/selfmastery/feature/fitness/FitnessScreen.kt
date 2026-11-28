@@ -117,7 +117,10 @@ fun FitnessScreen(onNavigate: (String) -> Unit) {
         items(Plans.ALL, key = { it.id }) { plan ->
             val exercises = Plans.exercisesOf(plan)
             if (exercises.isEmpty()) return@items
-            CoreCard(Modifier.padding(vertical = 4.dp)) {
+            com.core.selfmastery.core.design.components.CoreClickableCard(
+                onClick = { onNavigate(com.core.selfmastery.navigation.Destinations.workout(plan.id)) },
+                modifier = Modifier.padding(vertical = 4.dp),
+            ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Outlined.FitnessCenter, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                     Spacer(Modifier.width(6.dp))
@@ -136,6 +139,11 @@ fun FitnessScreen(onNavigate: (String) -> Unit) {
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
+                    Text(
+                        "Open →",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
                 }
             }
         }

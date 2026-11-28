@@ -34,7 +34,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.VolumeUp
+import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -411,7 +411,7 @@ private fun AlarmRingScreen(
                         IconButton(onClick = {
                             voice?.speakCue("${quote.text}. ${quote.author}.")
                         }) {
-                            Icon(Icons.Outlined.VolumeUp, contentDescription = "Hear the quote", tint = Gold)
+                            Icon(Icons.AutoMirrored.Outlined.VolumeUp, contentDescription = "Hear the quote", tint = Gold)
                         }
                     }
                 }

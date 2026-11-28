@@ -28,7 +28,7 @@ import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material.icons.outlined.Shield
-import androidx.compose.material.icons.outlined.ShowChart
+import androidx.compose.material.icons.automirrored.outlined.ShowChart
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -145,7 +145,7 @@ fun DisciplineScreen(onNavigate: (String) -> Unit) {
                 subtitle = season.motto,
                 trailing = {
                     androidx.compose.material3.IconButton(onClick = { onNavigate(Destinations.ANALYTICS) }) {
-                        Icon(Icons.Outlined.ShowChart, contentDescription = "Progress analytics")
+                        Icon(Icons.AutoMirrored.Outlined.ShowChart, contentDescription = "Progress analytics")
                     }
                 },
             )

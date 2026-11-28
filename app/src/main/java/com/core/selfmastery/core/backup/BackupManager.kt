@@ -62,9 +62,10 @@ class BackupManager(private val context: Context, private val container: AppCont
             put("format", FORMAT)
             put("formatVersion", FORMAT_VERSION)
             put("exportedAt", System.currentTimeMillis())
-            put("appVersion", "0.6.0")
+            put("appVersion", "0.7.0")
 
             put("settings", JSONObject().apply {
+                put("onboardingComplete", settings.onboardingComplete)
                 put("displayName", settings.displayName)
                 put("themeMode", settings.themeMode.name)
                 put("accentHex", settings.accentHex)
@@ -74,6 +75,8 @@ class BackupManager(private val context: Context, private val container: AppCont
                 put("voiceEnabled", settings.voiceEnabled)
                 put("voiceRate", settings.voiceRate.toDouble())
                 put("pledgeText", settings.pledgeText)
+                put("sleepChecklistDate", settings.sleepChecklistDate)
+                put("sleepChecklistMask", settings.sleepChecklistMask)
             })
 
             put("discipline", JSONArray(db.disciplineDao().snapshot().map { it.toJson() }))
@@ -176,6 +179,9 @@ class BackupManager(private val context: Context, private val container: AppCont
     private suspend fun restoreSettings(json: JSONObject?) {
         if (json == null) return
         val repo: SettingsRepository = container.settingsRepository
+        if (json.has("onboardingComplete")) {
+            repo.setOnboardingComplete(json.optBoolean("onboardingComplete", true))
+        }
         json.optString("displayName").takeIf { it.isNotEmpty() }?.let { repo.setDisplayName(it) }
         json.optString("themeMode").takeIf { it.isNotEmpty() }?.let {
             repo.setThemeMode(runCatching { ThemeMode.valueOf(it) }.getOrDefault(ThemeMode.SYSTEM))
@@ -187,6 +193,10 @@ class BackupManager(private val context: Context, private val container: AppCont
         json.optString("pledgeText").takeIf { it.isNotEmpty() }?.let { repo.setPledgeText(it) }
         if (json.has("voiceEnabled")) repo.setVoiceEnabled(json.optBoolean("voiceEnabled", true))
         json.optDouble("voiceRate", 0.0).takeIf { it in 0.5..1.6 }?.let { repo.setVoiceRate(it.toFloat()) }
+        val checklistDate = json.optString("sleepChecklistDate")
+        if (checklistDate.isNotEmpty()) {
+            repo.setSleepChecklist(checklistDate, json.optInt("sleepChecklistMask", 0))
+        }
     }
 }
 

@@ -51,6 +51,10 @@ class SleepViewModel(container: AppContainer) : ViewModel() {
 
     val settings = settingsRepo.settingsFlow
 
+    fun setChecklist(mask: Int) = viewModelScope.launch {
+        settingsRepo.setSleepChecklist(TimeUtils.todayIso(), mask)
+    }
+
     fun logSleepJournal(text: String) = viewModelScope.launch {
         if (text.isNotBlank()) {
             journalRepo.add(
@@ -74,6 +78,8 @@ fun SleepScreen(onNavigate: (String) -> Unit) {
     val settings by vm.settings.collectAsStateWithLifecycle(initialValue = AppSettings())
 
     var journalText by rememberSaveable { mutableStateOf("") }
+    val today = TimeUtils.todayIso()
+    val checklistMask = if (settings.sleepChecklistDate == today) settings.sleepChecklistMask else 0
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -115,7 +121,16 @@ fun SleepScreen(onNavigate: (String) -> Unit) {
         item { SectionHeader("Wind-down routine") }
         item {
             CoreCard {
-                WindDownChecklist()
+                WindDownChecklist(
+                    checkedMask = checklistMask,
+                    onToggle = { vm.setChecklist(it) },
+                )
+                Text(
+                    "Resets each day. Tick what you actually did.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 6.dp),
+                )
             }
         }
 
@@ -210,7 +225,7 @@ private fun windDownSummary(settings: AppSettings): String {
 }
 
 @Composable
-private fun WindDownChecklist() {
+private fun WindDownChecklist(checkedMask: Int, onToggle: (Int) -> Unit) {
     val items = listOf(
         "Screens off, lights low",
         "Tomorrow's top 3 tasks written",
@@ -218,18 +233,16 @@ private fun WindDownChecklist() {
         "Teeth, face, stretch",
         "Slow breathing, 10 cycles",
     )
-    val checked = rememberSaveable {
-        androidx.compose.runtime.mutableStateListOf(false, false, false, false, false)
-    }
     Column {
         items.forEachIndexed { index, label ->
+            val bit = 1 shl index
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.padding(vertical = 2.dp),
             ) {
                 androidx.compose.material3.Checkbox(
-                    checked = checked[index],
-                    onCheckedChange = { checked[index] = it },
+                    checked = checkedMask and bit != 0,
+                    onCheckedChange = { onToggle(checkedMask xor bit) },
                 )
                 Text(label, style = MaterialTheme.typography.bodyLarge)
             }

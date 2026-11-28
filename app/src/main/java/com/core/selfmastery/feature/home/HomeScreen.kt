@@ -33,7 +33,7 @@ import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.SelfImprovement
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Timer
-import androidx.compose.material.icons.outlined.VolumeUp
+import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.WaterDrop
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -682,7 +682,7 @@ private fun CounselCard(seasonId: String) {
                 modifier = Modifier.weight(1f),
             )
             IconButton(onClick = { voice?.speakCue("${quote.text}. ${quote.author}.") }) {
-                Icon(Icons.Outlined.VolumeUp, contentDescription = "Hear the quote", tint = accent)
+                Icon(Icons.AutoMirrored.Outlined.VolumeUp, contentDescription = "Hear the quote", tint = accent)
             }
         }
         Text(quote.text, style = MaterialTheme.typography.bodyLarge)
