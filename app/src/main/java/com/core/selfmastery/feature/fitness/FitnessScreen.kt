@@ -18,6 +18,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import kotlinx.coroutines.launch
+import androidx.compose.material.icons.outlined.LocalFireDepartment
+import androidx.compose.material.icons.outlined.SportsMartialArts
+import androidx.compose.material.icons.outlined.SportsGymnastics
 import androidx.compose.material.icons.outlined.AccessibilityNew
 import androidx.compose.material.icons.outlined.Bedtime
 import androidx.compose.material.icons.outlined.Bolt
@@ -87,6 +91,12 @@ fun FitnessScreen(onNavigate: (String) -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
     var categoryFilter by rememberSaveable { mutableStateOf<String?>(null) }
     var difficultyFilter by rememberSaveable { mutableStateOf<String?>(null) }
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val toast = com.core.selfmastery.core.design.components.rememberCoreToast()
+    // Items before the library header: header, build card, trainer card,
+    // plans header, one item per plan, modes header, modes row.
+    val libraryIndex = 6 + Plans.ALL.size
     var expandedId by rememberSaveable { mutableStateOf<String?>(null) }
 
     val visibleExercises = ExerciseLibrary.search(query)
@@ -94,6 +104,7 @@ fun FitnessScreen(onNavigate: (String) -> Unit) {
         .filter { difficultyFilter == null || it.difficulty == difficultyFilter }
 
     LazyColumn(
+        state = listState,
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = 16.dp),
     ) {
@@ -192,8 +203,11 @@ fun FitnessScreen(onNavigate: (String) -> Unit) {
         item {
             val modes = listOf(
                 TrainingMode("Gym & strength", "Weights, bars, bodyweight strength", Categories.STRENGTH, Icons.Outlined.FitnessCenter),
+                TrainingMode("Calisthenics", "Push, pull and skill work with your bodyweight", Categories.CALISTHENICS, Icons.Outlined.SportsGymnastics),
                 TrainingMode("Yoga", "Flow, balance and breath", Categories.YOGA, Icons.Outlined.SelfImprovement),
                 TrainingMode("Stretching", "Mobility and recovery", Categories.STRETCHING, Icons.Outlined.AccessibilityNew),
+                TrainingMode("Combat", "Strikes, footwork and fight conditioning", Categories.COMBAT, Icons.Outlined.SportsMartialArts),
+                TrainingMode("HIIT", "Short, hard intervals that burn", Categories.HIIT, Icons.Outlined.LocalFireDepartment),
                 TrainingMode("Cardio", "Heart rate and conditioning", Categories.CARDIO, Icons.AutoMirrored.Outlined.DirectionsRun),
                 TrainingMode("Core", "Abs, obliques and stability", Categories.CORE, Icons.Outlined.Bolt),
                 TrainingMode("Recovery", "Gentle reset days", Categories.RECOVERY, Icons.Outlined.Bedtime),
@@ -206,7 +220,13 @@ fun FitnessScreen(onNavigate: (String) -> Unit) {
                     val mode = modes[index]
                     Surface(
                         onClick = {
-                            categoryFilter = if (categoryFilter == mode.category) null else mode.category
+                            val selecting = categoryFilter != mode.category
+                            categoryFilter = if (selecting) mode.category else null
+                            if (selecting) {
+                                val count = ExerciseLibrary.ALL.count { it.category == mode.category }
+                                toast("$count ${mode.title} movements")
+                                scope.launch { listState.animateScrollToItem(libraryIndex) }
+                            }
                         },
                         shape = RoundedCornerShape(20.dp),
                         color = if (categoryFilter == mode.category) {
