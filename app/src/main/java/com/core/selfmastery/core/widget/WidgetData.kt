@@ -61,7 +61,7 @@ internal fun List<AlarmEntity>.mapNextAlarm(
     } ?: return null
     return WidgetSnapshot.NextAlarm(
         label = next.label,
-        timeLabel = String.format(java.util.Locale.US, "%02d:%02d", next.hour, next.minute),
+        timeLabel = com.core.selfmastery.core.util.TimeUtils.formatHourMinute(next.hour, next.minute),
         dayLabel = if (next.daysMask == 0) "Once" else WeekDays.label(next.daysMask),
     )
 }

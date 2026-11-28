@@ -101,7 +101,7 @@ fun SoundscapesScreen(onNavigate: (String) -> Unit) {
             ScreenHeader(
                 title = "Soundscapes",
                 subtitle = "Layered noise for sleep, focus and calm.",
-                onBack = { onNavigate(com.core.selfmastery.navigation.Destinations.LIBRARY) },
+                onBack = { onNavigate(com.core.selfmastery.navigation.Destinations.BACK) },
             )
         }
 

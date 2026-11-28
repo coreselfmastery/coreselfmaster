@@ -1,8 +1,14 @@
 package com.core.selfmastery.core.design.components
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -36,9 +42,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.animation.core.Animatable
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.staticCompositionLocalOf
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -139,7 +154,7 @@ fun CoreCard(
     content: @Composable () -> Unit,
 ) {
     Card(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.coreEnter().fillMaxWidth(),
         shape = CoreCardShape,
         border = coreHairline(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
@@ -177,6 +192,7 @@ fun CoreClickableCard(
         border = coreHairline(),
         interactionSource = press.interactionSource,
         modifier = modifier
+            .coreEnter()
             .fillMaxWidth()
             .pressScale(press),
     ) {
@@ -202,13 +218,42 @@ fun CoreHero(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
+    val motion = LocalCoreMotion.current
     val top = lerp(scheme.surfaceContainerHigh, accent, 0.16f)
     val bottom = lerp(scheme.surfaceContainer, accent, 0.04f)
+    val transition = rememberInfiniteTransition(label = "heroAura")
+    val drift by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(16_000, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart,
+        ),
+        label = "heroDrift",
+    )
     Column(
         modifier = modifier
             .fillMaxWidth()
             .clip(CoreHeroShape)
-            .background(Brush.verticalGradient(listOf(top, bottom)))
+            .background(Brush.linearGradient(listOf(top, bottom, lerp(top, accent, 0.10f))))
+            .drawBehind {
+                if (!motion.enabled) return@drawBehind
+                drawCircle(
+                    color = accent.copy(alpha = 0.10f),
+                    radius = size.height * 0.95f,
+                    center = Offset(size.width * (0.05f + 0.55f * drift), -size.height * 0.30f),
+                )
+                drawCircle(
+                    color = scheme.secondary.copy(alpha = 0.07f),
+                    radius = size.height * 0.60f,
+                    center = Offset(size.width * (1.05f - 0.45f * drift), size.height * 1.10f),
+                )
+                drawRoundRect(
+                    color = accent.copy(alpha = 0.16f + 0.06f * drift),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(28.dp.toPx()),
+                    style = Stroke(width = 1.5.dp.toPx()),
+                )
+            }
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
         content = content,
@@ -622,4 +667,70 @@ fun CoreDivider(modifier: Modifier = Modifier) {
             .height(1.dp)
             .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
     )
+}
+
+
+// ---------------------------------------------------------------------------
+// Entrance motion + app-wide feedback
+// ---------------------------------------------------------------------------
+
+/**
+ * Gentle one-shot entrance: a short fade with a small rise. Runs on the render
+ * thread (graphicsLayer) and collapses to nothing when Reduce motion is on.
+ */
+@Composable
+fun Modifier.coreEnter(): Modifier {
+    val motion = LocalCoreMotion.current
+    val progress = remember { Animatable(if (motion.enabled) 0f else 1f) }
+    LaunchedEffect(Unit) {
+        if (motion.enabled) {
+            progress.animateTo(1f, tween(durationMillis = motion.medium, easing = motion.emphasized))
+        }
+    }
+    return this.graphicsLayer {
+        alpha = progress.value
+        translationY = (1f - progress.value) * 14.dp.toPx()
+    }
+}
+
+/** The app-wide snackbar host, installed by the app shell. Null in previews. */
+val LocalCoreSnackbarHost = staticCompositionLocalOf<SnackbarHostState?> { null }
+
+/** Shows a short confirmation so every action visibly "did something". */
+@Composable
+fun rememberCoreToast(): (String) -> Unit {
+    val host = LocalCoreSnackbarHost.current
+    val scope = rememberCoroutineScope()
+    return remember(host, scope) {
+        { message: String ->
+            if (host != null) {
+                scope.launch {
+                    host.currentSnackbarData?.dismiss()
+                    host.showSnackbar(message, duration = SnackbarDuration.Short)
+                }
+            }
+        }
+    }
+}
+
+/** Like [rememberCoreToast] but offers an action (for example Undo). */
+@Composable
+fun rememberCoreToastAction(): (String, String, () -> Unit) -> Unit {
+    val host = LocalCoreSnackbarHost.current
+    val scope = rememberCoroutineScope()
+    return remember(host, scope) {
+        { message: String, actionLabel: String, onAction: () -> Unit ->
+            if (host != null) {
+                scope.launch {
+                    host.currentSnackbarData?.dismiss()
+                    val result = host.showSnackbar(
+                        message = message,
+                        actionLabel = actionLabel,
+                        duration = SnackbarDuration.Long,
+                    )
+                    if (result == SnackbarResult.ActionPerformed) onAction()
+                }
+            }
+        }
+    }
 }

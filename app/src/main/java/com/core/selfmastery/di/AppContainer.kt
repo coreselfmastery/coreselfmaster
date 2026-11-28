@@ -6,11 +6,13 @@ import com.core.selfmastery.core.alarm.NotificationHelper
 import com.core.selfmastery.core.audio.MusicController
 import com.core.selfmastery.core.audio.NoiseEngine
 import com.core.selfmastery.core.audio.BreathCueEngine
+import com.core.selfmastery.core.audio.CoreSfx
 import com.core.selfmastery.core.audio.ToneEngine
 import com.core.selfmastery.core.data.AlarmRepository
 import com.core.selfmastery.core.data.DisciplineRepository
 import com.core.selfmastery.core.data.FocusRepository
 import com.core.selfmastery.core.data.JournalRepository
+import com.core.selfmastery.core.data.LifeRepository
 import com.core.selfmastery.core.data.MusicRepository
 import com.core.selfmastery.core.data.NutritionRepository
 import com.core.selfmastery.core.data.PracticeRepository
@@ -22,6 +24,9 @@ import com.core.selfmastery.core.data.WaterRepository
 import com.core.selfmastery.core.data.WorkoutRepository
 import com.core.selfmastery.core.database.CoreDatabase
 import com.core.selfmastery.core.focus.FocusTimerStore
+import com.core.selfmastery.core.life.AppUsageRepository
+import com.core.selfmastery.core.life.PhotoStore
+import com.core.selfmastery.core.life.StepTracker
 import com.core.selfmastery.core.voice.CoreVoice
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -66,6 +71,10 @@ class AppContainer(context: Context) {
     val focusRepository: FocusRepository by lazy { FocusRepository(database.focusDao()) }
     val focusTimerStore: FocusTimerStore by lazy { FocusTimerStore(appContext) }
     val urgeRepository: UrgeRepository by lazy { UrgeRepository(database.urgeDao()) }
+    val lifeRepository: LifeRepository by lazy { LifeRepository(database.lifeDao()) }
+    val photoStore: PhotoStore by lazy { PhotoStore(appContext) }
+    val stepTracker: StepTracker by lazy { StepTracker(appContext) }
+    val appUsageRepository: AppUsageRepository by lazy { AppUsageRepository(appContext) }
 
     val alarmScheduler: AlarmScheduler by lazy { AlarmScheduler(appContext) }
     val notificationHelper: NotificationHelper by lazy { NotificationHelper(appContext) }
@@ -73,6 +82,7 @@ class AppContainer(context: Context) {
     val musicController: MusicController by lazy { MusicController(appContext, appScope) }
     val coreVoice: CoreVoice by lazy { CoreVoice(appContext) }
     val breathCue: BreathCueEngine by lazy { BreathCueEngine() }
+    val sfx: CoreSfx by lazy { CoreSfx() }
     val toneEngine: ToneEngine by lazy { ToneEngine() }
     val whiteNoise: NoiseEngine by lazy { NoiseEngine() }
     val pinkNoise: NoiseEngine by lazy { NoiseEngine() }

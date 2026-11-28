@@ -3,6 +3,14 @@
 Development order follows the original 10-phase master plan. v0.1.0 ships phases 1–4 (condensed)
 plus the audio library. Honest statuses live in [IMPLEMENTATION_LEDGER.md](IMPLEMENTATION_LEDGER.md).
 
+## Delivered — v0.8.0 living interface & tracking
+- Home aurora hero, pulsing flame, daily-ritual cards and animated water wave.
+- Breathing navigation fixed for every entry point; timer, first inhale, sound and pause/resume corrected.
+- Hydration goal presets, animated bottle and water sound.
+- Fitness training-mode categories, library demos, set stopwatch, rep counter and pause/resume.
+- Deep offline voice selection, voice-depth control and local interface sounds.
+- Discipline urge-control toolkit.
+
 ## Delivered — v0.7.0 focus & continuity
 - Focus blocks persist in a small store, re-arm after reboot, and finish via an exact-alarm
   notification even when the app process is gone. Blocks can be linked to an open task.

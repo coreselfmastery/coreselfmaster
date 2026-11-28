@@ -138,7 +138,7 @@ fun AnalyticsScreen(onNavigate: (String) -> Unit) {
             ScreenHeader(
                 eyebrow = "PROGRESS",
                 title = "Measured, not guessed",
-                onBack = { onNavigate(com.core.selfmastery.navigation.Destinations.HOME) },
+                onBack = { onNavigate(com.core.selfmastery.navigation.Destinations.BACK) },
             )
         }
 

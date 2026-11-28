@@ -28,6 +28,7 @@ import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material.icons.outlined.Shield
+import androidx.compose.material.icons.outlined.SelfImprovement
 import androidx.compose.material.icons.automirrored.outlined.ShowChart
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -50,6 +51,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -57,6 +59,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.core.selfmastery.CoreApp
 import com.core.selfmastery.core.data.AppSettings
 import com.core.selfmastery.core.data.DisciplineSeasons
 import com.core.selfmastery.core.data.DisciplineSeason
@@ -97,6 +100,7 @@ fun DisciplineScreen(onNavigate: (String) -> Unit) {
     val motion = LocalCoreMotion.current
     val haptics = rememberCoreHaptics()
     val voice = LocalCoreVoice.current
+    val sfx = (LocalContext.current.applicationContext as CoreApp).container.sfx
 
     var showRelapseDialog by rememberSaveable { mutableStateOf(false) }
     var showCheckInDialog by rememberSaveable { mutableStateOf(false) }
@@ -278,6 +282,45 @@ fun DisciplineScreen(onNavigate: (String) -> Unit) {
             }
         }
 
+        item { SectionHeader("Urge control") }
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                UrgeTool(
+                    icon = Icons.Outlined.SelfImprovement,
+                    title = "Breathe",
+                    subtitle = "Slow the body",
+                    modifier = Modifier.weight(1f),
+                    onClick = {
+                        haptics.tap()
+                        onNavigate(Destinations.breathing("slow"))
+                    },
+                )
+                UrgeTool(
+                    icon = Icons.Outlined.Bolt,
+                    title = "Surf 90s",
+                    subtitle = "Ride the wave",
+                    modifier = Modifier.weight(1f),
+                    onClick = {
+                        haptics.tap()
+                        showUrgeSurf = true
+                    },
+                )
+                UrgeTool(
+                    icon = Icons.Outlined.Shield,
+                    title = "Emergency",
+                    subtitle = "Get help now",
+                    modifier = Modifier.weight(1f),
+                    onClick = {
+                        haptics.tap()
+                        onNavigate(Destinations.EMERGENCY)
+                    },
+                )
+            }
+        }
+
         item { SectionHeader("Season path") }
         item {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -304,6 +347,40 @@ fun DisciplineScreen(onNavigate: (String) -> Unit) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+        }
+
+        item {
+            Spacer(Modifier.height(10.dp))
+            val thisWeek = last14.takeLast(7).count { it > 0f }
+            val previousWeek = last14.take(7).count { it > 0f }
+            val delta = thisWeek - previousWeek
+            com.core.selfmastery.core.design.components.TripleRingCard(
+                title = when {
+                    delta > 0 -> "WEEKLY REVIEW: UP $delta ON LAST WEEK"
+                    delta < 0 -> "WEEKLY REVIEW: DOWN ${-delta} ON LAST WEEK"
+                    else -> "WEEKLY REVIEW: HOLDING STEADY"
+                },
+                rings = listOf(
+                    com.core.selfmastery.core.design.components.RingSpec(
+                        label = "Check-ins this week",
+                        progress = thisWeek / 7f,
+                        color = MaterialTheme.colorScheme.primary,
+                        valueText = "$thisWeek of 7",
+                    ),
+                    com.core.selfmastery.core.design.components.RingSpec(
+                        label = "Urges resisted",
+                        progress = urgeSummary.resistedRate,
+                        color = MaterialTheme.colorScheme.secondary,
+                        valueText = if (urgeSummary.total == 0) "None logged" else "${urgeSummary.resisted} of ${urgeSummary.total}",
+                    ),
+                    com.core.selfmastery.core.design.components.RingSpec(
+                        label = "Progress to next milestone",
+                        progress = d.currentStreak.toFloat() / d.nextMilestone.coerceAtLeast(1),
+                        color = MaterialTheme.colorScheme.tertiary,
+                        valueText = "${d.currentStreak} of ${d.nextMilestone} days",
+                    ),
+                ),
+            )
         }
 
         item {
@@ -438,6 +515,7 @@ fun DisciplineScreen(onNavigate: (String) -> Unit) {
                 vm.checkIn(mood, note)
                 showCheckInDialog = false
                 haptics.confirm()
+                sfx.success()
             },
         )
     }
@@ -466,6 +544,7 @@ fun DisciplineScreen(onNavigate: (String) -> Unit) {
             onFinish = { resisted, seconds, trigger ->
                 vm.logUrge(if (resisted) 3 else 4, trigger.ifBlank { "urge surf" }, resisted, seconds, "")
                 showUrgeSurf = false
+                if (resisted) sfx.success() else sfx.tap()
             },
         )
     }
@@ -856,4 +935,35 @@ private fun UrgeSurfDialog(
             }
         },
     )
+}
+
+
+@Composable
+private fun UrgeTool(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    title: String,
+    subtitle: String,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        modifier = modifier.height(104.dp),
+    ) {
+        Column(
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
+            Text(title, style = MaterialTheme.typography.titleSmall, maxLines = 1)
+            Text(
+                subtitle,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+            )
+        }
+    }
 }

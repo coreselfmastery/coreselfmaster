@@ -177,7 +177,7 @@ class AlarmActivity : ComponentActivity() {
                 val container = (application as CoreApp).container
                 val settings = container.settingsRepository.settingsFlow.first()
                 if (settings.voiceEnabled && settings.speakAlarm) {
-                    container.coreVoice.configure(settings.voiceEnabled, settings.voiceRate)
+                    container.coreVoice.configure(settings.voiceEnabled, settings.voiceRate, settings.voicePitch)
                     val now = LocalTime.now()
                     val greeting = when (now.hour) {
                         in 4..11 -> "Good morning"
@@ -351,7 +351,7 @@ private fun AlarmRingScreen(
                 letterSpacing = 4.sp,
             )
             Text(
-                now.format(DateTimeFormatter.ofPattern("HH:mm", Locale.US)),
+                com.core.selfmastery.core.util.TimeUtils.formatHourMinute(now.hour, now.minute),
                 style = MaterialTheme.typography.displayLarge.copy(fontSize = 76.sp),
                 color = Ivory,
                 fontWeight = FontWeight.Light,

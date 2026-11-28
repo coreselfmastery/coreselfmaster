@@ -250,6 +250,68 @@ class AlarmScheduler(private val context: Context) {
             } else {
                 scheduler.cancel(ReminderType.EVENING_QUOTE)
             }
+
+            // Two five-minute deep-breathing prompts.
+            if (settings.breathingReminderEnabled) {
+                scheduler.schedule(
+                    ReminderType.BREATH_AM,
+                    ReminderPlanner.nextDailyOccurrence(now, settings.breathingReminder1Min),
+                    "Five-minute deep breathing",
+                    "",
+                )
+                scheduler.schedule(
+                    ReminderType.BREATH_PM,
+                    ReminderPlanner.nextDailyOccurrence(now, settings.breathingReminder2Min),
+                    "Five-minute deep breathing",
+                    "",
+                )
+            } else {
+                scheduler.cancel(ReminderType.BREATH_AM)
+                scheduler.cancel(ReminderType.BREATH_PM)
+            }
+
+            if (settings.mealReminderEnabled) {
+                scheduler.schedule(
+                    ReminderType.MEAL_BREAKFAST,
+                    ReminderPlanner.nextDailyOccurrence(now, settings.breakfastMin),
+                    "Breakfast",
+                    "",
+                )
+                scheduler.schedule(
+                    ReminderType.MEAL_LUNCH,
+                    ReminderPlanner.nextDailyOccurrence(now, settings.lunchMin),
+                    "Lunch",
+                    "",
+                )
+                scheduler.schedule(
+                    ReminderType.MEAL_DINNER,
+                    ReminderPlanner.nextDailyOccurrence(now, settings.dinnerMin),
+                    "Dinner",
+                    "",
+                )
+            } else {
+                scheduler.cancel(ReminderType.MEAL_BREAKFAST)
+                scheduler.cancel(ReminderType.MEAL_LUNCH)
+                scheduler.cancel(ReminderType.MEAL_DINNER)
+            }
+
+            if (settings.photoReminderEnabled) {
+                scheduler.schedule(
+                    ReminderType.MORNING_PHOTO,
+                    ReminderPlanner.nextDailyOccurrence(now, settings.morningPhotoMin),
+                    "Morning progress photo",
+                    "",
+                )
+                scheduler.schedule(
+                    ReminderType.POST_WORKOUT_PHOTO,
+                    ReminderPlanner.nextDailyOccurrence(now, settings.postWorkoutPhotoMin),
+                    "After-workout photo",
+                    "",
+                )
+            } else {
+                scheduler.cancel(ReminderType.MORNING_PHOTO)
+                scheduler.cancel(ReminderType.POST_WORKOUT_PHOTO)
+            }
         }
     }
 }
@@ -260,4 +322,11 @@ enum class ReminderType(val requestCode: Int) {
     CHECK_IN(1003),
     MORNING_QUOTE(1004),
     EVENING_QUOTE(1005),
+    BREATH_AM(1006),
+    BREATH_PM(1007),
+    MEAL_BREAKFAST(1008),
+    MEAL_LUNCH(1009),
+    MEAL_DINNER(1010),
+    MORNING_PHOTO(1011),
+    POST_WORKOUT_PHOTO(1012),
 }

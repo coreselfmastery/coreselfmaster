@@ -11,9 +11,18 @@ import java.util.Locale
 
 object TimeUtils {
     private val isoDate: DateTimeFormatter = DateTimeFormatter.ISO_LOCAL_DATE
-    private val timeFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
+    private val timeFormatter24: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
+    private val timeFormatter12: DateTimeFormatter = DateTimeFormatter.ofPattern("h:mm a", Locale.ENGLISH)
     private val dayFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("EEE d MMM", Locale.ENGLISH)
     private val fullDateFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy", Locale.ENGLISH)
+
+    /**
+     * Owner-facing time format. MainActivity updates this from settings, so
+     * every existing screen follows the 12/24-hour choice without each screen
+     * having to observe settings separately.
+     */
+    @Volatile
+    var use24Hour: Boolean = false
 
     fun todayIso(): String = LocalDate.now().format(isoDate)
 
@@ -30,7 +39,22 @@ object TimeUtils {
     fun nowMillis(): Long = System.currentTimeMillis()
 
     fun formatTime(millis: Long): String =
-        Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).format(timeFormatter)
+        Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault())
+            .format(if (use24Hour) timeFormatter24 else timeFormatter12)
+
+    fun formatHourMinute(hour: Int, minute: Int): String {
+        val normalizedHour = ((hour % 24) + 24) % 24
+        val normalizedMinute = ((minute % 60) + 60) % 60
+        if (use24Hour) {
+            return String.format(Locale.ENGLISH, "%02d:%02d", normalizedHour, normalizedMinute)
+        }
+        val suffix = if (normalizedHour < 12) "AM" else "PM"
+        val display = when (val h = normalizedHour % 12) {
+            0 -> 12
+            else -> h
+        }
+        return String.format(Locale.ENGLISH, "%d:%02d %s", display, normalizedMinute, suffix)
+    }
 
     fun formatDay(millis: Long): String =
         Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).format(dayFormatter)
@@ -39,7 +63,15 @@ object TimeUtils {
 
     fun minutesOfDayToLabel(minutes: Int): String {
         val m = ((minutes % 1440) + 1440) % 1440
-        return String.format(Locale.ENGLISH, "%02d:%02d", m / 60, m % 60)
+        return formatHourMinute(m / 60, m % 60)
+    }
+
+    /** Time-of-day context used for the adaptive home greeting and routines. */
+    fun dayPart(now: LocalDateTime = LocalDateTime.now()): String = when (now.hour) {
+        in 5..11 -> "morning"
+        in 12..16 -> "afternoon"
+        in 17..20 -> "evening"
+        else -> "night"
     }
 
     fun greetingForNow(now: LocalDateTime = LocalDateTime.now()): String {

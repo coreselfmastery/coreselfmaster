@@ -94,7 +94,7 @@ fun FrequenciesScreen(onNavigate: (String) -> Unit) {
             ScreenHeader(
                 title = "Frequencies",
                 subtitle = "Pure tones and binaural experiments.",
-                onBack = { onNavigate(com.core.selfmastery.navigation.Destinations.LIBRARY) },
+                onBack = { onNavigate(com.core.selfmastery.navigation.Destinations.BACK) },
             )
         }
 

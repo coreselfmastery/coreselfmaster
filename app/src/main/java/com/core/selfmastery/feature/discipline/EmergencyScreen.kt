@@ -70,7 +70,7 @@ fun EmergencyScreen(onNavigate: (String) -> Unit) {
             eyebrow = "EMERGENCY",
             title = "You are in control",
             subtitle = "The urge is a wave. Waves pass.",
-            onBack = { onNavigate(Destinations.DISCIPLINE) },
+            onBack = { onNavigate(com.core.selfmastery.navigation.Destinations.BACK) },
         )
 
         Spacer(Modifier.height(18.dp))

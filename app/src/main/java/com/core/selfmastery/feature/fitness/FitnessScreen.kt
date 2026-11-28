@@ -10,18 +10,30 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import kotlinx.coroutines.launch
+import androidx.compose.material.icons.outlined.LocalFireDepartment
+import androidx.compose.material.icons.outlined.SportsMartialArts
+import androidx.compose.material.icons.outlined.SportsGymnastics
+import androidx.compose.material.icons.outlined.AccessibilityNew
+import androidx.compose.material.icons.outlined.Bedtime
+import androidx.compose.material.icons.outlined.Bolt
+import androidx.compose.material.icons.automirrored.outlined.DirectionsRun
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.FitnessCenter
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Timer
+import androidx.compose.material.icons.outlined.SelfImprovement
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -64,6 +76,13 @@ class FitnessViewModel(container: AppContainer) : ViewModel() {
     }
 }
 
+private data class TrainingMode(
+    val title: String,
+    val subtitle: String,
+    val category: String,
+    val icon: androidx.compose.ui.graphics.vector.ImageVector,
+)
+
 @Composable
 fun FitnessScreen(onNavigate: (String) -> Unit) {
     val vm: FitnessViewModel = viewModel(factory = FitnessViewModel.Factory)
@@ -72,6 +91,12 @@ fun FitnessScreen(onNavigate: (String) -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
     var categoryFilter by rememberSaveable { mutableStateOf<String?>(null) }
     var difficultyFilter by rememberSaveable { mutableStateOf<String?>(null) }
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val toast = com.core.selfmastery.core.design.components.rememberCoreToast()
+    // Items before the library header: header, build card, trainer card,
+    // plans header, one item per plan, modes header, modes row.
+    val libraryIndex = 6 + Plans.ALL.size
     var expandedId by rememberSaveable { mutableStateOf<String?>(null) }
 
     val visibleExercises = ExerciseLibrary.search(query)
@@ -79,6 +104,7 @@ fun FitnessScreen(onNavigate: (String) -> Unit) {
         .filter { difficultyFilter == null || it.difficulty == difficultyFilter }
 
     LazyColumn(
+        state = listState,
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = 16.dp),
     ) {
@@ -105,6 +131,31 @@ fun FitnessScreen(onNavigate: (String) -> Unit) {
                         Text("Build & start workout", style = MaterialTheme.typography.titleMedium)
                         Text(
                             "Pick movements, set reps and rest — a guided session with a set-by-set timer.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        }
+
+        item {
+            com.core.selfmastery.core.design.components.CoreClickableCard(
+                onClick = { onNavigate(com.core.selfmastery.navigation.Destinations.TRAINER) },
+                modifier = Modifier.padding(top = 10.dp),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    com.core.selfmastery.core.design.components.IconBadge(
+                        Icons.Outlined.Timer,
+                        size = 44.dp,
+                    )
+                    Column(Modifier.weight(1f)) {
+                        Text("Trainer: counter & timers", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            "Tap-to-count reps with voice, interval rounds for HIIT and holds, and a lap stopwatch.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -144,6 +195,69 @@ fun FitnessScreen(onNavigate: (String) -> Unit) {
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.primary,
                     )
+                }
+            }
+        }
+
+        item { SectionHeader("Training modes") }
+        item {
+            val modes = listOf(
+                TrainingMode("Gym & strength", "Weights, bars, bodyweight strength", Categories.STRENGTH, Icons.Outlined.FitnessCenter),
+                TrainingMode("Calisthenics", "Push, pull and skill work with your bodyweight", Categories.CALISTHENICS, Icons.Outlined.SportsGymnastics),
+                TrainingMode("Yoga", "Flow, balance and breath", Categories.YOGA, Icons.Outlined.SelfImprovement),
+                TrainingMode("Stretching", "Mobility and recovery", Categories.STRETCHING, Icons.Outlined.AccessibilityNew),
+                TrainingMode("Combat", "Strikes, footwork and fight conditioning", Categories.COMBAT, Icons.Outlined.SportsMartialArts),
+                TrainingMode("HIIT", "Short, hard intervals that burn", Categories.HIIT, Icons.Outlined.LocalFireDepartment),
+                TrainingMode("Cardio", "Heart rate and conditioning", Categories.CARDIO, Icons.AutoMirrored.Outlined.DirectionsRun),
+                TrainingMode("Core", "Abs, obliques and stability", Categories.CORE, Icons.Outlined.Bolt),
+                TrainingMode("Recovery", "Gentle reset days", Categories.RECOVERY, Icons.Outlined.Bedtime),
+            )
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                contentPadding = PaddingValues(vertical = 2.dp),
+            ) {
+                items(modes.size) { index ->
+                    val mode = modes[index]
+                    Surface(
+                        onClick = {
+                            val selecting = categoryFilter != mode.category
+                            categoryFilter = if (selecting) mode.category else null
+                            if (selecting) {
+                                val count = ExerciseLibrary.ALL.count { it.category == mode.category }
+                                toast("$count ${mode.title} movements")
+                                scope.launch { listState.animateScrollToItem(libraryIndex) }
+                            }
+                        },
+                        shape = RoundedCornerShape(20.dp),
+                        color = if (categoryFilter == mode.category) {
+                            MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
+                        } else {
+                            MaterialTheme.colorScheme.surfaceContainer
+                        },
+                        modifier = Modifier.width(172.dp),
+                    ) {
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Icon(
+                                mode.icon,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(26.dp),
+                            )
+                            Text(mode.title, style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                mode.subtitle,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                "${ExerciseLibrary.ALL.count { it.category == mode.category }} movements",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -266,6 +380,13 @@ fun FitnessScreen(onNavigate: (String) -> Unit) {
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                             Spacer(Modifier.height(6.dp))
+                            Spacer(Modifier.height(8.dp))
+                            ExerciseDemo(
+                                exercise = exercise,
+                                modifier = Modifier.padding(vertical = 2.dp),
+                                playing = true,
+                                accent = MaterialTheme.colorScheme.primary,
+                            )
                             Text(exercise.instructions, style = MaterialTheme.typography.bodySmall)
                         } else {
                             Text(

@@ -107,7 +107,7 @@ fun VoiceConversationDialog(
 
     LaunchedEffect(Unit) {
         if (settings.voiceEnabled && settings.speakAiReplies) {
-            voice?.configure(true, settings.voiceRate)
+            voice?.configure(true, settings.voiceRate, settings.voicePitch)
             voice?.speak("Voice mode ready. Ask me anything.")
         }
     }
@@ -120,7 +120,7 @@ fun VoiceConversationDialog(
             !lastReply.isNullOrBlank() &&
             lastReply != spokenReply
         ) {
-            voice?.configure(true, settings.voiceRate)
+            voice?.configure(true, settings.voiceRate, settings.voicePitch)
             voice?.speak(lastReply)
             spokenReply = lastReply
         }

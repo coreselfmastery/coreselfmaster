@@ -112,6 +112,71 @@ class AlarmReceiver : BroadcastReceiver() {
                             text = "Did today match your standard? \"${quote.text}\" — ${quote.author}",
                         )
                     }
+                    ReminderType.BREATH_AM, ReminderType.BREATH_PM -> helper.show(
+                        id = type.requestCode,
+                        channel = NotificationHelper.CHANNEL_REMINDERS,
+                        title = "Five-minute deep breathing",
+                        text = "Give yourself five quiet minutes. Slow inhale, longer exhale.",
+                        tapRoute = "breathing?technique=box",
+                    )
+                    ReminderType.MEAL_BREAKFAST -> helper.show(
+                        id = type.requestCode,
+                        channel = NotificationHelper.CHANNEL_REMINDERS,
+                        title = "Breakfast time",
+                        text = "Fuel the morning. Log your meal and a photo if you want.",
+                        tapRoute = "nutrition",
+                    )
+                    ReminderType.MEAL_LUNCH -> helper.show(
+                        id = type.requestCode,
+                        channel = NotificationHelper.CHANNEL_REMINDERS,
+                        title = "Lunch time",
+                        text = "Eat slowly, drink water, and step away from the screen.",
+                        tapRoute = "nutrition",
+                    )
+                    ReminderType.MEAL_DINNER -> helper.show(
+                        id = type.requestCode,
+                        channel = NotificationHelper.CHANNEL_REMINDERS,
+                        title = "Dinner time",
+                        text = "Finish eating early enough to wind down well.",
+                        tapRoute = "nutrition",
+                    )
+                    ReminderType.MORNING_PHOTO -> helper.show(
+                        id = type.requestCode,
+                        channel = NotificationHelper.CHANNEL_REMINDERS,
+                        title = "Morning progress photo",
+                        text = "Take today's morning photo and log your weight.",
+                        tapRoute = "gallery",
+                    )
+                    ReminderType.POST_WORKOUT_PHOTO -> helper.show(
+                        id = type.requestCode,
+                        channel = NotificationHelper.CHANNEL_REMINDERS,
+                        title = "After-workout photo",
+                        text = "Capture the work you just did. Progress is proof.",
+                        tapRoute = "gallery",
+                    )
+                }
+
+                if (settings.speakNotifications && settings.voiceEnabled) {
+                    val spoken = when (type) {
+                        ReminderType.WATER -> "Hydration check. Time for water."
+                        ReminderType.BEDTIME -> "Bedtime is coming. Start winding down."
+                        ReminderType.CHECK_IN -> "Daily discipline check-in."
+                        ReminderType.MORNING_QUOTE -> "Morning standard. ${StoicQuotes.forDate().text}"
+                        ReminderType.EVENING_QUOTE -> "Evening review. ${StoicQuotes.forDate().text}"
+                        ReminderType.BREATH_AM, ReminderType.BREATH_PM ->
+                            "Five-minute deep breathing. Slow inhale, long exhale."
+                        ReminderType.MEAL_BREAKFAST -> "Breakfast time."
+                        ReminderType.MEAL_LUNCH -> "Lunch time."
+                        ReminderType.MEAL_DINNER -> "Dinner time."
+                        ReminderType.MORNING_PHOTO -> "Morning progress photo."
+                        ReminderType.POST_WORKOUT_PHOTO -> "After-workout progress photo."
+                    }
+                    container.coreVoice.configure(
+                        enabled = true,
+                        rate = settings.voiceRate,
+                        pitch = settings.voicePitch,
+                    )
+                    container.coreVoice.speakCue(spoken)
                 }
 
                 AlarmScheduler.rescheduleBuiltIns(appContext, settings)

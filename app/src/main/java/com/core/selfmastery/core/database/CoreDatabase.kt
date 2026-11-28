@@ -11,6 +11,7 @@ import com.core.selfmastery.core.database.dao.AlarmDao
 import com.core.selfmastery.core.database.dao.DisciplineDao
 import com.core.selfmastery.core.database.dao.FocusDao
 import com.core.selfmastery.core.database.dao.JournalDao
+import com.core.selfmastery.core.database.dao.LifeDao
 import com.core.selfmastery.core.database.dao.MealDao
 import com.core.selfmastery.core.database.dao.MusicDao
 import com.core.selfmastery.core.database.dao.NotificationLogDao
@@ -26,6 +27,8 @@ import com.core.selfmastery.core.database.entity.AlarmEntity
 import com.core.selfmastery.core.database.entity.AudioTrack
 import com.core.selfmastery.core.database.entity.DisciplineEntry
 import com.core.selfmastery.core.database.entity.FocusSessionEntity
+import com.core.selfmastery.core.database.entity.DailyMetricEntity
+import com.core.selfmastery.core.database.entity.JapaSessionEntity
 import com.core.selfmastery.core.database.entity.JournalEntry
 import com.core.selfmastery.core.database.entity.MealEntry
 import com.core.selfmastery.core.database.entity.MusicCategory
@@ -33,7 +36,9 @@ import com.core.selfmastery.core.database.entity.NotificationLogEntity
 import com.core.selfmastery.core.database.entity.Playlist
 import com.core.selfmastery.core.database.entity.PlaylistTrackCrossRef
 import com.core.selfmastery.core.database.entity.PracticeSession
+import com.core.selfmastery.core.database.entity.ProgressPhotoEntity
 import com.core.selfmastery.core.database.entity.ReminderEntity
+import com.core.selfmastery.core.database.entity.RoutineLogEntity
 import com.core.selfmastery.core.database.entity.SubtaskEntity
 import com.core.selfmastery.core.database.entity.TaskEntity
 import com.core.selfmastery.core.database.entity.TrackCategoryCrossRef
@@ -62,8 +67,12 @@ import com.core.selfmastery.core.database.entity.WorkoutSession
         AiActionEntity::class,
         NotificationLogEntity::class,
         UrgeEventEntity::class,
+        ProgressPhotoEntity::class,
+        DailyMetricEntity::class,
+        JapaSessionEntity::class,
+        RoutineLogEntity::class,
     ],
-    version = 5,
+    version = 6,
     exportSchema = false,
 )
 abstract class CoreDatabase : RoomDatabase() {
@@ -82,6 +91,7 @@ abstract class CoreDatabase : RoomDatabase() {
     abstract fun aiActionDao(): AiActionDao
     abstract fun notificationLogDao(): NotificationLogDao
     abstract fun urgeDao(): UrgeDao
+    abstract fun lifeDao(): LifeDao
 
     companion object {
 
@@ -272,9 +282,56 @@ abstract class CoreDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * v5 -> v6 (v0.9.0). Additive: progress photos, daily metrics, Japa
+         * sessions and routine checklist rows. Existing data is untouched.
+         */
+        val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `progress_photos` (" +
+                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`timestamp` INTEGER NOT NULL, `category` TEXT NOT NULL, " +
+                        "`filePath` TEXT NOT NULL, `caption` TEXT, `weightKg` REAL, `note` TEXT)"
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_progress_photos_timestamp` ON `progress_photos` (`timestamp`)"
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_progress_photos_category` ON `progress_photos` (`category`)"
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `daily_metrics` (" +
+                        "`date` TEXT PRIMARY KEY NOT NULL, `weightKg` REAL, " +
+                        "`sleepMinutes` INTEGER, `steps` INTEGER NOT NULL, " +
+                        "`mood` INTEGER, `note` TEXT, `updatedAt` INTEGER NOT NULL)"
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `japa_sessions` (" +
+                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`timestamp` INTEGER NOT NULL, `mantra` TEXT NOT NULL, " +
+                        "`count` INTEGER NOT NULL, `durationSec` INTEGER NOT NULL)"
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_japa_sessions_timestamp` ON `japa_sessions` (`timestamp`)"
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `routine_logs` (" +
+                        "`date` TEXT NOT NULL, `routineId` TEXT NOT NULL, " +
+                        "`completedAt` INTEGER NOT NULL, PRIMARY KEY(`date`, `routineId`))"
+                )
+            }
+        }
+
         fun build(context: Context): CoreDatabase =
             Room.databaseBuilder(context, CoreDatabase::class.java, "core_self_mastery.db")
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+                .addMigrations(
+                    MIGRATION_1_2,
+                    MIGRATION_2_3,
+                    MIGRATION_3_4,
+                    MIGRATION_4_5,
+                    MIGRATION_5_6,
+                )
                 .build()
     }
 }

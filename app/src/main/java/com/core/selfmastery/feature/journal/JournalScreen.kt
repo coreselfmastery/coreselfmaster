@@ -98,6 +98,7 @@ class JournalViewModel(
 @Composable
 fun JournalScreen(onNavigate: (String) -> Unit) {
     val vm: JournalViewModel = viewModel(factory = JournalViewModel.Factory)
+    val toast = com.core.selfmastery.core.design.components.rememberCoreToast()
     val entries by vm.entries.collectAsStateWithLifecycle()
     val lockEnabled by vm.lockEnabled.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -121,7 +122,7 @@ fun JournalScreen(onNavigate: (String) -> Unit) {
                     eyebrow = "JOURNAL",
                     title = "Private journal",
                     subtitle = "Written by you, for you. Encrypted on this device.",
-                    onBack = { onNavigate(com.core.selfmastery.navigation.Destinations.HOME) },
+                    onBack = { onNavigate(com.core.selfmastery.navigation.Destinations.BACK) },
                     trailing = {
                         Row {
                             IconButton(onClick = {
@@ -270,6 +271,7 @@ fun JournalScreen(onNavigate: (String) -> Unit) {
                                     Button(
                                         onClick = {
                                             vm.add(newTitle.ifBlank { null }, newText, newKind, newMood)
+                                            toast("Entry saved")
                                             newTitle = ""
                                             newText = ""
                                             newMood = null
@@ -335,6 +337,7 @@ fun JournalScreen(onNavigate: (String) -> Unit) {
             confirmButton = {
                 TextButton(onClick = {
                     vm.delete(confirmDelete!!)
+                    toast("Entry deleted")
                     confirmDelete = null
                 }) { Text("Delete", color = MaterialTheme.colorScheme.error) }
             },
