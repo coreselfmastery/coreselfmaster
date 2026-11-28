@@ -113,6 +113,7 @@ import kotlinx.coroutines.delay
 fun HomeScreen(onNavigate: (String) -> Unit) {
     val vm: HomeViewModel = viewModel(factory = HomeViewModel.Factory)
     val state by vm.uiState.collectAsStateWithLifecycle()
+    val toast = com.core.selfmastery.core.design.components.rememberCoreToast()
     var liveNow by remember { mutableStateOf(LocalDateTime.now()) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -187,7 +188,10 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
                 waterPct = (state.waterProgress * 100).toInt(),
                 seasonName = state.seasonName,
                 recentCheckIns = state.recentCheckIns,
-                onCheckIn = { vm.checkIn() },
+                onCheckIn = {
+                    vm.checkIn()
+                    toast("Checked in. Today is locked in.")
+                },
                 onOpenDiscipline = { onNavigate(Destinations.DISCIPLINE) },
             )
         }
@@ -230,7 +234,10 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
             HydrationCard(
                 waterMl = state.waterMl,
                 targetMl = state.waterTargetMl,
-                onQuickAdd = { vm.addWater(250) },
+                onQuickAdd = {
+                    vm.addWater(250)
+                    toast("+250 ml logged")
+                },
                 onOpen = { onNavigate(Destinations.HYDRATION) },
             )
         }

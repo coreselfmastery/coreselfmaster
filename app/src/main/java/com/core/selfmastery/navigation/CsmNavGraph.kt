@@ -19,9 +19,13 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
@@ -33,6 +37,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.core.selfmastery.core.design.components.LocalCoreSnackbarHost
 import com.core.selfmastery.core.design.components.rememberCoreHaptics
 import com.core.selfmastery.core.design.theme.LocalCoreMotion
 import com.core.selfmastery.feature.analytics.AnalyticsScreen
@@ -76,6 +81,7 @@ fun CsmApp(
     val showBottomBar = TopLevelDestination.entries.any { it.route == currentRoute }
     val motion = LocalCoreMotion.current
     val haptics = rememberCoreHaptics()
+    val snackbarHost = remember { SnackbarHostState() }
 
     val navigate: (String) -> Unit = { route ->
         val topLevel = Destinations.topLevel.contains(route.substringBefore('?'))
@@ -101,6 +107,7 @@ fun CsmApp(
     val exitMs = motion.ms(150)
 
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHost) },
         bottomBar = {
             if (showBottomBar) {
                 Column {
@@ -129,6 +136,7 @@ fun CsmApp(
             }
         },
     ) { padding ->
+        CompositionLocalProvider(LocalCoreSnackbarHost provides snackbarHost) {
         NavHost(
             navController = navController,
             startDestination = Destinations.HOME,
@@ -270,6 +278,7 @@ fun CsmApp(
             composable(Destinations.JAPA) {
                 JapaScreen(onNavigate = navigate)
             }
+        }
         }
     }
 }

@@ -42,6 +42,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.animation.core.Animatable
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.staticCompositionLocalOf
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -146,7 +154,7 @@ fun CoreCard(
     content: @Composable () -> Unit,
 ) {
     Card(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.coreEnter().fillMaxWidth(),
         shape = CoreCardShape,
         border = coreHairline(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
@@ -184,6 +192,7 @@ fun CoreClickableCard(
         border = coreHairline(),
         interactionSource = press.interactionSource,
         modifier = modifier
+            .coreEnter()
             .fillMaxWidth()
             .pressScale(press),
     ) {
@@ -658,4 +667,70 @@ fun CoreDivider(modifier: Modifier = Modifier) {
             .height(1.dp)
             .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
     )
+}
+
+
+// ---------------------------------------------------------------------------
+// Entrance motion + app-wide feedback
+// ---------------------------------------------------------------------------
+
+/**
+ * Gentle one-shot entrance: a short fade with a small rise. Runs on the render
+ * thread (graphicsLayer) and collapses to nothing when Reduce motion is on.
+ */
+@Composable
+fun Modifier.coreEnter(): Modifier {
+    val motion = LocalCoreMotion.current
+    val progress = remember { Animatable(if (motion.enabled) 0f else 1f) }
+    LaunchedEffect(Unit) {
+        if (motion.enabled) {
+            progress.animateTo(1f, tween(durationMillis = motion.medium, easing = motion.emphasized))
+        }
+    }
+    return this.graphicsLayer {
+        alpha = progress.value
+        translationY = (1f - progress.value) * 14.dp.toPx()
+    }
+}
+
+/** The app-wide snackbar host, installed by the app shell. Null in previews. */
+val LocalCoreSnackbarHost = staticCompositionLocalOf<SnackbarHostState?> { null }
+
+/** Shows a short confirmation so every action visibly "did something". */
+@Composable
+fun rememberCoreToast(): (String) -> Unit {
+    val host = LocalCoreSnackbarHost.current
+    val scope = rememberCoroutineScope()
+    return remember(host, scope) {
+        { message: String ->
+            if (host != null) {
+                scope.launch {
+                    host.currentSnackbarData?.dismiss()
+                    host.showSnackbar(message, duration = SnackbarDuration.Short)
+                }
+            }
+        }
+    }
+}
+
+/** Like [rememberCoreToast] but offers an action (for example Undo). */
+@Composable
+fun rememberCoreToastAction(): (String, String, () -> Unit) -> Unit {
+    val host = LocalCoreSnackbarHost.current
+    val scope = rememberCoroutineScope()
+    return remember(host, scope) {
+        { message: String, actionLabel: String, onAction: () -> Unit ->
+            if (host != null) {
+                scope.launch {
+                    host.currentSnackbarData?.dismiss()
+                    val result = host.showSnackbar(
+                        message = message,
+                        actionLabel = actionLabel,
+                        duration = SnackbarDuration.Long,
+                    )
+                    if (result == SnackbarResult.ActionPerformed) onAction()
+                }
+            }
+        }
+    }
 }
