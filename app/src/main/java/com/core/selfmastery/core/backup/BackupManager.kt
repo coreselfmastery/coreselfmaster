@@ -65,7 +65,7 @@ class BackupManager(private val context: Context, private val container: AppCont
             put("format", FORMAT)
             put("formatVersion", FORMAT_VERSION)
             put("exportedAt", System.currentTimeMillis())
-            put("appVersion", "0.9.0")
+            put("appVersion", "0.9.1")
 
             put("settings", JSONObject().apply {
                 put("onboardingComplete", settings.onboardingComplete)
