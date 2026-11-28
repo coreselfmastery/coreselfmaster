@@ -7,10 +7,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Headphones
 import androidx.compose.material.icons.outlined.Stop
 import androidx.compose.material3.Icon
@@ -94,11 +94,7 @@ fun FrequenciesScreen(onNavigate: (String) -> Unit) {
             ScreenHeader(
                 title = "Frequencies",
                 subtitle = "Pure tones and binaural experiments.",
-                trailing = {
-                    IconButton(onClick = { onNavigate(com.core.selfmastery.navigation.Destinations.LIBRARY) }) {
-                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back")
-                    }
-                },
+                onBack = { onNavigate(com.core.selfmastery.navigation.Destinations.LIBRARY) },
             )
         }
 
@@ -107,7 +103,7 @@ fun FrequenciesScreen(onNavigate: (String) -> Unit) {
                 Column {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Outlined.Headphones, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                        Spacer(Modifier.padding(6.dp))
+                        Spacer(Modifier.width(6.dp))
                         Text(
                             if (playingLabel == null) "Nothing playing" else playingLabel!!,
                             style = MaterialTheme.typography.titleMedium,

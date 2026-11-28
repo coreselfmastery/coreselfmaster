@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Pause
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Stop
@@ -19,7 +18,6 @@ import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -160,11 +158,7 @@ fun FocusScreen(onNavigate: (String) -> Unit) {
         ScreenHeader(
             title = "Focus",
             subtitle = "Deep work in blocks you choose — not forced Pomodoros.",
-            trailing = {
-                IconButton(onClick = { onNavigate(com.core.selfmastery.navigation.Destinations.HOME) }) {
-                    Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back")
-                }
-            },
+            onBack = { onNavigate(com.core.selfmastery.navigation.Destinations.HOME) },
         )
 
         CoreCard(Modifier.padding(top = 8.dp)) {

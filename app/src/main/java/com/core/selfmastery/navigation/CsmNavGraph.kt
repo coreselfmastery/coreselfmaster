@@ -1,20 +1,31 @@
 package com.core.selfmastery.navigation
 
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.dp
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -22,6 +33,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.core.selfmastery.core.design.components.rememberCoreHaptics
+import com.core.selfmastery.core.design.theme.LocalCoreMotion
 import com.core.selfmastery.feature.analytics.AnalyticsScreen
 import com.core.selfmastery.feature.breathing.BreathingScreen
 import com.core.selfmastery.feature.discipline.DisciplineScreen
@@ -41,6 +54,13 @@ import com.core.selfmastery.feature.sleep.SleepScreen
 import com.core.selfmastery.feature.tasks.TasksScreen
 import com.core.selfmastery.feature.wellness.WellnessScreen
 
+/**
+ * The app shell: a five-destination bottom bar plus the full route graph.
+ *
+ * Motion policy: screen changes use a short fade with a very small horizontal
+ * offset. It reads as "a new page slid in" without the cost of a full shared-axis
+ * transform, and it collapses to an instant cut when Reduce motion is on.
+ */
 @Composable
 fun CsmApp(
     pendingRoute: String? = null,
@@ -50,6 +70,8 @@ fun CsmApp(
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
     val showBottomBar = TopLevelDestination.entries.any { it.route == currentRoute }
+    val motion = LocalCoreMotion.current
+    val haptics = rememberCoreHaptics()
 
     val navigate: (String) -> Unit = { route ->
         val topLevel = Destinations.topLevel.contains(route.substringBefore('?'))
@@ -71,28 +93,33 @@ fun CsmApp(
         onRouteConsumed()
     }
 
+    val enterMs = motion.ms(220)
+    val exitMs = motion.ms(150)
+
     Scaffold(
         bottomBar = {
             if (showBottomBar) {
-                NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
-                    TopLevelDestination.entries.forEach { dest ->
-                        val selected = currentRoute == dest.route
-                        NavigationBarItem(
-                            selected = selected,
-                            onClick = { navigate(dest.route) },
-                            icon = {
-                                Icon(
-                                    if (selected) dest.selectedIcon else dest.unselectedIcon,
-                                    contentDescription = dest.label,
-                                )
-                            },
-                            label = { Text(dest.label) },
-                            colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = MaterialTheme.colorScheme.primary,
-                                selectedTextColor = MaterialTheme.colorScheme.primary,
-                                indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
-                            ),
-                        )
+                Column {
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(1.dp)
+                            .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
+                    )
+                    NavigationBar(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                        tonalElevation = 0.dp,
+                    ) {
+                        TopLevelDestination.entries.forEach { dest ->
+                            CoreNavItem(
+                                destination = dest,
+                                selected = currentRoute == dest.route,
+                                onClick = {
+                                    haptics.tap()
+                                    navigate(dest.route)
+                                },
+                            )
+                        }
                     }
                 }
             }
@@ -102,13 +129,21 @@ fun CsmApp(
             navController = navController,
             startDestination = Destinations.HOME,
             modifier = Modifier.padding(padding),
-            enterTransition = { fadeIn(animationSpec = tween(220)) },
-            exitTransition = { fadeOut(animationSpec = tween(160)) },
+            enterTransition = {
+                if (motion.enabled) {
+                    fadeIn(animationSpec = androidx.compose.animation.core.tween(enterMs)) +
+                        slideInHorizontally(animationSpec = androidx.compose.animation.core.tween(enterMs)) { it / 18 }
+                } else {
+                    fadeIn(animationSpec = androidx.compose.animation.core.tween(0))
+                }
+            },
+            exitTransition = {
+                fadeOut(animationSpec = androidx.compose.animation.core.tween(exitMs)) +
+                    slideOutHorizontally(animationSpec = androidx.compose.animation.core.tween(exitMs)) { -it / 18 }
+            },
         ) {
             composable(Destinations.HOME) {
-                HomeScreen(
-                    onNavigate = navigate,
-                )
+                HomeScreen(onNavigate = navigate)
             }
             composable(Destinations.DISCIPLINE) {
                 DisciplineScreen(onNavigate = navigate)
@@ -192,4 +227,46 @@ fun CsmApp(
             }
         }
     }
+}
+
+/**
+ * One bottom-bar destination. The selected icon grows slightly and uses the
+ * filled variant; the scale runs on the render thread via graphicsLayer.
+ */
+@Composable
+private fun RowScope.CoreNavItem(
+    destination: TopLevelDestination,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val motion = LocalCoreMotion.current
+    val scale by animateFloatAsState(
+        targetValue = if (selected) 1.06f else 0.94f,
+        animationSpec = motion.tweenOf(motion.short),
+        label = "navIconScale",
+    )
+    NavigationBarItem(
+        selected = selected,
+        onClick = onClick,
+        icon = {
+            Icon(
+                if (selected) destination.selectedIcon else destination.unselectedIcon,
+                contentDescription = destination.label,
+                modifier = Modifier
+                    .size(24.dp)
+                    .graphicsLayer {
+                        scaleX = scale
+                        scaleY = scale
+                    },
+            )
+        },
+        label = { Text(destination.label) },
+        colors = NavigationBarItemDefaults.colors(
+            selectedIconColor = MaterialTheme.colorScheme.primary,
+            selectedTextColor = MaterialTheme.colorScheme.primary,
+            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
+        ),
+    )
 }

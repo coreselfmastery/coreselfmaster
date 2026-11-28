@@ -156,3 +156,34 @@ outside of AI-created flows.
   different device (Keystore keys are device-bound) — both stated in the UI.
 - Location-aware features, LLM/voice/cloud providers, crossfades: still
   planned, still not faked (see v0.2.0/v0.3.0 ledgers).
+
+---
+
+# Implementation Ledger — v0.5.0 (interface & motion wave)
+
+Same honesty rules: **Device-verified** only after the owner confirms on a real
+phone. "Complete" = implemented, compiled, unit-tested where pure logic.
+
+| System | Status | Notes |
+|---|---|---|
+| Design tokens | Complete | `Color.kt` layered obsidian palette (gold identity kept); `Theme.kt` auto/dark/light + runtime accent; `Type.kt` single-family scale; new `Motion.kt` tokens and reduce-motion policy |
+| Component library | Complete | `CoreCard`, `CoreClickableCard`, `CoreHero`, `IconBadge`, `ProgressRing`, `AnimatedProgressCard`, `ScreenHeader(onBack/eyebrow)`, `SectionHeader(action)`, `StatusDot`, `CoreDivider`; existing call sites kept compatible |
+| Bottom navigation | Complete | Tonal bar with hairline, persistent tab state (`saveState`/`restoreState`), render-thread icon scale, haptic tick, motion-aware fade + tiny slide |
+| Home command center | Complete | Real-data hero (streak + milestone ring + tasks/water/days-to-go), CORE AI entry, up-next alarms/reminders, hydration, quick actions, tasks preview, stoic counsel, wind-down |
+| Discipline | Complete | Hero with milestone ring, milestone carousel, 8-week history grid, emergency card, shame-free reset flow |
+| Wellness / Library | Complete | Two-column wellness tiles and full-width sound cards; every tile is a real navigation target |
+| Fitness / Analytics / Settings / AI console | Complete | Leading back navigation standardised, accent-aware charts, horizontally scrollable accent swatches, reduce-motion switch, animated typing dots |
+| Accessibility | Complete | Reduce-motion setting (Settings → Appearance), leading back arrows, haptic tap/confirm feedback, larger touch targets |
+| Bug fixes | Complete | Zero-size `Spacer(Modifier.padding(...))` on eight screens; nested-scroll fix in Alarms and Reminders; stray Fitness back arrow and oversized button; accent-swatch row overflow |
+| Version 0.5.0 (versionCode 5) | Complete | — |
+
+Not device-verified yet: visual QA on the owner's Samsung A23, light-mode
+contrast in direct sunlight, and whether every custom accent colour stays
+legible on all surfaces.
+
+## What v0.5.0 does NOT claim
+
+- No new data features. This wave is presentation and navigation only.
+- Still 100% offline: no network permission, no cloud AI, no LLM.
+- No emulator run or screenshots. Verification was a real Gradle build
+  (`assembleDebug`), unit tests and Android lint.

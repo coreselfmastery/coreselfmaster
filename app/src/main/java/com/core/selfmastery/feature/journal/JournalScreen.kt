@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
@@ -143,14 +145,14 @@ fun JournalScreen(onNavigate: (String) -> Unit) {
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
                         )
-                        Spacer(Modifier.padding(8.dp))
+                        Spacer(Modifier.width(8.dp))
                         Text("Journal locked", style = MaterialTheme.typography.titleMedium)
                         Text(
                             "Entries are encrypted and hidden until you unlock with your fingerprint or device credential.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        Spacer(Modifier.padding(10.dp))
+                        Spacer(Modifier.height(10.dp))
                         Button(onClick = {
                             val executor = androidx.core.content.ContextCompat.getMainExecutor(context)
                             val prompt = androidx.biometric.BiometricPrompt(
@@ -193,7 +195,7 @@ fun JournalScreen(onNavigate: (String) -> Unit) {
                                     label = { Text("Title (optional)") },
                                     modifier = Modifier.fillMaxWidth(),
                                 )
-                                Spacer(Modifier.padding(4.dp))
+                                Spacer(Modifier.height(4.dp))
                                 OutlinedTextField(
                                     value = newText,
                                     onValueChange = { newText = it },
@@ -201,7 +203,7 @@ fun JournalScreen(onNavigate: (String) -> Unit) {
                                     modifier = Modifier.fillMaxWidth(),
                                     minLines = 4,
                                 )
-                                Spacer(Modifier.padding(6.dp))
+                                Spacer(Modifier.height(6.dp))
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     listOf(
                                         JournalEntry.KIND_JOURNAL to "Journal",
@@ -215,7 +217,7 @@ fun JournalScreen(onNavigate: (String) -> Unit) {
                                         )
                                     }
                                 }
-                                Spacer(Modifier.padding(6.dp))
+                                Spacer(Modifier.height(6.dp))
                                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                     Button(
                                         onClick = {

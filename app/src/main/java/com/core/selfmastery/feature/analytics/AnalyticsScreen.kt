@@ -10,12 +10,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Analytics
 import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,7 +36,6 @@ import com.core.selfmastery.core.design.components.CoreCard
 import com.core.selfmastery.core.design.components.ScreenHeader
 import com.core.selfmastery.core.design.components.SectionHeader
 import com.core.selfmastery.core.design.components.StatTile
-import com.core.selfmastery.core.design.theme.PrimaryYellow
 import com.core.selfmastery.core.util.TimeUtils
 import com.core.selfmastery.core.util.VM
 import com.core.selfmastery.di.AppContainer
@@ -119,13 +116,9 @@ fun AnalyticsScreen(onNavigate: (String) -> Unit) {
     ) {
         item {
             ScreenHeader(
-                title = "Progress",
-                subtitle = "Measured, not guessed.",
-                trailing = {
-                    IconButton(onClick = { onNavigate(com.core.selfmastery.navigation.Destinations.HOME) }) {
-                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back")
-                    }
-                },
+                eyebrow = "PROGRESS",
+                title = "Measured, not guessed",
+                onBack = { onNavigate(com.core.selfmastery.navigation.Destinations.HOME) },
             )
         }
 
@@ -171,7 +164,8 @@ fun AnalyticsScreen(onNavigate: (String) -> Unit) {
         item { SectionHeader("Discipline — last 7 days") }
         item {
             CoreCard {
-                WeekBooleanBar(values = state.disciplineBooleansWeek)
+                val accent = MaterialTheme.colorScheme.primary
+                WeekBooleanBar(values = state.disciplineBooleansWeek, accent = accent)
                 Text(
                     "${state.committedThisWeek} of 7 days committed",
                     style = MaterialTheme.typography.labelMedium,
@@ -184,7 +178,8 @@ fun AnalyticsScreen(onNavigate: (String) -> Unit) {
         item { SectionHeader("Hydration — last 7 days (liters)") }
         item {
             CoreCard {
-                WaterBars(totals = state.waterTotalsWeek)
+                val accent = MaterialTheme.colorScheme.primary
+                WaterBars(totals = state.waterTotalsWeek, accent = accent)
             }
         }
 
@@ -202,7 +197,7 @@ fun AnalyticsScreen(onNavigate: (String) -> Unit) {
 }
 
 @Composable
-private fun WeekBooleanBar(values: List<Boolean>) {
+private fun WeekBooleanBar(values: List<Boolean>, accent: androidx.compose.ui.graphics.Color) {
     Canvas(
         modifier = Modifier
             .fillMaxWidth()
@@ -213,7 +208,7 @@ private fun WeekBooleanBar(values: List<Boolean>) {
         val barWidth = (size.width - gap * (values.size - 1)) / values.size
         values.forEachIndexed { index, committed ->
             drawRoundRect(
-                color = if (committed) PrimaryYellow else PrimaryYellow.copy(alpha = 0.18f),
+                color = if (committed) accent else accent.copy(alpha = 0.18f),
                 topLeft = Offset(index * (barWidth + gap), size.height - 48f),
                 size = Size(barWidth, 48f),
                 cornerRadius = CornerRadius(10f, 10f),
@@ -223,7 +218,7 @@ private fun WeekBooleanBar(values: List<Boolean>) {
 }
 
 @Composable
-private fun WaterBars(totals: List<Int>) {
+private fun WaterBars(totals: List<Int>, accent: androidx.compose.ui.graphics.Color) {
     Canvas(
         modifier = Modifier
             .fillMaxWidth()
@@ -236,7 +231,7 @@ private fun WaterBars(totals: List<Int>) {
         totals.forEachIndexed { index, total ->
             val h = (total / max) * (size.height - 20f)
             drawRoundRect(
-                color = PrimaryYellow.copy(alpha = 0.8f),
+                color = accent.copy(alpha = 0.85f),
                 topLeft = Offset(index * (barWidth + gap), size.height - h - 8f),
                 size = Size(barWidth, h),
                 cornerRadius = CornerRadius(8f, 8f),
