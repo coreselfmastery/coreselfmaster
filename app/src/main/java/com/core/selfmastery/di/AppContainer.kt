@@ -5,6 +5,7 @@ import com.core.selfmastery.core.alarm.AlarmScheduler
 import com.core.selfmastery.core.alarm.NotificationHelper
 import com.core.selfmastery.core.audio.MusicController
 import com.core.selfmastery.core.audio.NoiseEngine
+import com.core.selfmastery.core.audio.BreathCueEngine
 import com.core.selfmastery.core.audio.ToneEngine
 import com.core.selfmastery.core.data.AlarmRepository
 import com.core.selfmastery.core.data.DisciplineRepository
@@ -16,9 +17,11 @@ import com.core.selfmastery.core.data.PracticeRepository
 import com.core.selfmastery.core.data.ReminderRepository
 import com.core.selfmastery.core.data.SettingsRepository
 import com.core.selfmastery.core.data.TaskRepository
+import com.core.selfmastery.core.data.UrgeRepository
 import com.core.selfmastery.core.data.WaterRepository
 import com.core.selfmastery.core.data.WorkoutRepository
 import com.core.selfmastery.core.database.CoreDatabase
+import com.core.selfmastery.core.voice.CoreVoice
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -60,11 +63,14 @@ class AppContainer(context: Context) {
     val alarmRepository: AlarmRepository by lazy { AlarmRepository(database.alarmDao()) }
     val reminderRepository: ReminderRepository by lazy { ReminderRepository(database.reminderDao()) }
     val focusRepository: FocusRepository by lazy { FocusRepository(database.focusDao()) }
+    val urgeRepository: UrgeRepository by lazy { UrgeRepository(database.urgeDao()) }
 
     val alarmScheduler: AlarmScheduler by lazy { AlarmScheduler(appContext) }
     val notificationHelper: NotificationHelper by lazy { NotificationHelper(appContext) }
 
     val musicController: MusicController by lazy { MusicController(appContext, appScope) }
+    val coreVoice: CoreVoice by lazy { CoreVoice(appContext) }
+    val breathCue: BreathCueEngine by lazy { BreathCueEngine() }
     val toneEngine: ToneEngine by lazy { ToneEngine() }
     val whiteNoise: NoiseEngine by lazy { NoiseEngine() }
     val pinkNoise: NoiseEngine by lazy { NoiseEngine() }

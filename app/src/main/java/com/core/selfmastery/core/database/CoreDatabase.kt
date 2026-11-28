@@ -18,6 +18,7 @@ import com.core.selfmastery.core.database.dao.PracticeDao
 import com.core.selfmastery.core.database.dao.ReminderDao
 import com.core.selfmastery.core.database.dao.SubtaskDao
 import com.core.selfmastery.core.database.dao.TaskDao
+import com.core.selfmastery.core.database.dao.UrgeDao
 import com.core.selfmastery.core.database.dao.WaterDao
 import com.core.selfmastery.core.database.dao.WorkoutDao
 import com.core.selfmastery.core.database.entity.AiActionEntity
@@ -36,6 +37,7 @@ import com.core.selfmastery.core.database.entity.ReminderEntity
 import com.core.selfmastery.core.database.entity.SubtaskEntity
 import com.core.selfmastery.core.database.entity.TaskEntity
 import com.core.selfmastery.core.database.entity.TrackCategoryCrossRef
+import com.core.selfmastery.core.database.entity.UrgeEventEntity
 import com.core.selfmastery.core.database.entity.WaterEntry
 import com.core.selfmastery.core.database.entity.WorkoutSession
 
@@ -59,8 +61,9 @@ import com.core.selfmastery.core.database.entity.WorkoutSession
         FocusSessionEntity::class,
         AiActionEntity::class,
         NotificationLogEntity::class,
+        UrgeEventEntity::class,
     ],
-    version = 4,
+    version = 5,
     exportSchema = false,
 )
 abstract class CoreDatabase : RoomDatabase() {
@@ -78,6 +81,7 @@ abstract class CoreDatabase : RoomDatabase() {
     abstract fun focusDao(): FocusDao
     abstract fun aiActionDao(): AiActionDao
     abstract fun notificationLogDao(): NotificationLogDao
+    abstract fun urgeDao(): UrgeDao
 
     companion object {
 
@@ -252,9 +256,25 @@ abstract class CoreDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * v4 -> v5 (v0.5.0 -> v0.6.0). Adds the urge journal used by the
+         * brahmacharya analytics. Purely additive; existing rows untouched.
+         */
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `urge_events` (" +
+                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`timestamp` INTEGER NOT NULL, `intensity` INTEGER NOT NULL, " +
+                        "`trigger` TEXT NOT NULL, `resisted` INTEGER NOT NULL, " +
+                        "`durationSec` INTEGER NOT NULL, `note` TEXT NOT NULL)"
+                )
+            }
+        }
+
         fun build(context: Context): CoreDatabase =
             Room.databaseBuilder(context, CoreDatabase::class.java, "core_self_mastery.db")
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                 .build()
     }
 }

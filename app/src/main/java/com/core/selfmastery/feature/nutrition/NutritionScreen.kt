@@ -35,6 +35,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.core.selfmastery.core.data.NutritionRepository
 import com.core.selfmastery.core.database.entity.MealEntry
 import com.core.selfmastery.core.design.components.CoreCard
+import com.core.selfmastery.core.design.components.ScreenHeader
 import com.core.selfmastery.core.design.components.EmptyState
 import com.core.selfmastery.core.design.components.PillChip
 import com.core.selfmastery.core.design.components.SectionHeader
@@ -94,19 +95,12 @@ fun NutritionScreen(onNavigate: (String) -> Unit) {
         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp),
     ) {
         item {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 12.dp)) {
-                IconButton(onClick = { onNavigate(com.core.selfmastery.navigation.Destinations.WELLNESS) }) {
-                    Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back")
-                }
-                Column {
-                    Text("Nutrition", style = MaterialTheme.typography.headlineSmall)
-                    Text(
-                        "Fuel the build.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
+            ScreenHeader(
+                eyebrow = "NUTRITION",
+                title = "Fuel the build",
+                subtitle = "Eat for the man you are becoming.",
+                onBack = { onNavigate(com.core.selfmastery.navigation.Destinations.WELLNESS) },
+            )
         }
 
         item {

@@ -35,7 +35,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import android.content.Intent
 import android.net.Uri
+import android.os.Build
+import android.provider.Settings
 import com.core.selfmastery.core.alarm.AlarmScheduler
 import com.core.selfmastery.core.alarm.NotificationHelper
 import com.core.selfmastery.core.backup.BackupManager
@@ -49,10 +52,12 @@ import com.core.selfmastery.core.design.components.ScreenHeader
 import com.core.selfmastery.core.design.components.SectionHeader
 import com.core.selfmastery.core.design.theme.AccentChoices
 import com.core.selfmastery.core.util.VM
+import com.core.selfmastery.core.voice.LocalCoreVoice
 import com.core.selfmastery.di.AppContainer
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -129,6 +134,17 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
     fun setWindDownLead(v: Int) = apply { it.setWindDownLeadMin(v) }
     fun setCheckInReminder(v: Boolean) = apply { it.setCheckInReminderEnabled(v) }
     fun setCheckInTime(v: Int) = apply { it.setCheckInReminderMin(v) }
+    fun setVoiceEnabled(v: Boolean) = apply { it.setVoiceEnabled(v) }
+    fun setVoiceRate(v: Float) = apply { it.setVoiceRate(v) }
+    fun setSpeakQuotes(v: Boolean) = apply { it.setSpeakQuotes(v) }
+    fun setSpeakAi(v: Boolean) = apply { it.setSpeakAiReplies(v) }
+    fun setSpeakAlarm(v: Boolean) = apply { it.setSpeakAlarm(v) }
+    fun setBreatheSound(v: Boolean) = apply { it.setBreatheSound(v) }
+    fun setMorningQuote(v: Boolean) = apply { it.setMorningQuoteEnabled(v) }
+    fun setMorningQuoteTime(v: Int) = apply { it.setMorningQuoteMin(v) }
+    fun setEveningQuote(v: Boolean) = apply { it.setEveningQuoteEnabled(v) }
+    fun setEveningQuoteTime(v: Int) = apply { it.setEveningQuoteMin(v) }
+    fun setPledge(v: String) = apply { it.setPledgeText(v) }
 
     companion object {
         val Factory = VM.factory { SettingsViewModel(it) }
@@ -144,7 +160,17 @@ fun SettingsScreen(onNavigate: (String) -> Unit) {
     val notificationLog by vm.notificationLog.collectAsStateWithLifecycle()
 
     var nameDraft by rememberSaveable { mutableStateOf<String?>(null) }
+    var pledgeDraft by rememberSaveable { mutableStateOf<String?>(null) }
     val name = nameDraft ?: s.displayName
+    val pledge = pledgeDraft ?: s.pledgeText
+    val voice = LocalCoreVoice.current
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var voiceChecked by rememberSaveable { mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        voice?.ensureReady()
+        delay(1_500)
+        voiceChecked = true
+    }
 
     val exportLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/json"),
@@ -176,6 +202,18 @@ fun SettingsScreen(onNavigate: (String) -> Unit) {
                     },
                     label = { Text("Your name (for greetings)") },
                     singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(Modifier.height(10.dp))
+                OutlinedTextField(
+                    value = pledge,
+                    onValueChange = {
+                        pledgeDraft = it
+                        vm.setPledge(it)
+                    },
+                    label = { Text("Your reason (shown on Home and Emergency)") },
+                    minLines = 2,
+                    maxLines = 4,
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
@@ -233,6 +271,75 @@ fun SettingsScreen(onNavigate: (String) -> Unit) {
             }
         }
 
+        item { SectionHeader("Voice & sound") }
+        item {
+            CoreCard {
+                Column {
+                    SettingSwitch(
+                        title = "Voice guidance",
+                        subtitle = "On-device text-to-speech. No network, no account. Used for quotes, alarms, breathing and CORE AI replies.",
+                        checked = s.voiceEnabled,
+                        onChecked = { vm.setVoiceEnabled(it) },
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Text("Voice speed", style = MaterialTheme.typography.labelLarge)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(0.8f to "Slow", 0.95f to "Natural", 1.1f to "Brisk", 1.25f to "Fast").forEach { (rate, label) ->
+                            PillChip(
+                                text = label,
+                                selected = kotlin.math.abs(s.voiceRate - rate) < 0.01f,
+                                onClick = {
+                                    vm.setVoiceRate(rate)
+                                    voice?.configure(true, rate)
+                                    voice?.speakCue("This is your voice guide.")
+                                },
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    SettingSwitch(
+                        title = "Speak stoic quotes",
+                        subtitle = "Read the daily quote when you ask.",
+                        checked = s.speakQuotes,
+                        onChecked = { vm.setSpeakQuotes(it) },
+                    )
+                    SettingSwitch(
+                        title = "Speak CORE AI replies",
+                        subtitle = "Voice mode reads answers aloud.",
+                        checked = s.speakAiReplies,
+                        onChecked = { vm.setSpeakAi(it) },
+                    )
+                    SettingSwitch(
+                        title = "Speak alarm greeting",
+                        subtitle = "Time-aware greeting and quote when the alarm rings.",
+                        checked = s.speakAlarm,
+                        onChecked = { vm.setSpeakAlarm(it) },
+                    )
+                    SettingSwitch(
+                        title = "Breathing sound",
+                        subtitle = "Soft inhale and exhale cues during sessions.",
+                        checked = s.breatheSoundEnabled,
+                        onChecked = { vm.setBreatheSound(it) },
+                    )
+                    TextButton(
+                        onClick = {
+                            voice?.configure(true, s.voiceRate)
+                            voice?.speakCue(
+                                "Discipline is a promise you keep to yourself. " +
+                                    "You have power over your mind, not outside events."
+                            )
+                        },
+                    ) { Text("Test voice") }
+                    if (voiceChecked && voice?.available == false) {
+                        Text(
+                            "No speech engine found. Install or enable a system text-to-speech engine, then reopen this screen.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                }
+            }
+        }
         item { SectionHeader("Hydration") }
         item {
             CoreCard {
@@ -346,10 +453,70 @@ fun SettingsScreen(onNavigate: (String) -> Unit) {
                 Spacer(Modifier.height(4.dp))
                 Text(
                     "Exact alarms: " + if (exact) "available" else
-                        "restricted by system — reminders still fire, with up to a few minutes drift.",
+                        "restricted by system — alarms may drift. Allow exact alarms for reliable wake-ups.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                val fullScreen = vm.notificationHelper.canUseFullScreen()
+                Text(
+                    "Full-screen alarms: " + if (fullScreen) "allowed" else
+                        "blocked by Android 14+ — the notification still rings, but the wake screen may not open automatically.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(6.dp))
+                if (!canPost) {
+                    TextButton(onClick = {
+                        val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                            .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                        runCatching { context.startActivity(intent) }
+                    }) { Text("Open notification settings") }
+                }
+                if (!exact && Build.VERSION.SDK_INT >= 31) {
+                    TextButton(onClick = {
+                        val intent = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM)
+                            .setData(Uri.parse("package:" + context.packageName))
+                        runCatching { context.startActivity(intent) }
+                    }) { Text("Allow exact alarms") }
+                }
+                if (!fullScreen && Build.VERSION.SDK_INT >= 34) {
+                    TextButton(onClick = {
+                        val intent = Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT)
+                            .setData(Uri.parse("package:" + context.packageName))
+                        runCatching { context.startActivity(intent) }
+                    }) { Text("Allow full-screen alarms") }
+                }
+                Spacer(Modifier.height(10.dp))
+                SettingSwitch(
+                    title = "Morning standard",
+                    subtitle = "A stoic quote at " + minLabel(s.morningQuoteMin),
+                    checked = s.morningQuoteEnabled,
+                    onChecked = { vm.setMorningQuote(it) },
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(6 * 60, 7 * 60, 8 * 60).forEach { time ->
+                        PillChip(
+                            text = minLabel(time),
+                            selected = s.morningQuoteMin == time,
+                            onClick = { vm.setMorningQuoteTime(time) },
+                        )
+                    }
+                }
+                SettingSwitch(
+                    title = "Evening review",
+                    subtitle = "A second quote at " + minLabel(s.eveningQuoteMin),
+                    checked = s.eveningQuoteEnabled,
+                    onChecked = { vm.setEveningQuote(it) },
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(20 * 60, 21 * 60, 22 * 60).forEach { time ->
+                        PillChip(
+                            text = minLabel(time),
+                            selected = s.eveningQuoteMin == time,
+                            onClick = { vm.setEveningQuoteTime(time) },
+                        )
+                    }
+                }
             }
         }
         item {

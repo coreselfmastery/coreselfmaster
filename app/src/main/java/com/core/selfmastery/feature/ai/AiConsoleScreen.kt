@@ -26,6 +26,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -143,6 +144,7 @@ fun AiConsoleScreen(onNavigate: (String) -> Unit) {
     var input by rememberSaveable { mutableStateOf("") }
     var agent by rememberSaveable { mutableStateOf("GENERAL") }
     var showHistory by rememberSaveable { mutableStateOf(false) }
+    var showVoice by rememberSaveable { mutableStateOf(false) }
     val selectedAgent = AiAgent.entries.firstOrNull { it.name == agent } ?: AiAgent.GENERAL
 
     val listState = rememberLazyListState()
@@ -171,8 +173,13 @@ fun AiConsoleScreen(onNavigate: (String) -> Unit) {
                     subtitle = "On-device • rule-based • private. No cloud, no pretense.",
                     onBack = { onNavigate(com.core.selfmastery.navigation.Destinations.HOME) },
                     trailing = {
-                        IconButton(onClick = { showHistory = !showHistory }) {
-                            Icon(Icons.Outlined.History, contentDescription = "Action history")
+                        Row {
+                            IconButton(onClick = { showVoice = true }) {
+                                Icon(Icons.Outlined.Mic, contentDescription = "Voice conversation")
+                            }
+                            IconButton(onClick = { showHistory = !showHistory }) {
+                                Icon(Icons.Outlined.History, contentDescription = "Action history")
+                            }
                         }
                     },
                 )
@@ -296,6 +303,16 @@ fun AiConsoleScreen(onNavigate: (String) -> Unit) {
                 }
             }
         }
+    }
+
+    if (showVoice) {
+        VoiceConversationDialog(
+            messages = messages,
+            thinking = thinking,
+            agent = selectedAgent,
+            onSend = { text -> vm.send(text, selectedAgent, onNavigate) },
+            onDismiss = { showVoice = false },
+        )
     }
 }
 

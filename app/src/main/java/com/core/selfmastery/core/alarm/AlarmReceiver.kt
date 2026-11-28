@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import com.core.selfmastery.CoreApp
 import com.core.selfmastery.core.data.AppSettings
+import com.core.selfmastery.core.util.StoicQuotes
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -29,6 +30,7 @@ class AlarmReceiver : BroadcastReceiver() {
         const val ACTION_DISMISS_ALARM = "com.core.selfmastery.action.DISMISS_ALARM"
         const val ACTION_SNOOZE_CUSTOM_REMINDER = "com.core.selfmastery.action.SNOOZE_CUSTOM_REMINDER"
         const val EXTRA_SNOOZE_MINUTES = "snooze_minutes"
+        const val EXTRA_TEST_ALARM = "test_alarm"
     }
 
     override fun onReceive(context: Context, intent: Intent) {
@@ -73,6 +75,24 @@ class AlarmReceiver : BroadcastReceiver() {
                         title = "Daily discipline check-in",
                         text = "Close the day strong — confirm your commitment.",
                     )
+                    ReminderType.MORNING_QUOTE -> {
+                        val quote = StoicQuotes.forDate()
+                        helper.show(
+                            id = type.requestCode,
+                            channel = NotificationHelper.CHANNEL_REMINDERS,
+                            title = "Morning standard",
+                            text = "\"${quote.text}\" — ${quote.author}",
+                        )
+                    }
+                    ReminderType.EVENING_QUOTE -> {
+                        val quote = StoicQuotes.forDate()
+                        helper.show(
+                            id = type.requestCode,
+                            channel = NotificationHelper.CHANNEL_REMINDERS,
+                            title = "Evening review",
+                            text = "Did today match your standard? \"${quote.text}\" — ${quote.author}",
+                        )
+                    }
                 }
 
                 AlarmScheduler.rescheduleBuiltIns(appContext, settings)
@@ -94,9 +114,11 @@ class AlarmReceiver : BroadcastReceiver() {
             try {
                 val container = (appContext as CoreApp).container
                 val alarm = container.alarmRepository.findById(alarmId) ?: return@launch
+                val isTest = intent.getBooleanExtra(EXTRA_TEST_ALARM, false)
 
                 // One-time alarm: disable after firing so it never repeats.
-                if (alarm.daysMask == 0) {
+                // A test run must never consume the real alarm.
+                if (!isTest && alarm.daysMask == 0) {
                     container.alarmRepository.setEnabled(alarmId, false)
                 }
 

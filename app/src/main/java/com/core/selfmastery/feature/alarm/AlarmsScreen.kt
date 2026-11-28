@@ -75,6 +75,9 @@ class AlarmsViewModel(container: AppContainer) : ViewModel() {
         scheduler.cancelAlarm(alarm.id)
     }
 
+    /** Fires the real alarm path in 10 seconds so the owner can trust it. */
+    fun test(alarm: AlarmEntity) = scheduler.scheduleAlarmTest(alarm.id, seconds = 10)
+
     companion object {
         val Factory = VM.factory { AlarmsViewModel(it) }
     }
@@ -135,11 +138,13 @@ fun AlarmsScreen(onNavigate: (String) -> Unit) {
                         onToggle = { vm.toggle(alarm, it) },
                         onEdit = { editing = alarm; showEditor = true },
                         onDelete = { vm.delete(alarm) },
+                        onTest = { vm.test(alarm) },
                     )
                 }
                 item {
                     Text(
-                        "Alarms ring for up to 15 minutes by default and stop on their own. " +
+                        "Tap the bell on an alarm to hear it in 10 seconds. " +
+                            "Alarms ring for up to 15 minutes by default and stop on their own. " +
                             "The emergency stop always works immediately.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -182,6 +187,7 @@ private fun AlarmRow(
     onToggle: (Boolean) -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
+    onTest: () -> Unit,
 ) {
     CoreCard(Modifier.padding(vertical = 6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -211,6 +217,9 @@ private fun AlarmRow(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+            }
+            IconButton(onClick = onTest) {
+                Icon(Icons.Outlined.Alarm, contentDescription = "Test this alarm in 10 seconds")
             }
             IconButton(onClick = onEdit) {
                 Icon(Icons.Outlined.Edit, contentDescription = "Edit alarm")

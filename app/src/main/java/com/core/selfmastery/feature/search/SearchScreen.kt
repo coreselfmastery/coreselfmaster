@@ -37,6 +37,7 @@ import com.core.selfmastery.core.database.entity.JournalEntry
 import com.core.selfmastery.core.database.entity.TaskEntity
 import com.core.selfmastery.core.database.entity.AudioTrack
 import com.core.selfmastery.core.design.components.CoreCard
+import com.core.selfmastery.core.design.components.ScreenHeader
 import com.core.selfmastery.core.design.components.EmptyState
 import com.core.selfmastery.core.util.VM
 import com.core.selfmastery.di.AppContainer
@@ -100,12 +101,12 @@ fun SearchScreen(onNavigate: (String) -> Unit) {
             .fillMaxSize()
             .padding(horizontal = 16.dp),
     ) {
-        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, modifier = Modifier.padding(top = 12.dp)) {
-            IconButton(onClick = { onNavigate(com.core.selfmastery.navigation.Destinations.HOME) }) {
-                Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back")
-            }
-            Text("Search", style = MaterialTheme.typography.headlineSmall)
-        }
+        ScreenHeader(
+            eyebrow = "SEARCH",
+            title = "Search everything",
+            subtitle = "Tasks, journal, music — one query.",
+            onBack = { onNavigate(com.core.selfmastery.navigation.Destinations.HOME) },
+        )
 
         OutlinedTextField(
             value = state.query,

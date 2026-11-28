@@ -4,12 +4,16 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.core.selfmastery.core.alarm.ReminderPlanner
 import com.core.selfmastery.core.data.AppSettings
+import com.core.selfmastery.core.data.DisciplineSeasons
 import com.core.selfmastery.core.data.DisciplineStats
+import com.core.selfmastery.core.data.UrgeAnalytics
 import com.core.selfmastery.core.data.DisciplineRepository
 import com.core.selfmastery.core.data.SettingsRepository
 import com.core.selfmastery.core.data.TaskRepository
 import com.core.selfmastery.core.data.WaterRepository
+import com.core.selfmastery.core.database.entity.DisciplineEntry
 import com.core.selfmastery.core.database.entity.TaskEntity
+import com.core.selfmastery.core.database.entity.UrgeEventEntity
 import com.core.selfmastery.core.util.TimeUtils
 import com.core.selfmastery.core.util.VM
 import com.core.selfmastery.core.util.WeekDays
@@ -44,6 +48,13 @@ data class HomeUiState(
     val bedtimeLabel: String = "",
     val nextAlarm: NextUp? = null,
     val nextReminder: NextUp? = null,
+    val seasonName: String = "Foundation",
+    val seasonMotto: String = "",
+    val seasonProgress: Float = 0f,
+    val pledge: String = "",
+    val recentCheckIns: List<Float> = emptyList(),
+    val cleanDays: Int = 0,
+    val urgesResistedRate: Float = 0f,
 ) {
     val waterProgress: Float get() = if (waterTargetMl > 0) waterMl.toFloat() / waterTargetMl else 0f
     val milestoneProgress: Float get() = DisciplineStats.milestoneProgress(streakDays, nextMilestone)
@@ -56,6 +67,8 @@ class HomeViewModel(container: AppContainer) : ViewModel() {
     private val taskRepo: TaskRepository = container.taskRepository
     private val settingsRepo: SettingsRepository = container.settingsRepository
 
+    private val urgeRepo = container.urgeRepository
+
     /** Intermediate combine of the five core flows (typed overload limit). */
     private data class Core(
         val dashboard: DisciplineStats.Dashboard,
@@ -65,20 +78,40 @@ class HomeViewModel(container: AppContainer) : ViewModel() {
         val settings: AppSettings,
     )
 
+    private data class Habits(
+        val recent: List<DisciplineEntry>,
+        val urges: List<UrgeEventEntity>,
+    )
+
+    private val coreFlow = combine(
+        disciplineRepo.observeDashboard(),
+        waterRepo.observeTodayTotal(),
+        taskRepo.observeActive(),
+        taskRepo.observeCompleted(),
+        settingsRepo.settingsFlow,
+    ) { dashboard, waterMl, active, completed, settings ->
+        Core(dashboard, waterMl, active, completed, settings)
+    }
+
+    private val habitsFlow = combine(
+        disciplineRepo.observeRecentEntries(14),
+        urgeRepo.observeRecent(60),
+    ) { entries, urges -> Habits(entries, urges) }
+
     val uiState: StateFlow<HomeUiState> = combine(
-        combine(
-            disciplineRepo.observeDashboard(),
-            waterRepo.observeTodayTotal(),
-            taskRepo.observeActive(),
-            taskRepo.observeCompleted(),
-            settingsRepo.settingsFlow,
-        ) { dashboard, waterMl, active, completed, settings ->
-            Core(dashboard, waterMl, active, completed, settings)
-        },
+        coreFlow,
         container.alarmRepository.observeEnabled(),
         container.reminderRepository.observeEnabled(),
-    ) { core, alarms, reminders ->
+        habitsFlow,
+    ) { core, alarms, reminders, habits ->
         val now = LocalDateTime.now()
+        val season = DisciplineSeasons.forStreak(core.dashboard.currentStreak)
+        val byDate = habits.recent.associateBy { it.date }
+        val lastWeek = (6 downTo 0).map { offset ->
+            val entry = byDate[LocalDate.now().minusDays(offset.toLong()).toString()]
+            if (entry?.checkedIn == true && entry.relapsed != true) 1f else 0f
+        }
+        val urgeSummary = UrgeAnalytics.summary(habits.urges)
         HomeUiState(
             greeting = TimeUtils.greetingForNow(),
             dateLabel = TimeUtils.formatFullDate(LocalDate.now()),
@@ -97,6 +130,13 @@ class HomeViewModel(container: AppContainer) : ViewModel() {
             bedtimeLabel = TimeUtils.minutesOfDayToLabel(core.settings.bedtimeMin),
             nextAlarm = alarms.mapNextAlarm(now),
             nextReminder = reminders.mapNextReminder(core.settings, now),
+            seasonName = season.name,
+            seasonMotto = season.motto,
+            seasonProgress = DisciplineSeasons.progress(core.dashboard.currentStreak),
+            pledge = core.settings.pledgeText,
+            recentCheckIns = lastWeek,
+            cleanDays = UrgeAnalytics.cleanDays(habits.urges),
+            urgesResistedRate = urgeSummary.resistedRate,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
 

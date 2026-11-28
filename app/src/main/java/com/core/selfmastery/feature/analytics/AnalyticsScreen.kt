@@ -30,8 +30,10 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.core.selfmastery.core.data.DisciplineRepository
 import com.core.selfmastery.core.data.PracticeRepository
 import com.core.selfmastery.core.data.TaskRepository
+import com.core.selfmastery.core.data.UrgeAnalytics
 import com.core.selfmastery.core.data.WaterRepository
 import com.core.selfmastery.core.data.WorkoutRepository
+import com.core.selfmastery.core.design.components.AnimatedBarChart
 import com.core.selfmastery.core.design.components.CoreCard
 import com.core.selfmastery.core.design.components.ScreenHeader
 import com.core.selfmastery.core.design.components.SectionHeader
@@ -54,6 +56,11 @@ data class AnalyticsUiState(
     val workoutCountWeek: Int = 0,
     val practiceMinutesWeek: Int = 0,
     val tasksCompletedWeek: Int = 0,
+    val urgeDays: List<Int> = emptyList(),
+    val urgesTotal: Int = 0,
+    val urgesResistedRate: Float = 0f,
+    val cleanDays: Int = 0,
+    val topTrigger: String? = null,
 )
 
 class AnalyticsViewModel(container: AppContainer) : ViewModel() {
@@ -78,7 +85,8 @@ class AnalyticsViewModel(container: AppContainer) : ViewModel() {
             WeekCore(dashboard, entries, waterWeek, workouts, practices)
         },
         container.taskRepository.observeCompleted(),
-    ) { core, completedTasks ->
+        container.urgeRepository.observeRecent(60),
+    ) { core, completedTasks, urges ->
         val weekStart = LocalDate.now().minusDays(6)
         val byDate = core.entries.associateBy { it.date }
         AnalyticsUiState(
@@ -97,6 +105,11 @@ class AnalyticsViewModel(container: AppContainer) : ViewModel() {
             workoutCountWeek = core.workouts.count { it.date >= weekStart.toString() },
             practiceMinutesWeek = core.practices.sumOf { it.durationSec } / 60,
             tasksCompletedWeek = completedTasks.count { (it.completedAt ?: 0) >= TimeUtils.startOfDayMillis(weekStart) },
+            urgeDays = UrgeAnalytics.byDay(urges, 14),
+            urgesTotal = urges.size,
+            urgesResistedRate = UrgeAnalytics.summary(urges).resistedRate,
+            cleanDays = UrgeAnalytics.cleanDays(urges),
+            topTrigger = UrgeAnalytics.summary(urges).topTrigger,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AnalyticsUiState())
 
@@ -164,8 +177,11 @@ fun AnalyticsScreen(onNavigate: (String) -> Unit) {
         item { SectionHeader("Discipline — last 7 days") }
         item {
             CoreCard {
-                val accent = MaterialTheme.colorScheme.primary
-                WeekBooleanBar(values = state.disciplineBooleansWeek, accent = accent)
+                AnimatedBarChart(
+                    values = state.disciplineBooleansWeek.map { if (it) 1f else 0f },
+                    target = 1f,
+                    barHeight = 96.dp,
+                )
                 Text(
                     "${state.committedThisWeek} of 7 days committed",
                     style = MaterialTheme.typography.labelMedium,
@@ -178,8 +194,49 @@ fun AnalyticsScreen(onNavigate: (String) -> Unit) {
         item { SectionHeader("Hydration — last 7 days (liters)") }
         item {
             CoreCard {
-                val accent = MaterialTheme.colorScheme.primary
-                WaterBars(totals = state.waterTotalsWeek, accent = accent)
+                AnimatedBarChart(
+                    values = state.waterTotalsWeek.map { it.toFloat() },
+                    barHeight = 120.dp,
+                )
+            }
+        }
+
+        item { SectionHeader("Urge control — last 14 days") }
+        item {
+            CoreCard {
+                val topTrigger = state.topTrigger
+                Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
+                    StatTile(
+                        icon = Icons.Outlined.Analytics,
+                        value = "${state.urgesTotal}",
+                        caption = "urges logged",
+                        modifier = Modifier.weight(1f),
+                    )
+                    StatTile(
+                        icon = Icons.Outlined.Analytics,
+                        value = "${(state.urgesResistedRate * 100).toInt()}%",
+                        caption = "resisted",
+                        modifier = Modifier.weight(1f),
+                    )
+                    StatTile(
+                        icon = Icons.Outlined.LocalFireDepartment,
+                        value = "${state.cleanDays}",
+                        caption = "clean days",
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                Spacer(Modifier.height(10.dp))
+                AnimatedBarChart(
+                    values = state.urgeDays.map { it.toFloat() },
+                    barHeight = 100.dp,
+                )
+                Text(
+                    if (topTrigger.isNullOrBlank()) "Log urges on Discipline to reveal patterns."
+                    else "Most common trigger: ${topTrigger.replaceFirstChar { it.uppercase() }}",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 6.dp),
+                )
             }
         }
 
@@ -192,50 +249,6 @@ fun AnalyticsScreen(onNavigate: (String) -> Unit) {
                 )
             }
             Spacer(Modifier.height(24.dp))
-        }
-    }
-}
-
-@Composable
-private fun WeekBooleanBar(values: List<Boolean>, accent: androidx.compose.ui.graphics.Color) {
-    Canvas(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(64.dp),
-    ) {
-        if (values.isEmpty()) return@Canvas
-        val gap = 10f
-        val barWidth = (size.width - gap * (values.size - 1)) / values.size
-        values.forEachIndexed { index, committed ->
-            drawRoundRect(
-                color = if (committed) accent else accent.copy(alpha = 0.18f),
-                topLeft = Offset(index * (barWidth + gap), size.height - 48f),
-                size = Size(barWidth, 48f),
-                cornerRadius = CornerRadius(10f, 10f),
-            )
-        }
-    }
-}
-
-@Composable
-private fun WaterBars(totals: List<Int>, accent: androidx.compose.ui.graphics.Color) {
-    Canvas(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(120.dp),
-    ) {
-        if (totals.isEmpty()) return@Canvas
-        val max = maxOf(totals.max().toFloat(), 1f)
-        val gap = 10f
-        val barWidth = (size.width - gap * (totals.size - 1)) / totals.size
-        totals.forEachIndexed { index, total ->
-            val h = (total / max) * (size.height - 20f)
-            drawRoundRect(
-                color = accent.copy(alpha = 0.85f),
-                topLeft = Offset(index * (barWidth + gap), size.height - h - 8f),
-                size = Size(barWidth, h),
-                cornerRadius = CornerRadius(8f, 8f),
-            )
         }
     }
 }

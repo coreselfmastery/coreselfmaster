@@ -80,19 +80,12 @@ fun SleepScreen(onNavigate: (String) -> Unit) {
         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp),
     ) {
         item {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 12.dp)) {
-                IconButton(onClick = { onNavigate(com.core.selfmastery.navigation.Destinations.WELLNESS) }) {
-                    Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back")
-                }
-                Column {
-                    Text("Sleep & recovery", style = MaterialTheme.typography.headlineSmall)
-                    Text(
-                        "Discipline is built at night.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
+            ScreenHeader(
+                eyebrow = "SLEEP",
+                title = "Sleep & recovery",
+                subtitle = "Discipline is built at night.",
+                onBack = { onNavigate(com.core.selfmastery.navigation.Destinations.WELLNESS) },
+            )
         }
 
         item {

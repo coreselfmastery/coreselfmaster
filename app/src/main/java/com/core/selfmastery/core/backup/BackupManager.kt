@@ -20,6 +20,7 @@ import com.core.selfmastery.core.database.entity.ReminderEntity
 import com.core.selfmastery.core.database.entity.SubtaskEntity
 import com.core.selfmastery.core.database.entity.TaskEntity
 import com.core.selfmastery.core.database.entity.TrackCategoryCrossRef
+import com.core.selfmastery.core.database.entity.UrgeEventEntity
 import com.core.selfmastery.core.database.entity.WaterEntry
 import com.core.selfmastery.core.database.entity.WorkoutSession
 import com.core.selfmastery.core.widget.WidgetUpdater
@@ -61,7 +62,7 @@ class BackupManager(private val context: Context, private val container: AppCont
             put("format", FORMAT)
             put("formatVersion", FORMAT_VERSION)
             put("exportedAt", System.currentTimeMillis())
-            put("appVersion", "0.4.0")
+            put("appVersion", "0.6.0")
 
             put("settings", JSONObject().apply {
                 put("displayName", settings.displayName)
@@ -70,9 +71,13 @@ class BackupManager(private val context: Context, private val container: AppCont
                 put("waterTargetMl", settings.waterTargetMl)
                 put("bedtimeMin", settings.bedtimeMin)
                 put("waketimeMin", settings.waketimeMin)
+                put("voiceEnabled", settings.voiceEnabled)
+                put("voiceRate", settings.voiceRate.toDouble())
+                put("pledgeText", settings.pledgeText)
             })
 
             put("discipline", JSONArray(db.disciplineDao().snapshot().map { it.toJson() }))
+            put("urges", JSONArray(db.urgeDao().snapshot().map { it.toJson() }))
             put("water", JSONArray(db.waterDao().snapshot().map { it.toJson() }))
             put("tasks", JSONArray(db.taskDao().snapshot().map { it.toJson() }))
             put("subtasks", JSONArray(db.subtaskDao().snapshot().map { it.toJson() }))
@@ -110,8 +115,10 @@ class BackupManager(private val context: Context, private val container: AppCont
         val alarms: Int,
         val reminders: Int,
         val focus: Int,
+        val urges: Int,
     ) {
-        val total: Int get() = tasks + water + discipline + journal + workouts + practice + meals + tracks + alarms + reminders + focus
+        val total: Int get() = tasks + water + discipline + journal + workouts + practice +
+            meals + tracks + alarms + reminders + focus + urges
     }
 
     suspend fun import(json: String): ImportResult {
@@ -141,6 +148,7 @@ class BackupManager(private val context: Context, private val container: AppCont
         val alarms = db.alarmDao().restore(root.optEntities("alarms") { alarmFromJson(it) }).count { it > 0 }
         val reminders = db.reminderDao().restore(root.optEntities("reminders") { reminderFromJson(it) }).count { it > 0 }
         val focus = db.focusDao().restore(root.optEntities("focus") { focusFromJson(it) }).count { it > 0 }
+        val urges = db.urgeDao().restore(root.optEntities("urges") { urgeEventFromJson(it) }).count { it > 0 }
 
         restoreSettings(root.optJSONObject("settings"))
 
@@ -161,6 +169,7 @@ class BackupManager(private val context: Context, private val container: AppCont
             alarms = alarms,
             reminders = reminders,
             focus = focus,
+            urges = urges,
         )
     }
 
@@ -175,6 +184,9 @@ class BackupManager(private val context: Context, private val container: AppCont
         json.optInt("waterTargetMl", -1).takeIf { it > 0 }?.let { repo.setWaterTargetMl(it) }
         json.optInt("bedtimeMin", -1).takeIf { it in 0..1439 }?.let { repo.setBedtimeMin(it) }
         json.optInt("waketimeMin", -1).takeIf { it in 0..1439 }?.let { repo.setWaketimeMin(it) }
+        json.optString("pledgeText").takeIf { it.isNotEmpty() }?.let { repo.setPledgeText(it) }
+        if (json.has("voiceEnabled")) repo.setVoiceEnabled(json.optBoolean("voiceEnabled", true))
+        json.optDouble("voiceRate", 0.0).takeIf { it in 0.5..1.6 }?.let { repo.setVoiceRate(it.toFloat()) }
     }
 }
 
@@ -193,6 +205,21 @@ private fun DisciplineEntry.toJson() = JSONObject()
     .put("date", date).put("checkedIn", checkedIn).put("relapsed", relapsed)
     .put("urgesResisted", urgesResisted).put("mood", mood ?: JSONObject.NULL)
     .put("note", note ?: JSONObject.NULL).put("updatedAt", updatedAt)
+
+private fun UrgeEventEntity.toJson() = JSONObject()
+    .put("id", id).put("timestamp", timestamp).put("intensity", intensity)
+    .put("trigger", trigger).put("resisted", resisted)
+    .put("durationSec", durationSec).put("note", note)
+
+private fun urgeEventFromJson(o: JSONObject) = UrgeEventEntity(
+    id = 0,
+    timestamp = o.optLong("timestamp", System.currentTimeMillis()),
+    intensity = o.optInt("intensity", 3).coerceIn(1, 5),
+    trigger = o.optString("trigger"),
+    resisted = o.optBoolean("resisted", true),
+    durationSec = o.optInt("durationSec", 0),
+    note = o.optString("note"),
+)
 
 private fun disciplineEntryFromJson(o: JSONObject) = DisciplineEntry(
     date = o.getString("date"),

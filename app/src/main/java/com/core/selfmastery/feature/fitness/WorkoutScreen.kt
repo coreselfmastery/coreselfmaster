@@ -8,14 +8,17 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.FitnessCenter
 import androidx.compose.material.icons.outlined.Timer
+import androidx.compose.material.icons.outlined.VolumeUp
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -42,6 +45,7 @@ import com.core.selfmastery.core.design.components.ScreenHeader
 import com.core.selfmastery.core.design.components.SectionHeader
 import com.core.selfmastery.core.util.TimeUtils
 import com.core.selfmastery.core.util.VM
+import com.core.selfmastery.core.voice.LocalCoreVoice
 import com.core.selfmastery.di.AppContainer
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -76,6 +80,7 @@ private data class SelectedExercise(val exercise: Exercise, val sets: Int, val r
 @Composable
 fun WorkoutScreen(onNavigate: (String) -> Unit) {
     val vm: WorkoutViewModel = viewModel(factory = WorkoutViewModel.Factory)
+    val voice = LocalCoreVoice.current
 
     var selectedIds by rememberSaveable { mutableStateOf("") } // comma-separated exercise ids
     val selected: List<String> = selectedIds.split(",").filter { it.isNotBlank() }
@@ -214,7 +219,13 @@ fun WorkoutScreen(onNavigate: (String) -> Unit) {
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
-                                Spacer(Modifier.height(10.dp))
+                                Spacer(Modifier.height(4.dp))
+                                ExerciseDemo(
+                                    exercise = exercise,
+                                    playing = restLeft == 0,
+                                    accent = MaterialTheme.colorScheme.primary,
+                                )
+                                Spacer(Modifier.height(4.dp))
                                 if (restLeft > 0) {
                                     Text(
                                         "Rest: ${restLeft}s",
@@ -235,7 +246,17 @@ fun WorkoutScreen(onNavigate: (String) -> Unit) {
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
-                                Spacer(Modifier.height(12.dp))
+                                TextButton(onClick = {
+                                    voice?.speakCue(
+                                        "${exercise.name}. ${exercise.defaultSets} sets of " +
+                                            "${exercise.defaultReps} reps. ${exercise.instructions}"
+                                    )
+                                }) {
+                                    Icon(Icons.Outlined.VolumeUp, contentDescription = null, modifier = Modifier.height(16.dp))
+                                    Spacer(Modifier.width(6.dp))
+                                    Text("Hear the form cue")
+                                }
+                                Spacer(Modifier.height(8.dp))
                                 Button(
                                     onClick = {
                                         if (currentSet < exercise.defaultSets) {

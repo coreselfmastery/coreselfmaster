@@ -17,6 +17,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -29,6 +30,7 @@ import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.core.selfmastery.core.data.ThemeMode
 import com.core.selfmastery.core.design.theme.CoreTheme
+import com.core.selfmastery.core.voice.LocalCoreVoice
 import com.core.selfmastery.core.widget.WidgetUpdater
 import com.core.selfmastery.navigation.CsmApp
 
@@ -78,17 +80,24 @@ class MainActivity : FragmentActivity() {
                 controller.isAppearanceLightNavigationBars = !darkTheme
             }
 
-            CoreTheme(
-                darkTheme = darkTheme,
-                accentColorHex = current.accentHex,
-                reducedMotion = current.reduceMotion,
-            ) {
-                Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    NotificationPermissionGate()
-                    CsmApp(
-                        pendingRoute = pendingRoute.value,
-                        onRouteConsumed = { pendingRoute.value = null },
-                    )
+            val voice = app.container.coreVoice
+            LaunchedEffect(current.voiceEnabled, current.voiceRate) {
+                voice.configure(current.voiceEnabled, current.voiceRate)
+            }
+
+            CompositionLocalProvider(LocalCoreVoice provides voice) {
+                CoreTheme(
+                    darkTheme = darkTheme,
+                    accentColorHex = current.accentHex,
+                    reducedMotion = current.reduceMotion,
+                ) {
+                    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                        NotificationPermissionGate()
+                        CsmApp(
+                            pendingRoute = pendingRoute.value,
+                            onRouteConsumed = { pendingRoute.value = null },
+                        )
+                    }
                 }
             }
 

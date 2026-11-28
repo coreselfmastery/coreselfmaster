@@ -344,3 +344,19 @@ data class NotificationLogEntity(
     val title: String,
     val text: String,
 )
+
+/**
+ * One urge episode. Kept separate from the daily discipline row so the owner
+ * can see patterns (time of day, trigger, intensity) without turning the
+ * daily streak into a per-minute log.
+ */
+@Entity(tableName = "urge_events")
+data class UrgeEventEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val timestamp: Long = System.currentTimeMillis(),
+    val intensity: Int = 3, // 1..5, self-reported
+    val trigger: String = "",
+    val resisted: Boolean = true,
+    val durationSec: Int = 0,
+    val note: String = "",
+)

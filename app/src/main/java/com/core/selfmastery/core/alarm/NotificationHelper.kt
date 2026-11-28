@@ -1,11 +1,15 @@
 package com.core.selfmastery.core.alarm
 
+import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.media.AudioAttributes
+import android.media.RingtoneManager
+import android.net.Uri
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -25,6 +29,8 @@ class NotificationHelper(private val context: Context) {
     companion object {
         const val CHANNEL_REMINDERS = "reminders"
         const val CHANNEL_ALARM = "alarms"
+        /** v2 exists because Android channel sound cannot be changed after creation. */
+        const val CHANNEL_ALARM_V2 = "alarms_v2"
         private const val CHANNEL_GROUP = "core_notifications"
         const val ALARM_NOTIFICATION_PREFIX = "alarm_"
     }
@@ -46,19 +52,41 @@ class NotificationHelper(private val context: Context) {
             description = "Hydration, wind-down, discipline and custom reminders"
         }
         val alarms = NotificationChannel(
-            CHANNEL_ALARM,
-            "Alarms",
+            CHANNEL_ALARM_V2,
+            "Wake alarms",
             NotificationManager.IMPORTANCE_HIGH,
         ).apply {
-            description = "High-priority wake alarms"
+            description = "High-priority wake alarms with sound and vibration"
             enableVibration(true)
-            setBypassDnd(true)
+            vibrationPattern = longArrayOf(0, 800, 400, 800, 1600)
+            setSound(
+                alarmSoundUri(),
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_ALARM)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build(),
+            )
+            lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+            setShowBadge(true)
         }
         manager.createNotificationChannel(reminders)
         manager.createNotificationChannel(alarms)
     }
 
     fun notificationsEnabled(): Boolean = NotificationManagerCompat.from(context).areNotificationsEnabled()
+
+    /** Android 14+ can withhold full-screen alarms from non-clock apps. */
+    fun canUseFullScreen(): Boolean =
+        if (Build.VERSION.SDK_INT >= 34) {
+            (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).canUseFullScreenIntent()
+        } else {
+            true
+        }
+
+    private fun alarmSoundUri(): Uri =
+        RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+            ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
+            ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
 
     fun canPostNotifications(): Boolean {
         return if (Build.VERSION.SDK_INT >= 33) {
@@ -177,13 +205,20 @@ class NotificationHelper(private val context: Context) {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 
-        val notification = NotificationCompat.Builder(context, CHANNEL_ALARM)
+        val notification = NotificationCompat.Builder(context, CHANNEL_ALARM_V2)
             .setSmallIcon(R.drawable.ic_stat_core)
             .setContentTitle(label)
             .setContentText("Wake up — tap to open")
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setSound(alarmSoundUri())
+            .setVibrate(longArrayOf(0, 800, 400, 800, 1600))
+            .setDefaults(NotificationCompat.DEFAULT_VIBRATE)
             .setOngoing(true)
+            .setOnlyAlertOnce(false)
+            .setDeleteIntent(dismissIntent)
+            .setTimeoutAfter(30 * 60_000L)
             .setFullScreenIntent(fullScreenIntent, true)
             .setContentIntent(fullScreenIntent)
             .addAction(0, "Snooze $snoozeMinutes min", snoozeIntent)
@@ -192,7 +227,7 @@ class NotificationHelper(private val context: Context) {
 
         try {
             NotificationManagerCompat.from(context).notify(alarmNotificationId(alarmId), notification)
-            logPosted(CHANNEL_ALARM, label, "Wake up — tap to open")
+            logPosted(CHANNEL_ALARM_V2, label, "Wake up — tap to open")
         } catch (_: SecurityException) {
             // Permission revoked — the activity (if foreground) still rings.
         }

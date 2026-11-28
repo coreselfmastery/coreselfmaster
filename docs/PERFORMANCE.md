@@ -45,6 +45,25 @@ The owner's phone is low-end. The rule: **more features must never mean more dra
 - Screen transitions are short fades with a tiny horizontal offset. Turning on
   Settings → Reduce motion collapses screen and component transitions to instant cuts.
 
+## v0.6.0 experience pack — cost notes
+
+- **Fitness demos** are `Canvas` line drawings. They animate only in the active
+  workout screen and freeze to a static pose during rest or when Reduce motion is on.
+  No GIF/WebP assets, no decoders, no extra APK weight.
+- **Charts** (`Sparkline`, `AnimatedBarChart`, `HeatStrip`, `AnimatedCounter`) draw once
+  per animation frame during a short reveal, then stay still. They hold no coroutines.
+- **Voice** uses the shared platform TTS engine created lazily at most once per process.
+  Speech is short and interruptible. If no engine exists the call is skipped; nothing blocks.
+- **Speech input** is opt-in (`RECORD_AUDIO`) and uses the phone's speech service with
+  `EXTRA_PREFER_OFFLINE`. The app still has no `INTERNET` permission.
+- **Home** now combines two extra flows (recent discipline entries + urge journal) through
+  a nested `combine`, so the typed 5-arity limit is respected and no polling is added.
+- **Alarm** uses `setAlarmClock` when exact alarms are allowed, which is the least costly
+  and most reliable path through Doze. The generated two-tone fallback loops in `AudioTrack`
+  MODE_STATIC, so it costs ~0 CPU after start.
+- **Urge journal** is a small additive Room table (`urge_events`), indexed by its ordered
+  query; it does not touch the daily discipline rows.
+
 ## Startup
 
 - Cold start touches only: Application → lazy container (no work) → theme → Home.
