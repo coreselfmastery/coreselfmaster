@@ -270,6 +270,9 @@ fun CsmApp(
             composable(Destinations.FOCUS) {
                 com.core.selfmastery.feature.focus.FocusScreen(onNavigate = navigate)
             }
+            composable(Destinations.TRAINER) {
+                com.core.selfmastery.feature.fitness.TrainerScreen(onNavigate = navigate)
+            }
             composable(Destinations.CORE_AI) {
                 com.core.selfmastery.feature.ai.AiConsoleScreen(onNavigate = navigate)
             }

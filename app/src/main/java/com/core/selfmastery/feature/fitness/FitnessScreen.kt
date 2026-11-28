@@ -28,6 +28,7 @@ import androidx.compose.material.icons.outlined.FitnessCenter
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material.icons.outlined.SelfImprovement
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -119,6 +120,31 @@ fun FitnessScreen(onNavigate: (String) -> Unit) {
                         Text("Build & start workout", style = MaterialTheme.typography.titleMedium)
                         Text(
                             "Pick movements, set reps and rest — a guided session with a set-by-set timer.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        }
+
+        item {
+            com.core.selfmastery.core.design.components.CoreClickableCard(
+                onClick = { onNavigate(com.core.selfmastery.navigation.Destinations.TRAINER) },
+                modifier = Modifier.padding(top = 10.dp),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    com.core.selfmastery.core.design.components.IconBadge(
+                        Icons.Outlined.Timer,
+                        size = 44.dp,
+                    )
+                    Column(Modifier.weight(1f)) {
+                        Text("Trainer: counter & timers", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            "Tap-to-count reps with voice, interval rounds for HIIT and holds, and a lap stopwatch.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
