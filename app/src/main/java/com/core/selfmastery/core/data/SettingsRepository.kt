@@ -129,6 +129,14 @@ data class AppSettings(
     val browserBlockThirdPartyCookies: Boolean = true,
     // Encrypted cloud sync: automatic daily push when enabled
     val syncAutoEnabled: Boolean = false,
+    // v1.1 wave 3
+    /** Recognition language for voice input ("" = system default). */
+    val voiceInputLanguage: String = "",
+    /** Charging announcements (plug / unplug / battery full). */
+    val chargeAlertsEnabled: Boolean = false,
+    /** Daily goals check notification (make-up-day enforcement included). */
+    val goalsReminderEnabled: Boolean = false,
+    val goalsReminderMin: Int = 20 * 60 + 30,
 ) {
     val usesDefaultHydration: Boolean get() = waterTargetMl == 2500
 }
@@ -220,6 +228,11 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         browserDoNotTrack = this[KEY_BROWSER_DNT] ?: true,
         browserBlockThirdPartyCookies = this[KEY_BROWSER_BLOCK_3P] ?: true,
         syncAutoEnabled = this[KEY_SYNC_AUTO] ?: false,
+        // v1.1 wave 3
+        voiceInputLanguage = this[KEY_VOICE_INPUT_LANGUAGE] ?: "",
+        chargeAlertsEnabled = this[KEY_CHARGE_ALERTS] ?: false,
+        goalsReminderEnabled = this[KEY_GOALS_REMINDER] ?: false,
+        goalsReminderMin = this[KEY_GOALS_REMINDER_TIME] ?: (20 * 60 + 30),
     )
 
     suspend fun setOnboardingComplete(value: Boolean) = edit { it[KEY_ONBOARDING] = value }
@@ -321,6 +334,10 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         it[KEY_VOICEPRINT_TOL] = 0f
     }
     suspend fun setBrowserAdBlock(value: Boolean) = edit { it[KEY_BROWSER_ADBLOCK] = value }
+    suspend fun setVoiceInputLanguage(value: String) = edit { it[KEY_VOICE_INPUT_LANGUAGE] = value }
+    suspend fun setChargeAlertsEnabled(value: Boolean) = edit { it[KEY_CHARGE_ALERTS] = value }
+    suspend fun setGoalsReminderEnabled(value: Boolean) = edit { it[KEY_GOALS_REMINDER] = value }
+    suspend fun setGoalsReminderMin(value: Int) = edit { it[KEY_GOALS_REMINDER_TIME] = value.coerceIn(0, 1439) }
     suspend fun setBrowserDoNotTrack(value: Boolean) = edit { it[KEY_BROWSER_DNT] = value }
     suspend fun setBrowserBlockThirdPartyCookies(value: Boolean) = edit { it[KEY_BROWSER_BLOCK_3P] = value }
     suspend fun setSyncAutoEnabled(value: Boolean) = edit { it[KEY_SYNC_AUTO] = value }
@@ -409,6 +426,10 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         private val KEY_VOICEPRINT_HZ = floatPreferencesKey("voiceprint_hz")
         private val KEY_VOICEPRINT_TOL = floatPreferencesKey("voiceprint_tol_hz")
         private val KEY_BROWSER_ADBLOCK = booleanPreferencesKey("browser_adblock")
+        private val KEY_VOICE_INPUT_LANGUAGE = stringPreferencesKey("voice_input_language")
+        private val KEY_CHARGE_ALERTS = booleanPreferencesKey("charge_alerts_enabled")
+        private val KEY_GOALS_REMINDER = booleanPreferencesKey("goals_reminder_enabled")
+        private val KEY_GOALS_REMINDER_TIME = intPreferencesKey("goals_reminder_time")
         private val KEY_BROWSER_DNT = booleanPreferencesKey("browser_dnt")
         private val KEY_BROWSER_BLOCK_3P = booleanPreferencesKey("browser_block_3p_cookies")
         private val KEY_SYNC_AUTO = booleanPreferencesKey("sync_auto_enabled")

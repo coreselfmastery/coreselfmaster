@@ -154,6 +154,21 @@ class AlarmReceiver : BroadcastReceiver() {
                         text = "Capture the work you just did. Progress is proof.",
                         tapRoute = "gallery",
                     )
+                    ReminderType.GOALS_CHECK -> {
+                        // v1.1: goals + make-up-day enforcement in one line.
+                        val summary = runCatching {
+                            container.goalRepository.dailySummary()
+                        }.getOrDefault("")
+                        if (summary.isNotBlank()) {
+                            helper.show(
+                                id = type.requestCode,
+                                channel = NotificationHelper.CHANNEL_REMINDERS,
+                                title = "Goals check — targets & streaks",
+                                text = summary,
+                                tapRoute = "goals",
+                            )
+                        }
+                    }
                 }
 
                 if (settings.speakNotifications && settings.voiceEnabled) {
@@ -170,6 +185,9 @@ class AlarmReceiver : BroadcastReceiver() {
                         ReminderType.MEAL_DINNER -> "Dinner time."
                         ReminderType.MORNING_PHOTO -> "Morning progress photo."
                         ReminderType.POST_WORKOUT_PHOTO -> "After-workout progress photo."
+                        ReminderType.GOALS_CHECK -> runCatching {
+                            container.goalRepository.dailySummary()
+                        }.getOrDefault("Goals check.").ifBlank { "Goals check." }
                     }
                     container.coreVoice.configure(
                         enabled = true,

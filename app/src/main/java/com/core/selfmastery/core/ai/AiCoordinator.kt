@@ -90,6 +90,42 @@ class AiCoordinator(private val container: AppContainer) {
 
     suspend fun readContext(): AiContext = executor.readContext()
 
+    /**
+     * THE PATTERN LEARNER — the owner's own history turned into plain-language
+     * patterns, fed to the online system prompt so CORE answers with what it
+     * learned about the owner, not generic advice.
+     */
+    private suspend fun learnedPatternLines(): List<String> = runCatching {
+        val now = System.currentTimeMillis()
+        val dayMs = 24L * 60 * 60 * 1000
+        val since = now - 60L * dayMs // last ~60 days
+        val db = container.database
+        val workouts = db.workoutDao().snapshot()
+            .sortedByDescending { it.createdAt }
+            .take(30)
+            .map { it.createdAt }
+        val water = db.waterDao().snapshot()
+            .filter { it.timestamp >= since }
+            .takeLast(400)
+            .map { it.timestamp }
+        val checkIns = db.disciplineDao().snapshot()
+            .filter { it.checkedIn && it.updatedAt >= since }
+            .takeLast(60)
+            .map { it.updatedAt }
+        val focus = db.focusDao().snapshot()
+            .takeLast(60)
+            .map { it.startedAt }
+        val insights = com.core.selfmastery.core.data.PatternLearner.learn(
+            com.core.selfmastery.core.data.PatternInput(
+                workoutAt = workouts,
+                waterAt = water,
+                checkInAt = checkIns,
+                focusAt = focus,
+            ),
+        )
+        insights.map { "- ${it.title}: ${it.detail}" }
+    }.getOrDefault(emptyList())
+
     // ------------------------------------------------------------------
     // Quota
     // ------------------------------------------------------------------
@@ -171,6 +207,12 @@ class AiCoordinator(private val container: AppContainer) {
             appendLine("- Workouts logged all-time: ${ctx.workoutCountTotal}${ctx.lastWorkoutName?.let { " (last: $it)" } ?: ""}")
             appendLine("- Focus this week: ${ctx.focusMinutesThisWeek} min; meditation/breathing this week: ${ctx.meditationMinutesThisWeek} min")
             appendLine("- Bedtime target: ${AiText.minuteToLabel(ctx.bedtimeMin)}")
+            val patterns = learnedPatternLines()
+            if (patterns.isNotEmpty()) {
+                appendLine()
+                appendLine("LEARNED PATTERNS (computed from the owner's history on-device):")
+                patterns.take(5).forEach { appendLine(it) }
+            }
             appendLine()
             appendLine("RULES:")
             appendLine("- Numbers above are real measurements; reference them, do not invent new ones.")

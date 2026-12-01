@@ -174,10 +174,217 @@ fun ToolsScreen(onNavigate: (String) -> Unit) {
         item { SectionHeader("Network tools") }
         item { NetworkToolsCard(vm) }
 
+        item { SectionHeader("CORE Shield — VPN ad-block") }
+        item { ShieldCard() }
+
+        item { SectionHeader("App limits (social-media control)") }
+        item { AppLimitsCard(container) }
+
         item { SectionHeader("Screen recorder") }
         item { ScreenRecorderCard(onNavigate) }
 
         item { Spacer(Modifier.height(24.dp)) }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// CORE Shield — the built-in VPN ad-blocker
+// ---------------------------------------------------------------------------
+
+@Composable
+private fun ShieldCard() {
+    val context = LocalContext.current
+    var running by remember { mutableStateOf(com.core.selfmastery.core.net.CoreShieldVpnService.running.get()) }
+    var notice by remember { mutableStateOf<String?>(null) }
+    var prepared by remember { mutableStateOf(com.core.selfmastery.core.net.CoreShieldVpnService.prepared(context)) }
+
+    // Refresh the running flag while this screen is open.
+    LaunchedEffect(Unit) {
+        while (true) {
+            running = com.core.selfmastery.core.net.CoreShieldVpnService.running.get()
+            kotlinx.coroutines.delay(1500)
+        }
+    }
+
+    val consentLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult(),
+    ) { result ->
+        if (result.resultCode == android.app.Activity.RESULT_OK) {
+            prepared = true
+            com.core.selfmastery.core.net.CoreShieldVpnService.start(context)
+            running = true
+        } else {
+            notice = "VPN consent declined — CORE Shield stays off."
+        }
+    }
+
+    CoreCard {
+        Icon(Icons.Outlined.Lan, null, tint = MaterialTheme.colorScheme.primary)
+        Text("Blocks ads and trackers in EVERY app on this phone", style = MaterialTheme.typography.titleMedium)
+        Text(
+            "A real Android VPN that touches only DNS: ad/tracker domains answer " +
+                "0.0.0.0 on-device, everything else goes straight to Quad9/Cloudflare. " +
+                "No proxy, no logging, no tracking — and normal traffic speed is unchanged.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        notice?.let {
+            Text(it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+        }
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(if (running) "Shield on" else "Shield off", style = MaterialTheme.typography.titleSmall)
+                Text(
+                    if (running) "System-wide ad-block active" else "Off — traffic leaves as-is",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Switch(
+                checked = running,
+                onCheckedChange = { want ->
+                    notice = null
+                    if (want) {
+                        if (prepared) {
+                            com.core.selfmastery.core.net.CoreShieldVpnService.start(context)
+                            running = true
+                        } else {
+                            runCatching {
+                                android.net.VpnService.prepare(context)
+                            }.getOrNull()?.let { consentLauncher.launch(it) }
+                                ?: run {
+                                    // Already prepared (returned null).
+                                    prepared = true
+                                    com.core.selfmastery.core.net.CoreShieldVpnService.start(context)
+                                    running = true
+                                }
+                        }
+                    } else {
+                        com.core.selfmastery.core.net.CoreShieldVpnService.stop(context)
+                        running = false
+                    }
+                },
+            )
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// App limits — social-media control
+// ---------------------------------------------------------------------------
+
+@Composable
+private fun AppLimitsCard(container: com.core.selfmastery.di.AppContainer) {
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var limits by remember { mutableStateOf<List<com.core.selfmastery.core.database.entity.AppLimitEntity>>(emptyList()) }
+    var topApps by remember { mutableStateOf<List<com.core.selfmastery.core.life.AppUsageItem>>(emptyList()) }
+    var usageAvailable by remember { mutableStateOf(false) }
+    var pickApp by remember { mutableStateOf<com.core.selfmastery.core.life.AppUsageItem?>(null) }
+    var minutes by remember { mutableStateOf("30") }
+
+    LaunchedEffect(Unit) {
+        scope.launch {
+            container.appLimitRepository.observeAll().collect { limits = it }
+        }
+    }
+    LaunchedEffect(Unit) {
+        scope.launch {
+            val summary = container.appUsageRepository.load()
+            usageAvailable = summary.available
+            topApps = summary.todayApps
+        }
+    }
+
+    CoreCard {
+        Icon(Icons.Outlined.Devices, null, tint = MaterialTheme.colorScheme.primary)
+        Text("Own your screen time", style = MaterialTheme.typography.titleMedium)
+        Text(
+            "Pick the apps that eat your day (social media first), set a daily minute " +
+                "budget, and CORE speaks up — once per app per day — when you cross it.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        limits.forEach { limit ->
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(limit.label, style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        "${limit.minutesPerDay} min/day budget",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                OutlinedButton(onClick = {
+                    scope.launch { container.appLimitRepository.remove(limit.packageName) }
+                }) { Text("Remove") }
+            }
+        }
+        if (!usageAvailable) {
+            Text(
+                "Grant Usage Access (system setting) to pick apps — the toggle is in Life → Permissions.",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        } else if (topApps.isNotEmpty()) {
+            Text(
+                "Most used today — tap to limit:",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 8.dp),
+            )
+            topApps.take(5).forEach { app ->
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(app.label, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(
+                            "${app.minutes} min today",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    OutlinedButton(onClick = { pickApp = app }) { Text("Limit") }
+                }
+            }
+        }
+    }
+
+    pickApp?.let { app ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { pickApp = null },
+            title = { Text("Daily limit — ${app.label}") },
+            text = {
+                OutlinedTextField(
+                    value = minutes,
+                    onValueChange = { minutes = it.filter { c -> c.isDigit() }.take(4) },
+                    label = { Text("Minutes per day") },
+                    singleLine = true,
+                )
+            },
+            confirmButton = {
+                Button(onClick = {
+                    val m = minutes.toIntOrNull() ?: 30
+                    scope.launch {
+                        container.appLimitRepository.set(app.packageName, app.label, m)
+                    }
+                    pickApp = null
+                }) { Text("Set limit") }
+            },
+            dismissButton = {
+                OutlinedButton(onClick = { pickApp = null }) { Text("Cancel") }
+            },
+        )
     }
 }
 

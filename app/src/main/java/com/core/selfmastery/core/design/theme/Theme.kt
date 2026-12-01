@@ -44,10 +44,10 @@ private fun buildDarkScheme(accent: Color) = darkColorScheme(
     onSecondary = MidnightBlack,
     secondaryContainer = tintOn(MutedGreen, MidnightBlack, 0.78f),
     onSecondaryContainer = lerp(MutedGreen, Color.White, 0.20f),
-    tertiary = WarmGold,
+    tertiary = SlateBlue,
     onTertiary = MidnightBlack,
-    tertiaryContainer = tintOn(WarmGold, MidnightBlack, 0.80f),
-    onTertiaryContainer = WarmGold,
+    tertiaryContainer = tintOn(SlateBlue, MidnightBlack, 0.80f),
+    onTertiaryContainer = SlateBlue,
     background = MidnightBlack,
     onBackground = TextNightPrimary,
     surface = NightSurface,
@@ -82,10 +82,10 @@ private fun buildLightScheme(accent: Color) = lightColorScheme(
     onSecondary = Color.White,
     secondaryContainer = tintOn(MutedGreen, DaySurface, 0.80f),
     onSecondaryContainer = lerp(MutedGreen, Color(0xFF0C1A0E), 0.40f),
-    tertiary = DeepGold,
+    tertiary = SteelBlue,
     onTertiary = Color.White,
-    tertiaryContainer = tintOn(WarmGold, DaySurface, 0.78f),
-    onTertiaryContainer = lerp(DeepGold, Color(0xFF1A1408), 0.20f),
+    tertiaryContainer = tintOn(SlateBlue, DaySurface, 0.78f),
+    onTertiaryContainer = lerp(SteelBlue, Color(0xFF1A1408), 0.20f),
     background = DayBackground,
     onBackground = TextDayPrimary,
     surface = DaySurface,
@@ -127,7 +127,7 @@ fun CoreTheme(
     content: @Composable () -> Unit,
 ) {
     val accent = runCatching { Color(android.graphics.Color.parseColor(accentColorHex)) }
-        .getOrDefault(PrimaryYellow)
+        .getOrDefault(CoreTeal)
     val scheme = if (darkTheme) buildDarkScheme(accent) else buildLightScheme(accent)
     val motion = CoreMotion(enabled = !reducedMotion)
 

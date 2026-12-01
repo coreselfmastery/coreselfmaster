@@ -401,6 +401,49 @@ fun LifeScreen(onNavigate: (String) -> Unit) {
                 )
             }
 
+            // v1.1: the life toolkit — vault, browser, toolbox, map, goals.
+            item { SectionHeader("Toolkit") }
+            item {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    ToolkitTile(
+                        title = "Secure Vault",
+                        subtitle = "AES-256, biometric lock",
+                        modifier = Modifier.weight(1f),
+                        onClick = { onNavigate(Destinations.VAULT) },
+                    )
+                    ToolkitTile(
+                        title = "Browser",
+                        subtitle = "Tabs, split view, ad-block",
+                        modifier = Modifier.weight(1f),
+                        onClick = { onNavigate(Destinations.BROWSER) },
+                    )
+                }
+            }
+            item {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 10.dp)) {
+                    ToolkitTile(
+                        title = "Toolbox",
+                        subtitle = "Compass, torch, network, limits",
+                        modifier = Modifier.weight(1f),
+                        onClick = { onNavigate(Destinations.TOOLS) },
+                    )
+                    ToolkitTile(
+                        title = "Map & world",
+                        subtitle = "Places, home, world clocks",
+                        modifier = Modifier.weight(1f),
+                        onClick = { onNavigate(Destinations.MAP) },
+                    )
+                }
+            }
+            item {
+                ToolkitTile(
+                    title = "Goals & streaks",
+                    subtitle = "Targets with the make-up-day rule: miss a 3-day chain and tomorrow is double or the streak resets.",
+                    onClick = { onNavigate(Destinations.GOALS) },
+                    modifier = Modifier.padding(top = 10.dp),
+                )
+            }
+
             item {
                 Text(
                     "All life data is stored in this app's private database. " +
@@ -421,6 +464,24 @@ private fun QuickStat(label: String, value: String, modifier: Modifier = Modifie
         Text(
             label,
             style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+/** v1.1 toolkit tile: one tap into vault / browser / toolbox / map / goals. */
+@Composable
+private fun ToolkitTile(
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    com.core.selfmastery.core.design.components.CoreClickableCard(onClick = onClick, modifier = modifier) {
+        Text(title, style = MaterialTheme.typography.titleMedium)
+        Text(
+            subtitle,
+            style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }

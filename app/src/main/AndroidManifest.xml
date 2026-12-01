@@ -18,9 +18,14 @@
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <!-- Optional voice input. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- v1.1 Map & world: read GPS only while the map screen is open. -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <!-- v1.0 opt-in online features: AI providers (Gemini / Grok / Z.ai / custom),
          the in-app browser, MCP tools and encrypted cloud sync. All default OFF;
          without these features enabled the app behaves exactly like before. -->
@@ -37,6 +42,8 @@
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <uses-feature android:name="android.hardware.sensor.stepcounter" android:required="false" />
     <uses-feature android:name="android.hardware.sensor.stepdetector" android:required="false" />
+    <uses-feature android:name="android.hardware.location" android:required="false" />
+    <uses-feature android:name="android.hardware.location.gps" android:required="false" />
 
     <!-- Android 11 package visibility for the on-device speech and TTS services. -->
     <queries>
@@ -99,6 +106,29 @@
             <intent-filter>
                 <action android:name="androidx.media3.session.MediaSessionService" />
             </intent-filter>
+        </service>
+
+        <!-- Private screen recording: the recording stays in app-private
+             storage and only the owner ever sees it. -->
+        <service
+            android:name=".core.tools.ScreenRecordService"
+            android:exported="false"
+            android:foregroundServiceType="mediaProjection" />
+
+        <!-- CORE Shield: the built-in VPN ad-blocker. Routes only DNS to the
+             tunnel; blocks ad/tracker domains system-wide; forwards the rest
+             to Quad9/Cloudflare. No tracking, no logging. -->
+        <service
+            android:name=".core.net.CoreShieldVpnService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse"
+            android:permission="android.permission.BIND_VPN_SERVICE">
+            <intent-filter>
+                <action android:name="android.net.VpnService" />
+            </intent-filter>
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="vpn_dns_adblock" />
         </service>
 
         <receiver

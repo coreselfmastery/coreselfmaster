@@ -43,6 +43,8 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.State
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -70,11 +72,16 @@ import com.core.selfmastery.navigation.Destinations
 import java.io.File
 
 /**
- * Local photo gallery. Camera files and picked images are copied into
- * app-private storage, so no broad gallery permission is required.
+ * Local photo gallery. The v1.1 in-app camera screen writes its capture
+ * here through nav results; picked images are copied into app-private
+ * storage, so no broad gallery permission is required.
  */
 @Composable
-fun GalleryScreen(onNavigate: (String) -> Unit) {
+fun GalleryScreen(
+    onNavigate: (String) -> Unit,
+    capturedPhotoFlow: androidx.compose.runtime.State<String> = remember { mutableStateOf("") },
+    onPhotoResultConsumed: () -> Unit = {},
+) {
     val context = LocalContext.current
     val container = (context.applicationContext as CoreApp).container
     val vm: GalleryViewModel = viewModel(factory = GalleryViewModel.Factory)
@@ -87,33 +94,17 @@ fun GalleryScreen(onNavigate: (String) -> Unit) {
 
     var showAdd by remember { mutableStateOf(false) }
     var meta by remember { mutableStateOf(AddMeta()) }
-    var pendingFile by remember { mutableStateOf<File?>(null) }
     var detail by remember { mutableStateOf<ProgressPhotoEntity?>(null) }
 
-    val cameraLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.TakePicture(),
-    ) { success ->
-        val file = pendingFile
-        if (success && file != null) {
-            vm.addCaptured(file.absolutePath, meta.category, meta.caption, meta.weightOrNull())
-        } else {
-            vm.discard(file?.absolutePath)
-        }
-        pendingFile = null
-    }
-
-    val cameraPermissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission(),
-    ) { granted ->
-        if (granted) {
-            runCatching {
-                val file = container.photoStore.newCameraFile()
-                pendingFile = file
-                cameraLauncher.launch(container.photoStore.uriFor(file))
-            }.onFailure { vm.notify("Could not open the camera.") }
-        } else {
-            vm.notify("Camera permission is needed for progress photos.")
-        }
+    // v1.1: the in-app camera returned a capture — save it with the chosen meta.
+    LaunchedEffect(Unit) {
+        snapshotFlow { capturedPhotoFlow.value }
+            .collect { path ->
+                if (path.isNotBlank()) {
+                    vm.addCaptured(path, meta.category, meta.caption, meta.weightOrNull())
+                    onPhotoResultConsumed()
+                }
+            }
     }
 
     val galleryLauncher = rememberLauncherForActivityResult(
@@ -124,23 +115,11 @@ fun GalleryScreen(onNavigate: (String) -> Unit) {
         }
     }
 
+    /** v1.1: opens the IN-APP camera screen — one process, no external camera
+     *  app, no FileProvider round-trip. This is the fix for the app closing
+     *  when take-photo was tapped on low-RAM phones. */
     fun openCamera() {
-        val granted = ContextCompat.checkSelfPermission(
-            context,
-            Manifest.permission.CAMERA,
-        ) == PackageManager.PERMISSION_GRANTED
-        if (granted) {
-            runCatching {
-                val file = container.photoStore.newCameraFile()
-                pendingFile = file
-                cameraLauncher.launch(container.photoStore.uriFor(file))
-            }.onFailure {
-                vm.discard(pendingFile?.absolutePath)
-                vm.notify("Could not open the camera.")
-            }
-        } else {
-            cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
-        }
+        onNavigate(com.core.selfmastery.navigation.Destinations.CAMERA)
     }
 
     LaunchedEffect(message) {

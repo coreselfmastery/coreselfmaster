@@ -93,6 +93,16 @@ class AppContainer(context: Context) {
     val vaultRepository: com.core.selfmastery.core.data.VaultRepository by lazy {
         com.core.selfmastery.core.data.VaultRepository(database.vaultDao(), this)
     }
+    // v1.1 wave 3 — goals with make-up-day streaks, places, app limits.
+    val goalRepository: com.core.selfmastery.core.data.GoalRepository by lazy {
+        com.core.selfmastery.core.data.GoalRepository(database.goalDao(), database.goalLogDao())
+    }
+    val placeRepository: com.core.selfmastery.core.data.PlaceRepository by lazy {
+        com.core.selfmastery.core.data.PlaceRepository(database.placeDao())
+    }
+    val appLimitRepository: com.core.selfmastery.core.data.AppLimitRepository by lazy {
+        com.core.selfmastery.core.data.AppLimitRepository(database.appLimitDao())
+    }
     val aiCoordinator: com.core.selfmastery.core.ai.AiCoordinator by lazy {
         com.core.selfmastery.core.ai.AiCoordinator(this)
     }

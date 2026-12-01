@@ -32,6 +32,12 @@ class WaterRepository(private val dao: WaterDao) {
     fun observeTodayEntries(): Flow<List<WaterEntry>> =
         dao.observeBetween(TimeUtils.startOfDayMillis(), TimeUtils.endOfDayMillis())
 
+    /** Raw entries for the last [days] days — pattern learning input. */
+    fun observeRecentEntries(days: Int = 60): Flow<List<WaterEntry>> =
+        dao.observeSince(
+            TimeUtils.startOfDayMillis(LocalDate.now().minusDays((days - 1).toLong()))
+        )
+
     suspend fun add(amountMl: Int, drinkType: String = "WATER") {
         dao.insert(
             WaterEntry(

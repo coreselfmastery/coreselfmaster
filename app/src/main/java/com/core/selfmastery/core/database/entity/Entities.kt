@@ -287,8 +287,8 @@ data class ReminderEntity(
 ) {
     companion object {
         val CATEGORIES = listOf(
-            "Hydration", "Meals", "Workout", "Meditation", "Breathing", "Sleep",
-            "Bedtime", "Wake-up", "Tasks", "Study", "Focus", "Discipline",
+            "Hydration", "Meals", "Medicine", "Workout", "Meditation", "Breathing", "Sleep",
+            "Bedtime", "Wake-up", "Hygiene", "Tasks", "Study", "Focus", "Discipline",
             "Journal", "Custom",
         )
     }

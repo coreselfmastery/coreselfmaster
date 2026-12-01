@@ -52,6 +52,19 @@ object Destinations {
     const val PERMISSIONS = "permissions"
     const val JAPA = "japa"
 
+    // v1.1 wave 3: camera capture (in-app, fixes the take-photo crash),
+    // vision rep counter, goals with make-up-day streaks, map & world.
+    const val CAMERA = "camera"
+    const val VISION_COUNT = "vision_count"
+    const val GOALS = "goals"
+    const val MAP = "map"
+
+    // v1.1 wiring fix: these screens existed but were never reachable.
+    const val TOOLS = "tools"
+    const val BROWSER = "browser"
+    const val VAULT = "vault"
+    const val CORE_SYSTEMS = "core_systems"
+
     val topLevel = listOf(HOME, DISCIPLINE, FITNESS, WELLNESS, LIFE, LIBRARY)
 
     /** Every navigable route — used to validate external (widget) launch requests. */
@@ -60,6 +73,8 @@ object Destinations {
         TASKS, JOURNAL, EMERGENCY, BREATHING, MEDITATION, HYDRATION, NUTRITION,
         SLEEP, MUSIC, ANALYTICS, SETTINGS, SEARCH, WORKOUT, SOUNDCAPES,
         FREQUENCIES, ALARMS, REMINDERS, FOCUS, CORE_AI, LIFE, GALLERY, PERMISSIONS, JAPA, TRAINER,
+        CAMERA, VISION_COUNT, GOALS, MAP,
+        TOOLS, BROWSER, VAULT, CORE_SYSTEMS,
     )
 
     fun breathing(techniqueId: String? = null): String =

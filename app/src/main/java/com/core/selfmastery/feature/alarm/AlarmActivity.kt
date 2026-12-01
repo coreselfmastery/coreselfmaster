@@ -458,7 +458,7 @@ private fun AlarmRingScreen(
     }
 }
 
-private val Gold = Color(0xFFF5C542)
+private val Gold = Color(0xFF2DD4BF)
 private val Ivory = Color(0xFFF7F2E7)
 private val Gray = Color(0xFFA8ADB8)
 
@@ -503,7 +503,7 @@ private fun ChallengeCard(challenge: String, level: Int, onSolved: () -> Unit) {
             Text(
                 problem.reveal,
                 style = MaterialTheme.typography.displaySmall,
-                color = Color(0xFFF5C542),
+                color = Color(0xFF2DD4BF),
             )
             Text(
                 "Memorise · hiding in ${revealLeft}s",
@@ -514,7 +514,7 @@ private fun ChallengeCard(challenge: String, level: Int, onSolved: () -> Unit) {
             Text(
                 problem.prompt,
                 style = MaterialTheme.typography.headlineSmall,
-                color = Color(0xFFF5C542),
+                color = Color(0xFF2DD4BF),
                 textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(12.dp))
@@ -551,7 +551,7 @@ private fun ChallengeCard(challenge: String, level: Int, onSolved: () -> Unit) {
                     answer = ""
                 }
             },
-            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF5C542)),
+            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2DD4BF)),
         ) { Text("Check", color = Color(0xFF101114)) }
         Spacer(Modifier.height(6.dp))
         Text(

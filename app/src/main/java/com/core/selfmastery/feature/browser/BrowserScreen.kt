@@ -41,6 +41,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -115,7 +116,14 @@ object AdBlockList {
 
     fun isBlocked(url: String): Boolean {
         val host = runCatching { java.net.URI(url).host?.lowercase() }.getOrNull() ?: return false
-        return HOSTS.any { host == it || host.endsWith(".$it") }
+        return isHostBlocked(host)
+    }
+
+    /** Plain-hostname check — used by both the browser and the CORE Shield VPN. */
+    fun isHostBlocked(host: String): Boolean {
+        val h = host.lowercase().trim().removeSuffix(".")
+        if (h.isBlank()) return false
+        return HOSTS.any { h == it || h.endsWith(".$it") }
     }
 }
 
@@ -372,6 +380,28 @@ fun BrowserScreen(onNavigate: (String) -> Unit) {
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+            // CORE Shield: system-wide ad-block VPN, one tap away.
+            val shieldOn = com.core.selfmastery.core.net.CoreShieldVpnService.running.get()
+            TextButton(
+                onClick = {
+                    if (shieldOn) {
+                        com.core.selfmastery.core.net.CoreShieldVpnService.stop(context)
+                    } else {
+                        runCatching { android.net.VpnService.prepare(context) }
+                            .getOrNull()
+                            ?.let { runCatching { context.startActivity(it) } }
+                            ?: run {
+                                com.core.selfmastery.core.net.CoreShieldVpnService.start(context)
+                            }
+                    }
+                },
+            ) {
+                Text(
+                    if (shieldOn) "Shield on" else "Shield off",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (shieldOn) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }
