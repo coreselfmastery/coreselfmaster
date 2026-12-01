@@ -21,7 +21,7 @@ data class WidgetSnapshot(
     val waterTargetMl: Int = 2500,
     val streakDays: Int = 0,
     val checkedInToday: Boolean = false,
-    val accentHex: String = "#F5C542",
+    val accentHex: String = "#2DD4BF",
 ) {
     data class NextAlarm(
         val label: String,

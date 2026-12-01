@@ -7,42 +7,58 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.core.selfmastery.core.database.dao.AiActionDao
+import com.core.selfmastery.core.database.dao.AiUsageDao
 import com.core.selfmastery.core.database.dao.AlarmDao
+import com.core.selfmastery.core.database.dao.AppLimitDao
+import com.core.selfmastery.core.database.dao.BodyLogDao
 import com.core.selfmastery.core.database.dao.DisciplineDao
 import com.core.selfmastery.core.database.dao.FocusDao
+import com.core.selfmastery.core.database.dao.GoalDao
+import com.core.selfmastery.core.database.dao.GoalLogDao
 import com.core.selfmastery.core.database.dao.JournalDao
 import com.core.selfmastery.core.database.dao.LifeDao
 import com.core.selfmastery.core.database.dao.MealDao
 import com.core.selfmastery.core.database.dao.MusicDao
 import com.core.selfmastery.core.database.dao.NotificationLogDao
+import com.core.selfmastery.core.database.dao.PlaceDao
 import com.core.selfmastery.core.database.dao.PracticeDao
 import com.core.selfmastery.core.database.dao.ReminderDao
+import com.core.selfmastery.core.database.dao.SmokeFreeDao
 import com.core.selfmastery.core.database.dao.SubtaskDao
 import com.core.selfmastery.core.database.dao.TaskDao
 import com.core.selfmastery.core.database.dao.UrgeDao
+import com.core.selfmastery.core.database.dao.VaultDao
 import com.core.selfmastery.core.database.dao.WaterDao
 import com.core.selfmastery.core.database.dao.WorkoutDao
 import com.core.selfmastery.core.database.entity.AiActionEntity
+import com.core.selfmastery.core.database.entity.AiUsageEntity
 import com.core.selfmastery.core.database.entity.AlarmEntity
+import com.core.selfmastery.core.database.entity.AppLimitEntity
 import com.core.selfmastery.core.database.entity.AudioTrack
+import com.core.selfmastery.core.database.entity.BodyLogEntity
 import com.core.selfmastery.core.database.entity.DisciplineEntry
 import com.core.selfmastery.core.database.entity.FocusSessionEntity
+import com.core.selfmastery.core.database.entity.GoalEntity
+import com.core.selfmastery.core.database.entity.GoalLogEntity
 import com.core.selfmastery.core.database.entity.DailyMetricEntity
 import com.core.selfmastery.core.database.entity.JapaSessionEntity
 import com.core.selfmastery.core.database.entity.JournalEntry
 import com.core.selfmastery.core.database.entity.MealEntry
 import com.core.selfmastery.core.database.entity.MusicCategory
 import com.core.selfmastery.core.database.entity.NotificationLogEntity
+import com.core.selfmastery.core.database.entity.PlaceVisitEntity
 import com.core.selfmastery.core.database.entity.Playlist
 import com.core.selfmastery.core.database.entity.PlaylistTrackCrossRef
 import com.core.selfmastery.core.database.entity.PracticeSession
 import com.core.selfmastery.core.database.entity.ProgressPhotoEntity
 import com.core.selfmastery.core.database.entity.ReminderEntity
 import com.core.selfmastery.core.database.entity.RoutineLogEntity
+import com.core.selfmastery.core.database.entity.SmokeFreeEntity
 import com.core.selfmastery.core.database.entity.SubtaskEntity
 import com.core.selfmastery.core.database.entity.TaskEntity
 import com.core.selfmastery.core.database.entity.TrackCategoryCrossRef
 import com.core.selfmastery.core.database.entity.UrgeEventEntity
+import com.core.selfmastery.core.database.entity.VaultEntry
 import com.core.selfmastery.core.database.entity.WaterEntry
 import com.core.selfmastery.core.database.entity.WorkoutSession
 
@@ -71,8 +87,16 @@ import com.core.selfmastery.core.database.entity.WorkoutSession
         DailyMetricEntity::class,
         JapaSessionEntity::class,
         RoutineLogEntity::class,
+        VaultEntry::class,
+        BodyLogEntity::class,
+        SmokeFreeEntity::class,
+        AiUsageEntity::class,
+        GoalEntity::class,
+        GoalLogEntity::class,
+        PlaceVisitEntity::class,
+        AppLimitEntity::class,
     ],
-    version = 6,
+    version = 8,
     exportSchema = false,
 )
 abstract class CoreDatabase : RoomDatabase() {
@@ -92,6 +116,14 @@ abstract class CoreDatabase : RoomDatabase() {
     abstract fun notificationLogDao(): NotificationLogDao
     abstract fun urgeDao(): UrgeDao
     abstract fun lifeDao(): LifeDao
+    abstract fun vaultDao(): VaultDao
+    abstract fun bodyLogDao(): BodyLogDao
+    abstract fun smokeFreeDao(): SmokeFreeDao
+    abstract fun aiUsageDao(): AiUsageDao
+    abstract fun goalDao(): GoalDao
+    abstract fun goalLogDao(): GoalLogDao
+    abstract fun placeDao(): PlaceDao
+    abstract fun appLimitDao(): AppLimitDao
 
     companion object {
 
@@ -323,6 +355,91 @@ abstract class CoreDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * v6 -> v7 (v1.0.0 The All-Rounder). Additive: encrypted vault entries,
+         * body elimination logs and smoke-free day rows. Existing data untouched.
+         */
+        val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `vault_entries` (" +
+                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`category` TEXT NOT NULL, `title` TEXT NOT NULL, `username` TEXT NOT NULL, " +
+                        "`secretEnc` TEXT NOT NULL, `url` TEXT NOT NULL, `notesEnc` TEXT NOT NULL, " +
+                        "`favorite` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL)"
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_vault_entries_category` ON `vault_entries` (`category`)"
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `body_logs` (" +
+                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`timestamp` INTEGER NOT NULL, `kind` TEXT NOT NULL, `bristol` INTEGER)"
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_body_logs_timestamp` ON `body_logs` (`timestamp`)"
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `smoke_free_days` (" +
+                        "`date` TEXT PRIMARY KEY NOT NULL, `smokeFree` INTEGER NOT NULL, " +
+                        "`cigarettesSmoked` INTEGER NOT NULL, `note` TEXT NOT NULL, " +
+                        "`updatedAt` INTEGER NOT NULL)"
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `ai_usage` (" +
+                        "`date` TEXT PRIMARY KEY NOT NULL, `provider` TEXT NOT NULL, " +
+                        "`requests` INTEGER NOT NULL, `inputTokens` INTEGER NOT NULL, " +
+                        "`outputTokens` INTEGER NOT NULL)"
+                )
+            }
+        }
+
+        /**
+         * v7 -> v8 (v1.1.0 wave 3). Additive: goals with logs (make-up-day
+         * streak engine), saved places for the map, per-app daily limits.
+         */
+        val MIGRATION_7_8 = object : Migration(7, 8) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `goals` (" +
+                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`title` TEXT NOT NULL, `unit` TEXT NOT NULL, " +
+                        "`dailyTarget` INTEGER NOT NULL, `builtin` INTEGER NOT NULL, " +
+                        "`archived` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL)"
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `goal_logs` (" +
+                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`goalId` INTEGER NOT NULL, `date` TEXT NOT NULL, " +
+                        "`amount` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL, " +
+                        "FOREIGN KEY(`goalId`) REFERENCES `goals`(`id`) " +
+                        "ON UPDATE NO ACTION ON DELETE CASCADE )"
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_goal_logs_goalId` ON `goal_logs` (`goalId`)"
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_goal_logs_date` ON `goal_logs` (`date`)"
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `place_visits` (" +
+                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`timestamp` INTEGER NOT NULL, `label` TEXT NOT NULL, " +
+                        "`latitude` REAL NOT NULL, `longitude` REAL NOT NULL, " +
+                        "`isHome` INTEGER NOT NULL)"
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_place_visits_timestamp` ON `place_visits` (`timestamp`)"
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `app_limits` (" +
+                        "`packageName` TEXT PRIMARY KEY NOT NULL, " +
+                        "`label` TEXT NOT NULL, `minutesPerDay` INTEGER NOT NULL, " +
+                        "`lastNudgeDate` TEXT NOT NULL)"
+                )
+            }
+        }
+
         fun build(context: Context): CoreDatabase =
             Room.databaseBuilder(context, CoreDatabase::class.java, "core_self_mastery.db")
                 .addMigrations(
@@ -331,6 +448,8 @@ abstract class CoreDatabase : RoomDatabase() {
                     MIGRATION_3_4,
                     MIGRATION_4_5,
                     MIGRATION_5_6,
+                    MIGRATION_6_7,
+                    MIGRATION_7_8,
                 )
                 .build()
     }

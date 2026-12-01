@@ -47,6 +47,7 @@ import java.time.LocalDate
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
 data class AnalyticsUiState(
@@ -88,10 +89,22 @@ class AnalyticsViewModel(container: AppContainer) : ViewModel() {
         ) { dashboard, entries, waterWeek, workouts, practices ->
             WeekCore(dashboard, entries, waterWeek, workouts, practices)
         },
-        container.taskRepository.observeCompleted(),
-        container.urgeRepository.observeRecent(60),
-        container.focusRepository.observeSince(TimeUtils.startOfDayMillis(LocalDate.now().minusDays(6))),
-    ) { core, completedTasks, urges, focusSessions ->
+        combine(
+            container.taskRepository.observeCompleted(),
+            container.urgeRepository.observeRecent(60),
+            container.focusRepository.observeSince(TimeUtils.startOfDayMillis(LocalDate.now().minusDays(6))),
+        ) { completedTasks, urges, focusSessions ->
+            Triple(completedTasks, urges, focusSessions)
+        },
+        container.waterRepository.observeRecentEntries(60),
+    ) { core, weekExtra, waterRecent ->
+        val (completedTasks, urges, focusSessions) = weekExtra
+        latestPatternInput = com.core.selfmastery.core.data.PatternInput(
+            workoutAt = core.workouts.map { it.createdAt },
+            waterAt = waterRecent.map { it.timestamp },
+            checkInAt = core.entries.filter { it.checkedIn }.map { it.updatedAt },
+            focusAt = focusSessions.map { it.startedAt },
+        )
         val weekStart = LocalDate.now().minusDays(6)
         val byDate = core.entries.associateBy { it.date }
         AnalyticsUiState(
@@ -120,6 +133,14 @@ class AnalyticsViewModel(container: AppContainer) : ViewModel() {
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AnalyticsUiState())
 
+    /** v1.1 learned patterns — history turned into readable habits.
+     *  Re-learned from the latest raw data snapshot whenever data changes. */
+    private var latestPatternInput = com.core.selfmastery.core.data.PatternInput()
+
+    val patterns: StateFlow<List<com.core.selfmastery.core.data.PatternInsight>> = uiState
+        .map { com.core.selfmastery.core.data.PatternLearner.learn(latestPatternInput) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
     companion object {
         val Factory = VM.factory { AnalyticsViewModel(it) }
     }
@@ -129,6 +150,7 @@ class AnalyticsViewModel(container: AppContainer) : ViewModel() {
 fun AnalyticsScreen(onNavigate: (String) -> Unit) {
     val vm: AnalyticsViewModel = viewModel(factory = AnalyticsViewModel.Factory)
     val state by vm.uiState.collectAsStateWithLifecycle()
+    val patterns by vm.patterns.collectAsStateWithLifecycle()
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -230,6 +252,27 @@ fun AnalyticsScreen(onNavigate: (String) -> Unit) {
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                }
+            }
+
+            // v1.1: learned patterns from the owner's own history.
+            if (patterns.isNotEmpty()) {
+                Spacer(Modifier.height(16.dp))
+                SectionHeader("Learned patterns")
+                CoreCard {
+                    patterns.forEachIndexed { index, insight ->
+                        if (index > 0) Spacer(Modifier.height(12.dp))
+                        Text(
+                            insight.title,
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                        Text(
+                            insight.detail,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
         }

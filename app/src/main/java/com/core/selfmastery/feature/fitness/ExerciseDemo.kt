@@ -55,7 +55,7 @@ fun ExerciseDemo(
     exercise: Exercise,
     modifier: Modifier = Modifier,
     playing: Boolean = true,
-    accent: Color = Color(0xFFF5C542),
+    accent: Color = Color(0xFF2DD4BF),
 ) {
     val motion = LocalCoreMotion.current
     val transition = rememberInfiniteTransition(label = "exerciseDemo")

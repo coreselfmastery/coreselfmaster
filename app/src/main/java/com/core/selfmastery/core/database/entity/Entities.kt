@@ -287,8 +287,8 @@ data class ReminderEntity(
 ) {
     companion object {
         val CATEGORIES = listOf(
-            "Hydration", "Meals", "Workout", "Meditation", "Breathing", "Sleep",
-            "Bedtime", "Wake-up", "Tasks", "Study", "Focus", "Discipline",
+            "Hydration", "Meals", "Medicine", "Workout", "Meditation", "Breathing", "Sleep",
+            "Bedtime", "Wake-up", "Hygiene", "Tasks", "Study", "Focus", "Discipline",
             "Journal", "Custom",
         )
     }
@@ -478,3 +478,100 @@ object Routines {
         ),
     )
 }
+
+// ---------------------------------------------------------------------------
+// v1.0 — The All-Rounder additions
+// ---------------------------------------------------------------------------
+
+/** Vault categories. */
+object VaultCategory {
+    const val PASSWORD = "PASSWORD"
+    const val BANK = "BANK"
+    const val EMAIL = "EMAIL"
+    const val WEBSITE = "WEBSITE"
+    const val NOTE = "NOTE"
+    val ALL = listOf(PASSWORD, BANK, EMAIL, WEBSITE, NOTE)
+
+    fun label(raw: String): String = when (raw) {
+        PASSWORD -> "Password"
+        BANK -> "Bank account"
+        EMAIL -> "Email / Gmail"
+        WEBSITE -> "Website login"
+        NOTE -> "Secure note"
+        else -> "Secret"
+    }
+}
+
+/**
+ * One encrypted vault item (password, bank account, email login, website).
+ * Secrets are AES-256-GCM encrypted with a key derived from the owner's
+ * passphrase; the passphrase itself is never stored anywhere.
+ */
+@Entity(tableName = "vault_entries", indices = [Index("category")])
+data class VaultEntry(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val category: String = VaultCategory.PASSWORD,
+    val title: String,
+    val username: String = "", // e-mail / login / IBAN holder etc.
+    val secretEnc: String,     // encrypted password / secret
+    val url: String = "",
+    val notesEnc: String = "", // encrypted notes
+    val favorite: Boolean = false,
+    val createdAt: Long = System.currentTimeMillis(),
+    val updatedAt: Long = System.currentTimeMillis(),
+)
+
+/** A body elimination log entry (hydration accountability, gut health). */
+@Entity(tableName = "body_logs", indices = [Index("timestamp")])
+data class BodyLogEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val timestamp: Long = System.currentTimeMillis(),
+    val kind: String,     // BodyLogKind.PEE / POOP / GARLIC / GINGER / CLOVE / HAIR_WASH / BATH
+    val bristol: Int? = null, // Bristol stool scale 1..7 (POOP only)
+)
+
+object BodyLogKind {
+    const val PEE = "PEE"
+    const val POOP = "POOP"
+    // Immunity foods the owner tracks daily (garlic, ginger, clove).
+    const val GARLIC = "GARLIC"
+    const val GINGER = "GINGER"
+    const val CLOVE = "CLOVE"
+    // Hygiene cycle logs (hair wash day, full bath day).
+    const val HAIR_WASH = "HAIR_WASH"
+    const val BATH = "BATH"
+
+    /** All loggable kinds, in display order. */
+    val LOGGABLE = listOf(PEE, POOP, GARLIC, GINGER, CLOVE, HAIR_WASH, BATH)
+
+    fun label(raw: String): String = when (raw) {
+        PEE -> "Pee"
+        POOP -> "Poop"
+        GARLIC -> "Garlic"
+        GINGER -> "Ginger"
+        CLOVE -> "Clove"
+        HAIR_WASH -> "Hair wash"
+        BATH -> "Bath"
+        else -> raw.lowercase().replaceFirstChar { it.uppercase() }
+    }
+}
+
+/** One row per day of online-AI usage (requests + tokens, for the monthly cap). */
+@Entity(tableName = "ai_usage")
+data class AiUsageEntity(
+    @PrimaryKey val date: String, // yyyy-MM-dd
+    val provider: String,
+    val requests: Int = 0,
+    val inputTokens: Int = 0,
+    val outputTokens: Int = 0,
+)
+
+/** One row per logged day in the smoke-free program. */
+@Entity(tableName = "smoke_free_days")
+data class SmokeFreeEntity(
+    @PrimaryKey val date: String, // yyyy-MM-dd
+    val smokeFree: Boolean = true,
+    val cigarettesSmoked: Int = 0,
+    val note: String = "",
+    val updatedAt: Long = System.currentTimeMillis(),
+)

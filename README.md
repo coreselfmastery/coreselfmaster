@@ -6,9 +6,9 @@ A private, local-first personal operating system for Android — built by one ow
 Discipline, celibacy, fitness, hydration, nutrition, breathing, meditation, sleep, tasks, journal,
 music, soundscapes and progress analytics in one premium, quiet, offline app.
 
-- **100% offline** — no accounts, no ads, no tracking, no network permission even requested.
+- **Local-first** — the core app is 100% offline; v1.0+ adds OPT-IN online AI, browser, cloud sync and MCP (all default OFF).
 - **Low-end friendly** — lazy-loaded screens, event-driven data, zero-CPU looping audio engines.
-- **Dark, light and auto themes** with a gold-on-black stoic identity.
+- **Dark, light and auto themes** with a cool teal-on-obsidian identity (no yellow anywhere).
 - **Signed APK releases** straight from GitHub Actions.
 
 ## App identity
@@ -18,7 +18,7 @@ music, soundscapes and progress analytics in one premium, quiet, offline app.
 | Launcher name | CORE |
 | Full name | CORE SELF MASTERY |
 | Tagline | Build Discipline. Master Yourself. |
-| Accent | Core Gold `#F5C542` on Obsidian `#0A0B0E` |
+| Accent | Core Teal `#2DD4BF` on Obsidian `#0A0B0E` |
 | Audience | Men training discipline, celibacy and self-mastery |
 
 ## What's inside (v0.9.0)
@@ -195,3 +195,55 @@ power-architecture notes that guide every feature.
 ## License
 
 All rights reserved by the owner. Personal use only.
+
+## What's new (v1.1.0 — the "nothing missing" wave)
+
+- **In-app camera** — progress photos are captured entirely inside the app (CameraX). This fixes
+  the crash when tapping "take photo" on low-RAM phones (the old flow handed off to the external
+  camera app and lost its file). Permission denial is a calm screen with a direct Settings link.
+- **Vision rep counter** — point the phone at yourself; on-device pose detection (ML Kit) counts
+  push-ups, squats, sit-ups, jumping jacks, pull-ups and bridges, and the deep CORE voice calls
+  every rep. No frame is ever saved or uploaded. Skeleton "coach window" shows live joints.
+- **Voice 3.0** — continuous conversation with real **barge-in** (interrupt CORE mid-sentence),
+  the **"stop"** command (silences the voice, keeps listening), the **voiceprint lock**
+  (enroll once; out of 100 people, only the owner's pitch moves CORE), workout-music ducking
+  while listening (AEC-safe), configurable listening language, and voice presets/languages with
+  a live demo.
+- **Tiny on-device model** — open conversation works OFFLINE with a compact data-aware
+  conversational engine (honest about being tiny). Online providers (Gemini / Grok / Z.ai /
+  custom OpenAI-compatible) remain opt-in, and every ACTION still executes on-device, verified.
+- **Voice song requests** — "play <song>" searches your imported library and starts playback,
+  from chat or the voice assistant, mid-workout.
+- **Goals & targets with the MAKE-UP DAY rule** — miss a day of a 3+ day chain and the next day
+  is a mandatory DOUBLE-target day: complete it and the chain survives, miss it and the streak
+  resets. Built-in immunity goals (garlic / ginger / cloves) are seeded automatically. Nightly
+  goals-check notification speaks the list.
+- **Map & world** — open-source map (osmdroid), place log, home anchor with live distance,
+  world-clock strip for time-aware answers. GPS is read only while the screen is open.
+- **CORE Shield (built-in VPN ad-block)** — a real Android VPN that routes only DNS: known
+  ad/tracker hosts answer 0.0.0.0 on-device in EVERY app; everything else resolves via
+  Quad9/Cloudflare. No proxy, no logging.
+- **App limits (social-media control)** — set per-app daily minute budgets; a crossed limit gets
+  one firm spoken nudge per app per day.
+- **Time-aware automation** — chrono nudges every 3 hours (built from your real numbers), battery
+  charging/full announcements, nightly goals check. All switches in Settings → CORE systems.
+- **Pattern learner** — the app now learns your daily patterns (best training window, morning
+  vs late drinker, check-in rhythm, night-working) and shows them in Analytics AND feeds them to
+  the AI system prompt.
+- **CORE systems screen (Settings)** — every switch that was previously buried with no UI:
+  voice presets/languages, voiceprint enrollment, AI provider keys, app lock, browser privacy,
+  cloud sync (WebDAV/Gist), MCP server, automation. The Vault, Browser and Toolbox screens are
+  now actually REACHABLE (they were dead code before — Life → Toolkit).
+- **Stable release signing** — every release is now signed with the app's own committed key
+  (v1+v2+v3), so sideload updates install cleanly with no signature-conflict warning.
+  Play Protect may still scan-unknown-app warnings for sideloaded APKs — that is Android itself;
+  tap "Install anyway".
+- **DB v8** (additive migration): goals, goal logs, place visits, app limits.
+
+## Install note for the owner
+
+When sideloading the APK, Android may show Play Protect's "unknown app" scan warning — that is
+standard for every self-distributed APK and cannot be removed by any app. The APK itself is
+stable-signed, so future updates install right over the old one. If a previous version was
+installed, uninstall it ONCE first (it had a different debug signature), then install this and
+all future versions will update in place.

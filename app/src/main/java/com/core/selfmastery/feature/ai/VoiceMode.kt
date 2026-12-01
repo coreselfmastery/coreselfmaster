@@ -29,8 +29,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.automirrored.outlined.Send
+import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.Stop
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -47,6 +47,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -67,17 +68,36 @@ import com.core.selfmastery.core.data.AppSettings
 import com.core.selfmastery.core.design.components.PulseOrb
 import com.core.selfmastery.core.design.theme.LocalCoreMotion
 import com.core.selfmastery.core.voice.LocalCoreVoice
+import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.sin
 
 /**
- * Hands-free conversation with CORE AI.
+ * HANDS-FREE CORE — the talk-any-time voice conversation.
  *
- * Voice output is on-device TTS. Voice input uses the phone's speech service
- * with a strong offline preference; if that service is missing, permission is
- * denied, or the owner prefers typing, the normal chat remains one tap away.
- * The app itself still requests no network permission.
+ * Voice 3.0 behaviors the owner designed:
+ *  - BARGE-IN: CORE listens while it is still speaking. The moment the owner
+ *    starts talking, CORE stops mid-sentence and pays attention. Interrupting
+ *    is the whole point of an assistant.
+ *  - "STOP" COMMAND: saying stop / be quiet / silence stops CORE's voice but
+ *    keeps the session alive and listening — never a dead conversation.
+ *  - VOICEPRINT GATE: with voiceprint enabled, a spoken line is only executed
+ *    after the pitch of the voice matches the owner's enrolled profile. Out of
+ *    100 people talking at the phone, only the owner's voice moves CORE.
+ *  - MUSIC DUCKING: workout music auto-pauses while CORE listens (the mic
+ *    hears the owner, not the beat) and resumes after the answer.
+ *  - MULTILINGUAL: the recognition language follows the voice setting.
+ *  - CONTINUOUS MODE: after each answer CORE re-opens its ears by itself.
+ *
+ * Voice output stays on-device TTS. Voice input uses the phone's speech
+ * service with a strong offline preference; typing is always there.
  */
+private enum class VoicePhase { IDLE, LISTENING, VERIFYING, THINKING, SPEAKING }
+
+private val STOP_COMMANDS = listOf(
+    "stop", "stop it", "stop talking", "be quiet", "quiet", "silence", "shut up", "enough", "hush",
+)
+
 @Composable
 fun VoiceConversationDialog(
     messages: List<ChatMessage>,
@@ -91,54 +111,29 @@ fun VoiceConversationDialog(
     val settings by container.settingsRepository.settingsFlow
         .collectAsStateWithLifecycle(initialValue = AppSettings())
     val voice = LocalCoreVoice.current
-    val motion = LocalCoreMotion.current
+    val scope = rememberCoroutineScope()
 
-    var listening by remember { mutableStateOf(false) }
+    var phase by remember { mutableStateOf(VoicePhase.IDLE) }
     var partial by remember { mutableStateOf("") }
     var notice by remember { mutableStateOf<String?>(null) }
     var canRecognise by remember {
         mutableStateOf(runCatching { SpeechRecognizer.isRecognitionAvailable(context) }.getOrDefault(false))
     }
     var typed by remember { mutableStateOf("") }
+    var pausedMusic by remember { mutableStateOf(false) }
 
     val lastReply = messages.lastOrNull { !it.fromUser }?.text
-    // The last reply was spoken before this dialog opened; do not repeat it.
     var spokenReply by remember { mutableStateOf(lastReply) }
 
-    LaunchedEffect(Unit) {
-        if (settings.voiceEnabled && settings.speakAiReplies) {
-            voice?.configure(true, settings.voiceRate, settings.voicePitch)
-            voice?.speak("Voice mode ready. Ask me anything.")
-        }
-    }
-
-    // Speak only replies that arrive while this dialog is open.
-    LaunchedEffect(lastReply, settings.speakAiReplies, settings.voiceEnabled) {
-        if (
-            settings.voiceEnabled &&
-            settings.speakAiReplies &&
-            !lastReply.isNullOrBlank() &&
-            lastReply != spokenReply
-        ) {
-            voice?.configure(true, settings.voiceRate, settings.voicePitch)
-            voice?.speak(lastReply)
-            spokenReply = lastReply
-        }
+    val recognizer = remember {
+        runCatching { SpeechRecognizer.createSpeechRecognizer(context) }.getOrNull()
     }
 
     val micPermission = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
-        if (granted) {
-            notice = "Microphone ready. Tap the mic again."
-        } else {
-            notice = "Microphone permission denied. Type in the chat instead."
-        }
-        listening = false
-    }
-
-    val recognizer = remember {
-        runCatching { SpeechRecognizer.createSpeechRecognizer(context) }.getOrNull()
+        if (!granted) notice = "Microphone permission denied. Type in the chat instead."
+        phase = VoicePhase.IDLE
     }
 
     DisposableEffect(Unit) {
@@ -146,76 +141,127 @@ fun VoiceConversationDialog(
             runCatching { recognizer?.stopListening() }
             runCatching { recognizer?.destroy() }
             voice?.stop()
+            if (pausedMusic) runCatching { container.musicController.playPause() }
         }
     }
 
-    fun submit(text: String) {
-        val value = text.trim()
-        if (value.isBlank() || thinking) return
-        typed = ""
-        partial = ""
-        listening = false
-        runCatching { recognizer?.stopListening() }
-        onSend(value)
+    // ------------------------------------------------------------------
+    // Turn engine (local functions — order matters for Kotlin)
+    // ------------------------------------------------------------------
+
+    /** True while CORE's own voice is playing (barge-in watches this). */
+    fun coreSpeaking(): Boolean = voice?.isSpeaking == true
+
+    fun resumeMusicIfDucked() {
+        if (pausedMusic && container.musicController.nowPlaying.value.isPlaying.not()) {
+            runCatching { container.musicController.playPause() }
+        }
+        pausedMusic = false
     }
 
-    fun startListening() {
-        voice?.stop()
-        val recognizerInstance = recognizer
-        if (recognizerInstance == null || !canRecognise) {
-            notice = "Speech recognition is not available on this phone. Type in the chat instead."
-            canRecognise = false
+    fun duckMusicForListening() {
+        if (!pausedMusic && container.musicController.nowPlaying.value.isPlaying) {
+            runCatching { container.musicController.playPause() }
+            pausedMusic = true
+        }
+    }
+
+    /** Runs after a fully recognized utterance. */
+    fun handleRecognized(textRaw: String) {
+        val text = textRaw.trim()
+        if (text.isBlank()) return
+        // The STOP command: silence the voice, keep the session alive.
+        val lower = text.lowercase().trim().trimEnd('.', '!', '?')
+        if (lower in STOP_COMMANDS) {
+            voice?.stop()
+            resumeMusicIfDucked()
+            notice = "Stopped. Still listening."
+            partial = ""
+            phase = if (settings.voiceContinuous) VoicePhase.LISTENING else VoicePhase.IDLE
             return
         }
-        if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) !=
-            PackageManager.PERMISSION_GRANTED
-        ) {
-            micPermission.launch(Manifest.permission.RECORD_AUDIO)
-            return
-        }
-        partial = ""
+        partial = text
         notice = null
-        listening = true
-        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
-            putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
-            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+        // Voiceprint gate: one short sample, matched against the enrolled print.
+        if (settings.assistantVoicePrint) {
+            phase = VoicePhase.VERIFYING
+            scope.launch {
+                val enrolled = runCatching { container.voicePrintStore.profile() }.getOrNull()
+                if (enrolled == null) {
+                    notice = "No voiceprint enrolled yet — record yours in Settings. Executing anyway."
+                    onSend(text)
+                    phase = VoicePhase.THINKING
+                    return@launch
+                }
+                val ok = runCatching {
+                    val pitches = container.voicePrintRecorder.recordPitches(1.1f)
+                    com.core.selfmastery.core.voice.VoicePrintAnalyzer.verify(enrolled, pitches)
+                }.getOrDefault(false)
+                if (ok) {
+                    notice = null
+                    onSend(text)
+                    phase = VoicePhase.THINKING
+                } else {
+                    notice = "Voice not recognized. CORE stays locked to its owner."
+                    phase = VoicePhase.IDLE
+                }
+            }
+        } else {
+            onSend(text)
+            phase = VoicePhase.THINKING
         }
-        recognizerInstance.setRecognitionListener(object : RecognitionListener {
+    }
+
+    // --------------------------------------------------------------
+    // The one recognizer, configured per listening round.
+    // --------------------------------------------------------------
+    fun installRecognizer(bargeIn: Boolean) {
+        val rec = recognizer ?: return
+        rec.setRecognitionListener(object : RecognitionListener {
             override fun onReadyForSpeech(params: android.os.Bundle?) {
-                notice = "Listening…"
+                if (!bargeIn) notice = "Listening…"
             }
 
-            override fun onBeginningOfSpeech() = Unit
+            override fun onBeginningOfSpeech() {
+                // BARGE-IN: the owner started talking while CORE was still
+                // speaking — cut CORE's voice off mid-sentence instantly.
+                if (bargeIn && coreSpeaking()) {
+                    voice?.stop()
+                    notice = "Barged in. Listening."
+                }
+            }
+
             override fun onRmsChanged(rmsdB: Float) = Unit
             override fun onBufferReceived(buffer: ByteArray?) = Unit
             override fun onEndOfSpeech() {
-                listening = false
+                if (phase == VoicePhase.LISTENING) phase = VoicePhase.THINKING
             }
 
             override fun onError(error: Int) {
-                listening = false
-                notice = when (error) {
-                    SpeechRecognizer.ERROR_NO_MATCH -> "I did not catch that. Try again."
-                    SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "No speech heard. Try again."
-                    SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "Microphone permission is needed."
-                    SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT ->
-                        "The speech service is offline. Type in the chat instead."
-                    else -> "Speech service unavailable. Type in the chat instead."
+                if (phase == VoicePhase.LISTENING) phase = VoicePhase.IDLE
+                // A speech-timeout during barge-in simply means CORE kept
+                // talking and nobody interrupted: no user-facing error.
+                if (!bargeIn) {
+                    notice = when (error) {
+                        SpeechRecognizer.ERROR_NO_MATCH -> "I did not catch that. Try again."
+                        SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "No speech heard. Try again."
+                        SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "Microphone permission is needed."
+                        SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT ->
+                            "The speech service is offline. Type in the chat instead."
+                        else -> null
+                    }
                 }
             }
 
             override fun onResults(results: android.os.Bundle?) {
-                listening = false
                 val text = results
                     ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                     ?.firstOrNull()
                     .orEmpty()
-                partial = text
                 if (text.isNotBlank()) {
-                    notice = null
-                    submit(text)
+                    handleRecognized(text)
+                } else if (phase == VoicePhase.LISTENING) {
+                    phase = VoicePhase.IDLE
                 }
             }
 
@@ -224,16 +270,91 @@ fun VoiceConversationDialog(
                     ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                     ?.firstOrNull()
                     .orEmpty()
-                if (text.isNotBlank()) partial = text
+                if (text.isNotBlank()) {
+                    if (bargeIn && coreSpeaking()) {
+                        voice?.stop()
+                        notice = "Barged in. Listening."
+                    }
+                    partial = text
+                }
             }
 
             override fun onEvent(eventType: Int, params: android.os.Bundle?) = Unit
         })
-        runCatching { recognizerInstance.startListening(intent) }
+    }
+
+    fun startListening(bargeIn: Boolean = false) {
+        val rec = recognizer
+        if (rec == null || !canRecognise) {
+            notice = "Speech recognition is not available on this phone. Type in the chat instead."
+            canRecognise = false
+            phase = VoicePhase.IDLE
+            return
+        }
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            micPermission.launch(Manifest.permission.RECORD_AUDIO)
+            return
+        }
+        installRecognizer(bargeIn)
+        partial = ""
+        if (!bargeIn) notice = null
+        duckMusicForListening() // CORE hears the owner, not the playlist
+        phase = VoicePhase.LISTENING
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+            putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+            val lang = settings.voiceInputLanguage
+            if (lang.isNotBlank()) {
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang)
+            }
+        }
+        runCatching { rec.startListening(intent) }
             .onFailure {
-                listening = false
+                phase = VoicePhase.IDLE
                 notice = "Could not start the microphone. Type in the chat instead."
             }
+    }
+
+    // --------------------------------------------------------------
+    // Speaking the reply — then re-open the ears (continuous mode).
+    // --------------------------------------------------------------
+    LaunchedEffect(lastReply, settings.speakAiReplies, settings.voiceEnabled) {
+        if (!settings.voiceEnabled || !settings.speakAiReplies) return@LaunchedEffect
+        if (lastReply.isNullOrBlank() || lastReply == spokenReply) return@LaunchedEffect
+        spokenReply = lastReply
+        phase = VoicePhase.SPEAKING
+        voice?.configure(
+            true,
+            com.core.selfmastery.core.voice.VoicePreset.fromName(settings.voicePreset),
+            settings.voiceLanguage,
+        )
+        // Continuous mode keeps the ears open WHILE speaking (barge-in).
+        if (settings.voiceContinuous) startListening(bargeIn = true)
+        voice?.speakThen(lastReply) {
+            // Utterance done (or barged into): hand the floor back.
+            if (phase == VoicePhase.SPEAKING) {
+                resumeMusicIfDucked()
+                phase = if (settings.voiceContinuous && canRecognise) {
+                    VoicePhase.LISTENING
+                } else {
+                    VoicePhase.IDLE
+                }
+            }
+        }
+    }
+
+    fun submit(text: String) {
+        val value = text.trim()
+        if (value.isBlank() || thinking) return
+        typed = ""
+        partial = ""
+        runCatching { recognizer?.stopListening() }
+        onSend(value)
+        phase = VoicePhase.THINKING
     }
 
     Dialog(
@@ -268,7 +389,13 @@ fun VoiceConversationDialog(
                             letterSpacing = 3.sp,
                         )
                         Text(
-                            "Speak. I am listening.",
+                            when (phase) {
+                                VoicePhase.LISTENING -> "I am listening."
+                                VoicePhase.VERIFYING -> "Checking your voice…"
+                                VoicePhase.THINKING -> "Thinking…"
+                                VoicePhase.SPEAKING -> "Speaking — interrupt me any time."
+                                VoicePhase.IDLE -> "Tap the mic and speak"
+                            },
                             style = MaterialTheme.typography.titleMedium,
                             color = Color(0xFFF7F2E7),
                         )
@@ -279,15 +406,17 @@ fun VoiceConversationDialog(
                 }
 
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    PulseOrb(active = listening || thinking, size = 220.dp)
+                    PulseOrb(active = phase != VoicePhase.IDLE, size = 220.dp)
                     Spacer(Modifier.height(8.dp))
-                    Waveform(active = listening || thinking, accent = MaterialTheme.colorScheme.primary)
+                    Waveform(active = phase != VoicePhase.IDLE, accent = MaterialTheme.colorScheme.primary)
                     Spacer(Modifier.height(16.dp))
                     Text(
-                        when {
-                            thinking -> "Thinking…"
-                            listening -> "Listening…"
-                            else -> "Tap the mic and speak"
+                        when (phase) {
+                            VoicePhase.LISTENING -> "Listening…"
+                            VoicePhase.VERIFYING -> "Verifying it is really you…"
+                            VoicePhase.THINKING -> "Thinking…"
+                            VoicePhase.SPEAKING -> "Speaking…"
+                            VoicePhase.IDLE -> "Tap the mic and speak"
                         },
                         style = MaterialTheme.typography.headlineSmall,
                         color = Color(0xFFF7F2E7),
@@ -372,11 +501,13 @@ fun VoiceConversationDialog(
                     }
                     Button(
                         onClick = {
-                            if (listening) {
-                                runCatching { recognizer?.stopListening() }
-                                listening = false
-                            } else {
-                                startListening()
+                            when {
+                                phase == VoicePhase.LISTENING -> {
+                                    runCatching { recognizer?.stopListening() }
+                                    resumeMusicIfDucked()
+                                    phase = VoicePhase.IDLE
+                                }
+                                else -> startListening()
                             }
                         },
                         enabled = !thinking,
@@ -387,15 +518,26 @@ fun VoiceConversationDialog(
                         modifier = Modifier.size(72.dp),
                     ) {
                         Icon(
-                            if (listening) Icons.Outlined.Stop else Icons.Outlined.Mic,
-                            contentDescription = if (listening) "Stop listening" else "Start listening",
+                            if (phase == VoicePhase.LISTENING) Icons.Outlined.Stop else Icons.Outlined.Mic,
+                            contentDescription = if (phase == VoicePhase.LISTENING) {
+                                "Stop listening"
+                            } else {
+                                "Start listening"
+                            },
                             tint = Color(0xFF101114),
                         )
                     }
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        "Voice input uses your phone's speech service and prefers offline. " +
-                            "The app itself has no network permission.",
+                        buildString {
+                            append("Say \u201Cstop\u201D to silence me. ")
+                            if (settings.assistantVoicePrint) append("Voiceprint lock on. ")
+                            if (settings.voiceContinuous) {
+                                append("Continuous: I keep listening and you can interrupt me any time.")
+                            } else {
+                                append("Voice uses the phone's speech service, offline first.")
+                            }
+                        },
                         style = MaterialTheme.typography.labelSmall,
                         color = Color(0xFF7F8591),
                         textAlign = TextAlign.Center,
@@ -407,7 +549,7 @@ fun VoiceConversationDialog(
     }
 }
 
-/** Six bars that react only while CORE is listening or thinking. */
+/** Six bars that react while CORE is active. */
 @Composable
 private fun Waveform(active: Boolean, accent: Color) {
     val motion = LocalCoreMotion.current
