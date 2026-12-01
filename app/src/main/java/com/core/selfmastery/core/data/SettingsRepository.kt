@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
@@ -113,6 +114,9 @@ data class AppSettings(
     val vaultCheckB64: String = "",
     // Online-AI guard rail: monthly request cap (0 = uncapped)
     val aiMonthlyLimitRequests: Int = 300,
+    // MCP server (Model Context Protocol) — opt-in tool connection
+    val mcpUrl: String = "",
+    val mcpToken: String = "",
     // Core assistant (Jarvis mode)
     val assistantWakeWord: Boolean = false,
     val assistantVoicePrint: Boolean = false,
@@ -206,6 +210,8 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         vaultSaltB64 = this[KEY_VAULT_SALT] ?: "",
         vaultCheckB64 = this[KEY_VAULT_CHECK] ?: "",
         aiMonthlyLimitRequests = this[KEY_AI_MONTHLY_LIMIT] ?: 300,
+        mcpUrl = this[KEY_MCP_URL] ?: "",
+        mcpToken = this[KEY_MCP_TOKEN] ?: "",
         assistantWakeWord = this[KEY_ASSISTANT_WAKE_WORD] ?: false,
         assistantVoicePrint = this[KEY_ASSISTANT_VOICEPRINT] ?: false,
         voicePrintHz = this[KEY_VOICEPRINT_HZ] ?: 0f,
@@ -302,6 +308,8 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         it[KEY_VAULT_CHECK] = checkB64
     }
     suspend fun setAiMonthlyLimitRequests(value: Int) = edit { it[KEY_AI_MONTHLY_LIMIT] = value.coerceIn(0, 100_000) }
+    suspend fun setMcpUrl(value: String) = edit { it[KEY_MCP_URL] = value.trim() }
+    suspend fun setMcpToken(value: String) = edit { it[KEY_MCP_TOKEN] = value.trim() }
     suspend fun setAssistantWakeWord(value: Boolean) = edit { it[KEY_ASSISTANT_WAKE_WORD] = value }
     suspend fun setAssistantVoicePrint(value: Boolean) = edit { it[KEY_ASSISTANT_VOICEPRINT] = value }
     suspend fun setVoicePrintProfile(hz: Float, tolHz: Float) = edit {
@@ -388,12 +396,14 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         private val KEY_CHRONO_NUDGES = booleanPreferencesKey("chrono_nudges_enabled")
         private val KEY_SYNC_URL = stringPreferencesKey("sync_url")
         private val KEY_SYNC_TOKEN = stringPreferencesKey("sync_token")
-        private val KEY_SYNC_LAST_AT = stringPreferencesKey("sync_last_at")
+        private val KEY_SYNC_LAST_AT = longPreferencesKey("sync_last_at")
         private val KEY_SMOKE_FREE_PER_DAY = intPreferencesKey("smoke_free_per_day")
         private val KEY_SMOKE_FREE_PRICE = floatPreferencesKey("smoke_free_price_per_pack")
         private val KEY_VAULT_SALT = stringPreferencesKey("vault_salt_b64")
         private val KEY_VAULT_CHECK = stringPreferencesKey("vault_check_b64")
         private val KEY_AI_MONTHLY_LIMIT = intPreferencesKey("ai_monthly_limit_requests")
+        private val KEY_MCP_URL = stringPreferencesKey("mcp_url")
+        private val KEY_MCP_TOKEN = stringPreferencesKey("mcp_token")
         private val KEY_ASSISTANT_WAKE_WORD = booleanPreferencesKey("assistant_wake_word")
         private val KEY_ASSISTANT_VOICEPRINT = booleanPreferencesKey("assistant_voiceprint")
         private val KEY_VOICEPRINT_HZ = floatPreferencesKey("voiceprint_hz")

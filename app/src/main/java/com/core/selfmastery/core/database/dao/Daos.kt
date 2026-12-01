@@ -7,6 +7,7 @@ import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Update
 import com.core.selfmastery.core.database.entity.AiActionEntity
+import com.core.selfmastery.core.database.entity.AiUsageEntity
 import com.core.selfmastery.core.database.entity.AlarmEntity
 import com.core.selfmastery.core.database.entity.AudioTrack
 import com.core.selfmastery.core.database.entity.DisciplineEntry
@@ -519,7 +520,7 @@ interface BodyLogDao {
     @Query("SELECT * FROM body_logs WHERE timestamp >= :since ORDER BY timestamp DESC")
     fun observeSince(since: Long): Flow<List<BodyLogEntity>>
 
-    @Query("SELECT * FROM body_logs WHERE kind = :kind AND timestamp >= :since")
+    @Query("SELECT COUNT(*) FROM body_logs WHERE kind = :kind AND timestamp >= :since")
     suspend fun countSince(kind: String, since: Long): Int
 
     @Query("DELETE FROM body_logs WHERE id = :id")

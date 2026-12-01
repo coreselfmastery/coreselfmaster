@@ -1,6 +1,7 @@
 package com.core.selfmastery.di
 
 import android.content.Context
+import com.core.selfmastery.core.backup.BackupManager
 import com.core.selfmastery.core.alarm.AlarmScheduler
 import com.core.selfmastery.core.alarm.NotificationHelper
 import com.core.selfmastery.core.audio.MusicController
@@ -81,6 +82,26 @@ class AppContainer(context: Context) {
 
     val musicController: MusicController by lazy { MusicController(appContext, appScope) }
     val coreVoice: CoreVoice by lazy { CoreVoice(appContext) }
+    val voicePrintRecorder: com.core.selfmastery.core.voice.VoicePrintRecorder by lazy {
+        com.core.selfmastery.core.voice.VoicePrintRecorder(appContext)
+    }
+    val voicePrintStore: com.core.selfmastery.core.voice.VoicePrintStore by lazy {
+        com.core.selfmastery.core.voice.VoicePrintStore(settingsRepository)
+    }
+
+    // v1.0 — All-Rounder services (lazy; only touch what the owner opens).
+    val vaultRepository: com.core.selfmastery.core.data.VaultRepository by lazy {
+        com.core.selfmastery.core.data.VaultRepository(database.vaultDao(), this)
+    }
+    val aiCoordinator: com.core.selfmastery.core.ai.AiCoordinator by lazy {
+        com.core.selfmastery.core.ai.AiCoordinator(this)
+    }
+    val cloudSync: com.core.selfmastery.core.sync.CloudSync by lazy {
+        com.core.selfmastery.core.sync.CloudSync(BackupManager(appContext, this), settingsRepository)
+    }
+    val mcpClient: com.core.selfmastery.core.mcp.McpClient by lazy {
+        com.core.selfmastery.core.mcp.McpClient(settingsRepository)
+    }
     val breathCue: BreathCueEngine by lazy { BreathCueEngine() }
     val sfx: CoreSfx by lazy { CoreSfx() }
     val toneEngine: ToneEngine by lazy { ToneEngine() }
