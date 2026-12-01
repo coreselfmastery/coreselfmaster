@@ -84,6 +84,31 @@ class LifeViewModel(private val container: AppContainer) : ViewModel() {
     private val usage = MutableStateFlow(AppUsageSummary())
     val uiMessage = MutableStateFlow<String?>(null)
 
+    // v1.1: body & hygiene quick-log (pee/poop/immunity foods/hair wash/bath).
+    private val bodyDao = container.database.bodyLogDao()
+
+    val bodyLogsToday: StateFlow<List<com.core.selfmastery.core.database.entity.BodyLogEntity>> =
+        bodyDao.observeSince(TimeUtils.startOfDayMillis(LocalDate.now()))
+            .stateIn(viewModelScope, kotlinx.coroutines.flow.SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** Logs one body/hygiene event. Bristol scale only applies to POOP. */
+    fun logBody(kind: String, bristol: Int? = null) = viewModelScope.launch {
+        runCatching {
+            bodyDao.insert(
+                com.core.selfmastery.core.database.entity.BodyLogEntity(
+                    kind = kind,
+                    bristol = bristol?.takeIf { kind == com.core.selfmastery.core.database.entity.BodyLogKind.POOP },
+                ),
+            )
+        }.onSuccess {
+            uiMessage.value = when (kind) {
+                com.core.selfmastery.core.database.entity.BodyLogKind.HAIR_WASH -> "Hair wash logged."
+                com.core.selfmastery.core.database.entity.BodyLogKind.BATH -> "Bath logged."
+                else -> "Logged."
+            }
+        }
+    }
+
     private val practiceFlow = container.practiceRepository.observeAll()
     private val mealFlow = container.nutritionRepository.observeToday()
     private val workoutFlow = container.workoutRepository.observeAll()

@@ -243,6 +243,90 @@ fun LifeScreen(onNavigate: (String) -> Unit) {
                 )
             }
 
+            // v1.1: the body & hygiene quick-log the owner designed — pee/poop
+            // (with the Bristol scale), immunity foods, hair wash and bath days.
+            item {
+                val bodyLogs by vm.bodyLogsToday.collectAsStateWithLifecycle()
+                CoreCard {
+                    Text("Body & hygiene log", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "One tap each. Pee, poop (with Bristol type), garlic, ginger, cloves, " +
+                            "hair wash and bath — the streak engine turns these into daily patterns.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        androidx.compose.material3.FilterChip(
+                            selected = false,
+                            onClick = { vm.logBody(com.core.selfmastery.core.database.entity.BodyLogKind.PEE) },
+                            label = { Text("Pee") },
+                        )
+                        androidx.compose.material3.FilterChip(
+                            selected = false,
+                            onClick = { vm.logBody(com.core.selfmastery.core.database.entity.BodyLogKind.POOP) },
+                            label = { Text("Poop") },
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        androidx.compose.material3.FilterChip(
+                            selected = false,
+                            onClick = { vm.logBody(com.core.selfmastery.core.database.entity.BodyLogKind.GARLIC) },
+                            label = { Text("Garlic") },
+                        )
+                        androidx.compose.material3.FilterChip(
+                            selected = false,
+                            onClick = { vm.logBody(com.core.selfmastery.core.database.entity.BodyLogKind.GINGER) },
+                            label = { Text("Ginger") },
+                        )
+                        androidx.compose.material3.FilterChip(
+                            selected = false,
+                            onClick = { vm.logBody(com.core.selfmastery.core.database.entity.BodyLogKind.CLOVE) },
+                            label = { Text("Cloves") },
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        androidx.compose.material3.FilterChip(
+                            selected = false,
+                            onClick = { vm.logBody(com.core.selfmastery.core.database.entity.BodyLogKind.HAIR_WASH) },
+                            label = { Text("Hair wash") },
+                        )
+                        androidx.compose.material3.FilterChip(
+                            selected = false,
+                            onClick = { vm.logBody(com.core.selfmastery.core.database.entity.BodyLogKind.BATH) },
+                            label = { Text("Bath") },
+                        )
+                    }
+                    if (bodyLogs.isNotEmpty()) {
+                        Text(
+                            "Logged today: " + bodyLogs.joinToString { log ->
+                                when (log.kind) {
+                                    com.core.selfmastery.core.database.entity.BodyLogKind.PEE -> "pee"
+                                    com.core.selfmastery.core.database.entity.BodyLogKind.POOP ->
+                                        "poop" + (log.bristol?.let { " (type $it)" } ?: "")
+                                    com.core.selfmastery.core.database.entity.BodyLogKind.GARLIC -> "garlic"
+                                    com.core.selfmastery.core.database.entity.BodyLogKind.GINGER -> "ginger"
+                                    com.core.selfmastery.core.database.entity.BodyLogKind.CLOVE -> "cloves"
+                                    com.core.selfmastery.core.database.entity.BodyLogKind.HAIR_WASH -> "hair wash"
+                                    com.core.selfmastery.core.database.entity.BodyLogKind.BATH -> "bath"
+                                    else -> log.kind.lowercase()
+                                }
+                            },
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                }
+            }
+
             item { SectionHeader("Daily tracker") }
             item {
                 CoreCard {
