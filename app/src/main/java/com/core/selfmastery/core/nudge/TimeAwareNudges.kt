@@ -54,7 +54,24 @@ object TimeAwareNudges {
 
         val ctx: AiContext = runCatching { container.aiCoordinator.readContext() }
             .getOrDefault(AiContext())
-        val line = chronoLine(ctx)
+        val smokeLine = runCatching {
+            val entries = container.database.smokeFreeDao().snapshot()
+            if (entries.isEmpty()) return@runCatching null
+            val streak = com.core.selfmastery.core.data.SmokeFreeProgram.streak(
+                entries, java.time.LocalDate.now(),
+            )
+            val fact = com.core.selfmastery.core.data.SmokeFreeProgram.factFor(
+                System.currentTimeMillis(),
+            )
+            "$streak smoke-free day${if (streak == 1) "" else "s"}. $fact"
+        }.getOrNull()
+        val line = buildString {
+            append(chronoLine(ctx))
+            if (smokeLine != null) {
+                append("\n\n")
+                append(smokeLine)
+            }
+        }
         helper.ensureChannels()
         helper.show(
             id = NUDGE_ID,
@@ -63,7 +80,7 @@ object TimeAwareNudges {
             text = line,
         )
         if (settings.voiceEnabled && settings.speakNotifications) {
-            speak(container, line)
+            speak(container, smokeLine ?: line)
         }
     }
 
