@@ -20,7 +20,7 @@ data class AppSettings(
     val onboardingComplete: Boolean = false,
     val displayName: String = "",
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
-    val accentHex: String = "#F5C542",
+    val accentHex: String = "#2DD4BF",
     // Hydration
     val waterTargetMl: Int = 2500,
     val waterReminderEnabled: Boolean = false,
@@ -75,6 +75,56 @@ data class AppSettings(
     val pledgeText: String = "",
     val sleepChecklistDate: String = "",
     val sleepChecklistMask: Int = 0,
+    // ------------------------------------------------------------------
+    // v1.0 — The All-Rounder
+    // ------------------------------------------------------------------
+    // AI providers (opt-in online). LOCAL = the honest on-device engine.
+    val aiOnlineEnabled: Boolean = false,
+    val aiProvider: String = "LOCAL", // AiProviderId.name
+    val aiApiKeyGemini: String = "",
+    val aiApiKeyGrok: String = "",
+    val aiApiKeyZai: String = "",
+    val aiApiKeyCustom: String = "",
+    val aiCustomBaseUrl: String = "",
+    val aiModelGemini: String = "gemini-2.0-flash",
+    val aiModelGrok: String = "grok-3-latest",
+    val aiModelZai: String = "glm-4-flash",
+    val aiModelCustom: String = "",
+    // Voice presets and language (e.g. "", "en-US", "hi-IN", "es-ES")
+    val voicePreset: String = "DEEP", // DEEP, CALM, NATURAL, CLEAR
+    val voiceLanguage: String = "",
+    val voiceContinuous: Boolean = false,
+    // App lock (biometric / device credential gate at launch)
+    val appLockEnabled: Boolean = false,
+    // Workout companion
+    val autoWorkoutMusic: Boolean = true,
+    // Battery butler & time-to-time nudges
+    val batteryButlerEnabled: Boolean = true,
+    val chronoNudgesEnabled: Boolean = true,
+    // Encrypted cloud sync (the passphrase itself is NEVER stored)
+    val syncUrl: String = "",
+    val syncToken: String = "",
+    val syncLastAt: Long = 0L,
+    // Smoke-free economics
+    val smokeFreePerDay: Int = 10,
+    val smokeFreePricePerPack: Float = 8f,
+    // Vault: random salt + encrypted verifier (never the passphrase)
+    val vaultSaltB64: String = "",
+    val vaultCheckB64: String = "",
+    // Online-AI guard rail: monthly request cap (0 = uncapped)
+    val aiMonthlyLimitRequests: Int = 300,
+    // Core assistant (Jarvis mode)
+    val assistantWakeWord: Boolean = false,
+    val assistantVoicePrint: Boolean = false,
+    // Owner voiceprint profile (0 = not enrolled) + tolerance, in Hz
+    val voicePrintHz: Float = 0f,
+    val voicePrintTolHz: Float = 0f,
+    // In-app browser privacy defaults
+    val browserAdBlock: Boolean = true,
+    val browserDoNotTrack: Boolean = true,
+    val browserBlockThirdPartyCookies: Boolean = true,
+    // Encrypted cloud sync: automatic daily push when enabled
+    val syncAutoEnabled: Boolean = false,
 ) {
     val usesDefaultHydration: Boolean get() = waterTargetMl == 2500
 }
@@ -87,7 +137,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         onboardingComplete = this[KEY_ONBOARDING] ?: false,
         displayName = this[KEY_NAME] ?: "",
         themeMode = runCatching { ThemeMode.valueOf(this[KEY_THEME] ?: "SYSTEM") }.getOrDefault(ThemeMode.SYSTEM),
-        accentHex = this[KEY_ACCENT] ?: "#F5C542",
+        accentHex = this[KEY_ACCENT] ?: "#2DD4BF",
         waterTargetMl = this[KEY_WATER_TARGET] ?: 2500,
         waterReminderEnabled = this[KEY_WATER_REMINDER] ?: false,
         waterReminderStartMin = this[KEY_WATER_START] ?: (8 * 60),
@@ -130,6 +180,40 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         pledgeText = this[KEY_PLEDGE] ?: "",
         sleepChecklistDate = this[KEY_SLEEP_CHECKLIST_DATE] ?: "",
         sleepChecklistMask = this[KEY_SLEEP_CHECKLIST_MASK] ?: 0,
+        aiOnlineEnabled = this[KEY_AI_ONLINE] ?: false,
+        aiProvider = this[KEY_AI_PROVIDER] ?: "LOCAL",
+        aiApiKeyGemini = this[KEY_AI_KEY_GEMINI] ?: "",
+        aiApiKeyGrok = this[KEY_AI_KEY_GROK] ?: "",
+        aiApiKeyZai = this[KEY_AI_KEY_ZAI] ?: "",
+        aiApiKeyCustom = this[KEY_AI_KEY_CUSTOM] ?: "",
+        aiCustomBaseUrl = this[KEY_AI_CUSTOM_URL] ?: "",
+        aiModelGemini = this[KEY_AI_MODEL_GEMINI] ?: "gemini-2.0-flash",
+        aiModelGrok = this[KEY_AI_MODEL_GROK] ?: "grok-3-latest",
+        aiModelZai = this[KEY_AI_MODEL_ZAI] ?: "glm-4-flash",
+        aiModelCustom = this[KEY_AI_MODEL_CUSTOM] ?: "",
+        voicePreset = this[KEY_VOICE_PRESET] ?: "DEEP",
+        voiceLanguage = this[KEY_VOICE_LANGUAGE] ?: "",
+        voiceContinuous = this[KEY_VOICE_CONTINUOUS] ?: false,
+        appLockEnabled = this[KEY_APP_LOCK] ?: false,
+        autoWorkoutMusic = this[KEY_AUTO_WORKOUT_MUSIC] ?: true,
+        batteryButlerEnabled = this[KEY_BATTERY_BUTLER] ?: true,
+        chronoNudgesEnabled = this[KEY_CHRONO_NUDGES] ?: true,
+        syncUrl = this[KEY_SYNC_URL] ?: "",
+        syncToken = this[KEY_SYNC_TOKEN] ?: "",
+        syncLastAt = this[KEY_SYNC_LAST_AT] ?: 0L,
+        smokeFreePerDay = this[KEY_SMOKE_FREE_PER_DAY] ?: 10,
+        smokeFreePricePerPack = this[KEY_SMOKE_FREE_PRICE] ?: 8f,
+        vaultSaltB64 = this[KEY_VAULT_SALT] ?: "",
+        vaultCheckB64 = this[KEY_VAULT_CHECK] ?: "",
+        aiMonthlyLimitRequests = this[KEY_AI_MONTHLY_LIMIT] ?: 300,
+        assistantWakeWord = this[KEY_ASSISTANT_WAKE_WORD] ?: false,
+        assistantVoicePrint = this[KEY_ASSISTANT_VOICEPRINT] ?: false,
+        voicePrintHz = this[KEY_VOICEPRINT_HZ] ?: 0f,
+        voicePrintTolHz = this[KEY_VOICEPRINT_TOL] ?: 0f,
+        browserAdBlock = this[KEY_BROWSER_ADBLOCK] ?: true,
+        browserDoNotTrack = this[KEY_BROWSER_DNT] ?: true,
+        browserBlockThirdPartyCookies = this[KEY_BROWSER_BLOCK_3P] ?: true,
+        syncAutoEnabled = this[KEY_SYNC_AUTO] ?: false,
     )
 
     suspend fun setOnboardingComplete(value: Boolean) = edit { it[KEY_ONBOARDING] = value }
@@ -188,6 +272,51 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         it[KEY_SLEEP_CHECKLIST_MASK] = mask
     }
 
+    // --- v1.0 setters -------------------------------------------------
+
+    suspend fun setAiOnlineEnabled(value: Boolean) = edit { it[KEY_AI_ONLINE] = value }
+    suspend fun setAiProvider(value: String) = edit { it[KEY_AI_PROVIDER] = value }
+    suspend fun setAiApiKeyGemini(value: String) = edit { it[KEY_AI_KEY_GEMINI] = value.trim() }
+    suspend fun setAiApiKeyGrok(value: String) = edit { it[KEY_AI_KEY_GROK] = value.trim() }
+    suspend fun setAiApiKeyZai(value: String) = edit { it[KEY_AI_KEY_ZAI] = value.trim() }
+    suspend fun setAiApiKeyCustom(value: String) = edit { it[KEY_AI_KEY_CUSTOM] = value.trim() }
+    suspend fun setAiCustomBaseUrl(value: String) = edit { it[KEY_AI_CUSTOM_URL] = value.trim() }
+    suspend fun setAiModelGemini(value: String) = edit { it[KEY_AI_MODEL_GEMINI] = value.trim() }
+    suspend fun setAiModelGrok(value: String) = edit { it[KEY_AI_MODEL_GROK] = value.trim() }
+    suspend fun setAiModelZai(value: String) = edit { it[KEY_AI_MODEL_ZAI] = value.trim() }
+    suspend fun setAiModelCustom(value: String) = edit { it[KEY_AI_MODEL_CUSTOM] = value.trim() }
+    suspend fun setVoicePreset(value: String) = edit { it[KEY_VOICE_PRESET] = value }
+    suspend fun setVoiceLanguage(value: String) = edit { it[KEY_VOICE_LANGUAGE] = value }
+    suspend fun setVoiceContinuous(value: Boolean) = edit { it[KEY_VOICE_CONTINUOUS] = value }
+    suspend fun setAppLockEnabled(value: Boolean) = edit { it[KEY_APP_LOCK] = value }
+    suspend fun setAutoWorkoutMusic(value: Boolean) = edit { it[KEY_AUTO_WORKOUT_MUSIC] = value }
+    suspend fun setBatteryButlerEnabled(value: Boolean) = edit { it[KEY_BATTERY_BUTLER] = value }
+    suspend fun setChronoNudgesEnabled(value: Boolean) = edit { it[KEY_CHRONO_NUDGES] = value }
+    suspend fun setSyncUrl(value: String) = edit { it[KEY_SYNC_URL] = value.trim() }
+    suspend fun setSyncToken(value: String) = edit { it[KEY_SYNC_TOKEN] = value.trim() }
+    suspend fun setSyncLastAt(value: Long) = edit { it[KEY_SYNC_LAST_AT] = value }
+    suspend fun setSmokeFreePerDay(value: Int) = edit { it[KEY_SMOKE_FREE_PER_DAY] = value.coerceIn(0, 60) }
+    suspend fun setSmokeFreePricePerPack(value: Float) = edit { it[KEY_SMOKE_FREE_PRICE] = value.coerceIn(0f, 500f) }
+    suspend fun setVaultMaterial(saltB64: String, checkB64: String) = edit {
+        it[KEY_VAULT_SALT] = saltB64
+        it[KEY_VAULT_CHECK] = checkB64
+    }
+    suspend fun setAiMonthlyLimitRequests(value: Int) = edit { it[KEY_AI_MONTHLY_LIMIT] = value.coerceIn(0, 100_000) }
+    suspend fun setAssistantWakeWord(value: Boolean) = edit { it[KEY_ASSISTANT_WAKE_WORD] = value }
+    suspend fun setAssistantVoicePrint(value: Boolean) = edit { it[KEY_ASSISTANT_VOICEPRINT] = value }
+    suspend fun setVoicePrintProfile(hz: Float, tolHz: Float) = edit {
+        it[KEY_VOICEPRINT_HZ] = hz
+        it[KEY_VOICEPRINT_TOL] = tolHz
+    }
+    suspend fun clearVoicePrintProfile() = edit {
+        it[KEY_VOICEPRINT_HZ] = 0f
+        it[KEY_VOICEPRINT_TOL] = 0f
+    }
+    suspend fun setBrowserAdBlock(value: Boolean) = edit { it[KEY_BROWSER_ADBLOCK] = value }
+    suspend fun setBrowserDoNotTrack(value: Boolean) = edit { it[KEY_BROWSER_DNT] = value }
+    suspend fun setBrowserBlockThirdPartyCookies(value: Boolean) = edit { it[KEY_BROWSER_BLOCK_3P] = value }
+    suspend fun setSyncAutoEnabled(value: Boolean) = edit { it[KEY_SYNC_AUTO] = value }
+
     private suspend fun edit(block: (androidx.datastore.preferences.core.MutablePreferences) -> Unit) {
         store.edit { block(it) }
     }
@@ -239,6 +368,40 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         private val KEY_PLEDGE = stringPreferencesKey("pledge_text")
         private val KEY_SLEEP_CHECKLIST_DATE = stringPreferencesKey("sleep_checklist_date")
         private val KEY_SLEEP_CHECKLIST_MASK = intPreferencesKey("sleep_checklist_mask")
+        private val KEY_AI_ONLINE = booleanPreferencesKey("ai_online_enabled")
+        private val KEY_AI_PROVIDER = stringPreferencesKey("ai_provider")
+        private val KEY_AI_KEY_GEMINI = stringPreferencesKey("ai_key_gemini")
+        private val KEY_AI_KEY_GROK = stringPreferencesKey("ai_key_grok")
+        private val KEY_AI_KEY_ZAI = stringPreferencesKey("ai_key_zai")
+        private val KEY_AI_KEY_CUSTOM = stringPreferencesKey("ai_key_custom")
+        private val KEY_AI_CUSTOM_URL = stringPreferencesKey("ai_custom_base_url")
+        private val KEY_AI_MODEL_GEMINI = stringPreferencesKey("ai_model_gemini")
+        private val KEY_AI_MODEL_GROK = stringPreferencesKey("ai_model_grok")
+        private val KEY_AI_MODEL_ZAI = stringPreferencesKey("ai_model_zai")
+        private val KEY_AI_MODEL_CUSTOM = stringPreferencesKey("ai_model_custom")
+        private val KEY_VOICE_PRESET = stringPreferencesKey("voice_preset")
+        private val KEY_VOICE_LANGUAGE = stringPreferencesKey("voice_language")
+        private val KEY_VOICE_CONTINUOUS = booleanPreferencesKey("voice_continuous")
+        private val KEY_APP_LOCK = booleanPreferencesKey("app_lock_enabled")
+        private val KEY_AUTO_WORKOUT_MUSIC = booleanPreferencesKey("auto_workout_music")
+        private val KEY_BATTERY_BUTLER = booleanPreferencesKey("battery_butler_enabled")
+        private val KEY_CHRONO_NUDGES = booleanPreferencesKey("chrono_nudges_enabled")
+        private val KEY_SYNC_URL = stringPreferencesKey("sync_url")
+        private val KEY_SYNC_TOKEN = stringPreferencesKey("sync_token")
+        private val KEY_SYNC_LAST_AT = stringPreferencesKey("sync_last_at")
+        private val KEY_SMOKE_FREE_PER_DAY = intPreferencesKey("smoke_free_per_day")
+        private val KEY_SMOKE_FREE_PRICE = floatPreferencesKey("smoke_free_price_per_pack")
+        private val KEY_VAULT_SALT = stringPreferencesKey("vault_salt_b64")
+        private val KEY_VAULT_CHECK = stringPreferencesKey("vault_check_b64")
+        private val KEY_AI_MONTHLY_LIMIT = intPreferencesKey("ai_monthly_limit_requests")
+        private val KEY_ASSISTANT_WAKE_WORD = booleanPreferencesKey("assistant_wake_word")
+        private val KEY_ASSISTANT_VOICEPRINT = booleanPreferencesKey("assistant_voiceprint")
+        private val KEY_VOICEPRINT_HZ = floatPreferencesKey("voiceprint_hz")
+        private val KEY_VOICEPRINT_TOL = floatPreferencesKey("voiceprint_tol_hz")
+        private val KEY_BROWSER_ADBLOCK = booleanPreferencesKey("browser_adblock")
+        private val KEY_BROWSER_DNT = booleanPreferencesKey("browser_dnt")
+        private val KEY_BROWSER_BLOCK_3P = booleanPreferencesKey("browser_block_3p_cookies")
+        private val KEY_SYNC_AUTO = booleanPreferencesKey("sync_auto_enabled")
 
         fun fromContext(context: Context): SettingsRepository = SettingsRepository(context.settingsStore)
     }

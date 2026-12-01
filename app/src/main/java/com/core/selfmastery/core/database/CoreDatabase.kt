@@ -7,7 +7,9 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.core.selfmastery.core.database.dao.AiActionDao
+import com.core.selfmastery.core.database.dao.AiUsageDao
 import com.core.selfmastery.core.database.dao.AlarmDao
+import com.core.selfmastery.core.database.dao.BodyLogDao
 import com.core.selfmastery.core.database.dao.DisciplineDao
 import com.core.selfmastery.core.database.dao.FocusDao
 import com.core.selfmastery.core.database.dao.JournalDao
@@ -17,14 +19,18 @@ import com.core.selfmastery.core.database.dao.MusicDao
 import com.core.selfmastery.core.database.dao.NotificationLogDao
 import com.core.selfmastery.core.database.dao.PracticeDao
 import com.core.selfmastery.core.database.dao.ReminderDao
+import com.core.selfmastery.core.database.dao.SmokeFreeDao
 import com.core.selfmastery.core.database.dao.SubtaskDao
 import com.core.selfmastery.core.database.dao.TaskDao
 import com.core.selfmastery.core.database.dao.UrgeDao
+import com.core.selfmastery.core.database.dao.VaultDao
 import com.core.selfmastery.core.database.dao.WaterDao
 import com.core.selfmastery.core.database.dao.WorkoutDao
 import com.core.selfmastery.core.database.entity.AiActionEntity
+import com.core.selfmastery.core.database.entity.AiUsageEntity
 import com.core.selfmastery.core.database.entity.AlarmEntity
 import com.core.selfmastery.core.database.entity.AudioTrack
+import com.core.selfmastery.core.database.entity.BodyLogEntity
 import com.core.selfmastery.core.database.entity.DisciplineEntry
 import com.core.selfmastery.core.database.entity.FocusSessionEntity
 import com.core.selfmastery.core.database.entity.DailyMetricEntity
@@ -39,10 +45,12 @@ import com.core.selfmastery.core.database.entity.PracticeSession
 import com.core.selfmastery.core.database.entity.ProgressPhotoEntity
 import com.core.selfmastery.core.database.entity.ReminderEntity
 import com.core.selfmastery.core.database.entity.RoutineLogEntity
+import com.core.selfmastery.core.database.entity.SmokeFreeEntity
 import com.core.selfmastery.core.database.entity.SubtaskEntity
 import com.core.selfmastery.core.database.entity.TaskEntity
 import com.core.selfmastery.core.database.entity.TrackCategoryCrossRef
 import com.core.selfmastery.core.database.entity.UrgeEventEntity
+import com.core.selfmastery.core.database.entity.VaultEntry
 import com.core.selfmastery.core.database.entity.WaterEntry
 import com.core.selfmastery.core.database.entity.WorkoutSession
 
@@ -71,8 +79,12 @@ import com.core.selfmastery.core.database.entity.WorkoutSession
         DailyMetricEntity::class,
         JapaSessionEntity::class,
         RoutineLogEntity::class,
+        VaultEntry::class,
+        BodyLogEntity::class,
+        SmokeFreeEntity::class,
+        AiUsageEntity::class,
     ],
-    version = 6,
+    version = 7,
     exportSchema = false,
 )
 abstract class CoreDatabase : RoomDatabase() {
@@ -92,6 +104,10 @@ abstract class CoreDatabase : RoomDatabase() {
     abstract fun notificationLogDao(): NotificationLogDao
     abstract fun urgeDao(): UrgeDao
     abstract fun lifeDao(): LifeDao
+    abstract fun vaultDao(): VaultDao
+    abstract fun bodyLogDao(): BodyLogDao
+    abstract fun smokeFreeDao(): SmokeFreeDao
+    abstract fun aiUsageDao(): AiUsageDao
 
     companion object {
 
@@ -323,6 +339,45 @@ abstract class CoreDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * v6 -> v7 (v1.0.0 The All-Rounder). Additive: encrypted vault entries,
+         * body elimination logs and smoke-free day rows. Existing data untouched.
+         */
+        val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `vault_entries` (" +
+                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`category` TEXT NOT NULL, `title` TEXT NOT NULL, `username` TEXT NOT NULL, " +
+                        "`secretEnc` TEXT NOT NULL, `url` TEXT NOT NULL, `notesEnc` TEXT NOT NULL, " +
+                        "`favorite` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL)"
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_vault_entries_category` ON `vault_entries` (`category`)"
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `body_logs` (" +
+                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`timestamp` INTEGER NOT NULL, `kind` TEXT NOT NULL, `bristol` INTEGER)"
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_body_logs_timestamp` ON `body_logs` (`timestamp`)"
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `smoke_free_days` (" +
+                        "`date` TEXT PRIMARY KEY NOT NULL, `smokeFree` INTEGER NOT NULL, " +
+                        "`cigarettesSmoked` INTEGER NOT NULL, `note` TEXT NOT NULL, " +
+                        "`updatedAt` INTEGER NOT NULL)"
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `ai_usage` (" +
+                        "`date` TEXT PRIMARY KEY NOT NULL, `provider` TEXT NOT NULL, " +
+                        "`requests` INTEGER NOT NULL, `inputTokens` INTEGER NOT NULL, " +
+                        "`outputTokens` INTEGER NOT NULL)"
+                )
+            }
+        }
+
         fun build(context: Context): CoreDatabase =
             Room.databaseBuilder(context, CoreDatabase::class.java, "core_self_mastery.db")
                 .addMigrations(
@@ -331,6 +386,7 @@ abstract class CoreDatabase : RoomDatabase() {
                     MIGRATION_3_4,
                     MIGRATION_4_5,
                     MIGRATION_5_6,
+                    MIGRATION_6_7,
                 )
                 .build()
     }

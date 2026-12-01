@@ -13,8 +13,8 @@ android {
         applicationId = "com.core.selfmastery"
         minSdk = 26
         targetSdk = 35
-        versionCode = 10
-        versionName = "0.9.0"
+        versionCode = 11
+        versionName = "1.0.0"
         vectorDrawables { useSupportLibrary = true }
     }
 
@@ -96,6 +96,11 @@ dependencies {
     implementation(libs.androidx.biometric)
     implementation(libs.glance.appwidget)
     implementation(libs.glance.material3)
+    // v1.0 vision rep counter: camera preview + on-device pose detection.
+    implementation(libs.camera.camera2)
+    implementation(libs.camera.lifecycle)
+    implementation(libs.camera.view)
+    implementation(libs.mlkit.pose.detection)
 
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)

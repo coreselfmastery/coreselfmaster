@@ -11,7 +11,14 @@ import androidx.compose.ui.graphics.Color
 // ---------------------------------------------------------------------------
 
 // Brand accents
-val PrimaryYellow = Color(0xFFF5C542) // Core Gold — the signature accent
+val PrimaryYellow = Color(0xFFF5C542) // Core Gold — the legacy accent (still pickable)
+// v1.0 cool 2026 accents — teal leads by default, gold stays available
+val CoreTeal = Color(0xFF2DD4BF)      // Core Teal — the new signature accent
+val DeepTeal = Color(0xFF14B8A6)
+val CyberCyan = Color(0xFF22D3EE)
+val IceBlue = Color(0xFF7DD3FC)
+val IndigoGlow = Color(0xFF818CF8)
+val VioletNova = Color(0xFFA78BFA)
 val DeepGold = Color(0xFFC99A2E)      // pressed / darker gold
 val WarmGold = Color(0xFFE9BE55)
 val CoreLime = Color(0xFFB8F36B)      // momentum / energy accent option
@@ -54,6 +61,12 @@ val WaterBlueDeep = Color(0xFF3F6F8C)
 
 // Named accents the owner can pick in Settings. First entry is the default.
 val AccentChoices = listOf(
+    CoreTeal to "Core Teal",
+    CyberCyan to "Cyber Cyan",
+    IceBlue to "Ice Blue",
+    IndigoGlow to "Indigo",
+    VioletNova to "Violet",
+    DeepTeal to "Deep Teal",
     PrimaryYellow to "Core Gold",
     WarmGold to "Warm Gold",
     CoreLime to "Core Lime",

@@ -122,7 +122,7 @@ private fun buildLightScheme(accent: Color) = lightColorScheme(
 @Composable
 fun CoreTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    accentColorHex: String = "#F5C542",
+    accentColorHex: String = "#2DD4BF",
     reducedMotion: Boolean = false,
     content: @Composable () -> Unit,
 ) {

@@ -352,8 +352,8 @@ fun ConfettiBurst(
     modifier: Modifier = Modifier,
     onFinished: () -> Unit = {},
     colors: List<Color> = listOf(
-        Color(0xFFF5C542), Color(0xFFE9BE55), Color(0xFF6FAF7A),
-        Color(0xFF7FA7D9), Color(0xFFE08A7A),
+        Color(0xFF2DD4BF), Color(0xFF22D3EE), Color(0xFF818CF8),
+        Color(0xFFB8F36B), Color(0xFFE8A34A),
     ),
 ) {
     val motion = LocalCoreMotion.current
