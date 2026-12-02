@@ -243,6 +243,90 @@ fun LifeScreen(onNavigate: (String) -> Unit) {
                 )
             }
 
+            // v1.1: the body & hygiene quick-log the owner designed — pee/poop
+            // (with the Bristol scale), immunity foods, hair wash and bath days.
+            item {
+                val bodyLogs by vm.bodyLogsToday.collectAsStateWithLifecycle()
+                CoreCard {
+                    Text("Body & hygiene log", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "One tap each. Pee, poop (with Bristol type), garlic, ginger, cloves, " +
+                            "hair wash and bath — the streak engine turns these into daily patterns.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        androidx.compose.material3.FilterChip(
+                            selected = false,
+                            onClick = { vm.logBody(com.core.selfmastery.core.database.entity.BodyLogKind.PEE) },
+                            label = { Text("Pee") },
+                        )
+                        androidx.compose.material3.FilterChip(
+                            selected = false,
+                            onClick = { vm.logBody(com.core.selfmastery.core.database.entity.BodyLogKind.POOP) },
+                            label = { Text("Poop") },
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        androidx.compose.material3.FilterChip(
+                            selected = false,
+                            onClick = { vm.logBody(com.core.selfmastery.core.database.entity.BodyLogKind.GARLIC) },
+                            label = { Text("Garlic") },
+                        )
+                        androidx.compose.material3.FilterChip(
+                            selected = false,
+                            onClick = { vm.logBody(com.core.selfmastery.core.database.entity.BodyLogKind.GINGER) },
+                            label = { Text("Ginger") },
+                        )
+                        androidx.compose.material3.FilterChip(
+                            selected = false,
+                            onClick = { vm.logBody(com.core.selfmastery.core.database.entity.BodyLogKind.CLOVE) },
+                            label = { Text("Cloves") },
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        androidx.compose.material3.FilterChip(
+                            selected = false,
+                            onClick = { vm.logBody(com.core.selfmastery.core.database.entity.BodyLogKind.HAIR_WASH) },
+                            label = { Text("Hair wash") },
+                        )
+                        androidx.compose.material3.FilterChip(
+                            selected = false,
+                            onClick = { vm.logBody(com.core.selfmastery.core.database.entity.BodyLogKind.BATH) },
+                            label = { Text("Bath") },
+                        )
+                    }
+                    if (bodyLogs.isNotEmpty()) {
+                        Text(
+                            "Logged today: " + bodyLogs.joinToString { log ->
+                                when (log.kind) {
+                                    com.core.selfmastery.core.database.entity.BodyLogKind.PEE -> "pee"
+                                    com.core.selfmastery.core.database.entity.BodyLogKind.POOP ->
+                                        "poop" + (log.bristol?.let { " (type $it)" } ?: "")
+                                    com.core.selfmastery.core.database.entity.BodyLogKind.GARLIC -> "garlic"
+                                    com.core.selfmastery.core.database.entity.BodyLogKind.GINGER -> "ginger"
+                                    com.core.selfmastery.core.database.entity.BodyLogKind.CLOVE -> "cloves"
+                                    com.core.selfmastery.core.database.entity.BodyLogKind.HAIR_WASH -> "hair wash"
+                                    com.core.selfmastery.core.database.entity.BodyLogKind.BATH -> "bath"
+                                    else -> log.kind.lowercase()
+                                }
+                            },
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                }
+            }
+
             item { SectionHeader("Daily tracker") }
             item {
                 CoreCard {
@@ -401,6 +485,49 @@ fun LifeScreen(onNavigate: (String) -> Unit) {
                 )
             }
 
+            // v1.1: the life toolkit — vault, browser, toolbox, map, goals.
+            item { SectionHeader("Toolkit") }
+            item {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    ToolkitTile(
+                        title = "Secure Vault",
+                        subtitle = "AES-256, biometric lock",
+                        modifier = Modifier.weight(1f),
+                        onClick = { onNavigate(Destinations.VAULT) },
+                    )
+                    ToolkitTile(
+                        title = "Browser",
+                        subtitle = "Tabs, split view, ad-block",
+                        modifier = Modifier.weight(1f),
+                        onClick = { onNavigate(Destinations.BROWSER) },
+                    )
+                }
+            }
+            item {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 10.dp)) {
+                    ToolkitTile(
+                        title = "Toolbox",
+                        subtitle = "Compass, torch, network, limits",
+                        modifier = Modifier.weight(1f),
+                        onClick = { onNavigate(Destinations.TOOLS) },
+                    )
+                    ToolkitTile(
+                        title = "Map & world",
+                        subtitle = "Places, home, world clocks",
+                        modifier = Modifier.weight(1f),
+                        onClick = { onNavigate(Destinations.MAP) },
+                    )
+                }
+            }
+            item {
+                ToolkitTile(
+                    title = "Goals & streaks",
+                    subtitle = "Targets with the make-up-day rule: miss a 3-day chain and tomorrow is double or the streak resets.",
+                    onClick = { onNavigate(Destinations.GOALS) },
+                    modifier = Modifier.padding(top = 10.dp),
+                )
+            }
+
             item {
                 Text(
                     "All life data is stored in this app's private database. " +
@@ -421,6 +548,24 @@ private fun QuickStat(label: String, value: String, modifier: Modifier = Modifie
         Text(
             label,
             style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+/** v1.1 toolkit tile: one tap into vault / browser / toolbox / map / goals. */
+@Composable
+private fun ToolkitTile(
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    com.core.selfmastery.core.design.components.CoreClickableCard(onClick = onClick, modifier = modifier) {
+        Text(title, style = MaterialTheme.typography.titleMedium)
+        Text(
+            subtitle,
+            style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }

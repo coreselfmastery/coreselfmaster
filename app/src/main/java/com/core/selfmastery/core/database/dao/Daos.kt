@@ -7,6 +7,7 @@ import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Update
 import com.core.selfmastery.core.database.entity.AiActionEntity
+import com.core.selfmastery.core.database.entity.AiUsageEntity
 import com.core.selfmastery.core.database.entity.AlarmEntity
 import com.core.selfmastery.core.database.entity.AudioTrack
 import com.core.selfmastery.core.database.entity.DisciplineEntry
@@ -19,7 +20,10 @@ import com.core.selfmastery.core.database.entity.Playlist
 import com.core.selfmastery.core.database.entity.PlaylistTrackCrossRef
 import com.core.selfmastery.core.database.entity.PracticeSession
 import com.core.selfmastery.core.database.entity.ReminderEntity
+import com.core.selfmastery.core.database.entity.BodyLogEntity
 import com.core.selfmastery.core.database.entity.SubtaskEntity
+import com.core.selfmastery.core.database.entity.SmokeFreeEntity
+import com.core.selfmastery.core.database.entity.VaultEntry
 import com.core.selfmastery.core.database.entity.TaskEntity
 import com.core.selfmastery.core.database.entity.TrackCategoryCrossRef
 import com.core.selfmastery.core.database.entity.UrgeEventEntity
@@ -479,3 +483,104 @@ interface UrgeDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun restore(events: List<UrgeEventEntity>): List<Long>
 }
+
+// ---------------------------------------------------------------------------
+// v1.0 — The All-Rounder DAOs
+// ---------------------------------------------------------------------------
+
+@Dao
+interface VaultDao {
+    @Query("SELECT * FROM vault_entries ORDER BY favorite DESC, title COLLATE NOCASE ASC")
+    fun observeAll(): Flow<List<VaultEntry>>
+
+    @Query("SELECT * FROM vault_entries WHERE id = :id LIMIT 1")
+    suspend fun findById(id: Long): VaultEntry?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(entry: VaultEntry): Long
+
+    @Query("DELETE FROM vault_entries WHERE id = :id")
+    suspend fun delete(id: Long)
+
+    @Query("SELECT COUNT(*) FROM vault_entries")
+    fun observeCount(): Flow<Int>
+
+    @Query("SELECT * FROM vault_entries")
+    suspend fun snapshot(): List<VaultEntry>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun restore(entries: List<VaultEntry>): List<Long>
+}
+
+@Dao
+interface BodyLogDao {
+    @Insert
+    suspend fun insert(entry: BodyLogEntity): Long
+
+    @Query("SELECT * FROM body_logs WHERE timestamp >= :since ORDER BY timestamp DESC")
+    fun observeSince(since: Long): Flow<List<BodyLogEntity>>
+
+    @Query("SELECT COUNT(*) FROM body_logs WHERE kind = :kind AND timestamp >= :since")
+    suspend fun countSince(kind: String, since: Long): Int
+
+    @Query("DELETE FROM body_logs WHERE id = :id")
+    suspend fun delete(id: Long)
+
+    @Query("SELECT * FROM body_logs")
+    suspend fun snapshot(): List<BodyLogEntity>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun restore(entries: List<BodyLogEntity>): List<Long>
+}
+
+@Dao
+interface SmokeFreeDao {
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(entry: SmokeFreeEntity)
+
+    @Query("SELECT * FROM smoke_free_days ORDER BY date DESC")
+    fun observeAll(): Flow<List<SmokeFreeEntity>>
+
+    @Query("SELECT * FROM smoke_free_days WHERE date = :date LIMIT 1")
+    suspend fun findByDate(date: String): SmokeFreeEntity?
+
+    @Query("SELECT * FROM smoke_free_days")
+    suspend fun snapshot(): List<SmokeFreeEntity>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun restore(entries: List<SmokeFreeEntity>): List<Long>
+}
+
+@Dao
+interface AiUsageDao {
+    @Query("SELECT * FROM ai_usage WHERE date >= :since ORDER BY date DESC")
+    fun observeSince(since: String): Flow<List<AiUsageEntity>>
+
+    @Query("SELECT * FROM ai_usage WHERE date = :date LIMIT 1")
+    suspend fun findByDate(date: String): AiUsageEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(entry: AiUsageEntity)
+
+    /** Month-to-date totals across providers. */
+    @Query(
+        "SELECT COALESCE(SUM(requests),0) AS requests, " +
+            "COALESCE(SUM(inputTokens),0) AS inputTokens, " +
+            "COALESCE(SUM(outputTokens),0) AS outputTokens " +
+            "FROM ai_usage WHERE date >= :since"
+    )
+    suspend fun totalsSince(since: String): AiUsageTotals
+
+    @Query("SELECT * FROM ai_usage")
+    suspend fun snapshot(): List<AiUsageEntity>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun restore(entries: List<AiUsageEntity>): List<Long>
+}
+
+/** Aggregate usage row (Room POJO — column aliases must match these names). */
+data class AiUsageTotals(
+    val requests: Int = 0,
+    val inputTokens: Int = 0,
+    val outputTokens: Int = 0,
+)

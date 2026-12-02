@@ -23,6 +23,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -279,8 +280,56 @@ fun CsmApp(
             composable(Destinations.LIFE) {
                 LifeScreen(onNavigate = navigate)
             }
-            composable(Destinations.GALLERY) {
-                GalleryScreen(onNavigate = navigate)
+            composable(Destinations.GALLERY) { entry ->
+                GalleryScreen(
+                    onNavigate = navigate,
+                    capturedPhotoFlow = entry.savedStateHandle.getStateFlow(KEY_CAPTURED_PHOTO, "").collectAsStateWithLifecycle(),
+                    onPhotoResultConsumed = {
+                        entry.savedStateHandle[KEY_CAPTURED_PHOTO] = ""
+                    },
+                )
+            }
+            composable(Destinations.CAMERA) {
+                com.core.selfmastery.feature.life.CameraCaptureScreen(
+                    onClose = { path ->
+                        if (path != null) {
+                            navController.previousBackStackEntry
+                                ?.savedStateHandle?.set(KEY_CAPTURED_PHOTO, path)
+                        }
+                        navigate(com.core.selfmastery.navigation.Destinations.BACK)
+                    },
+                )
+            }
+            composable(Destinations.VISION_COUNT) {
+                com.core.selfmastery.feature.fitness.VisionRepCounterScreen(
+                    onClose = { navigate(com.core.selfmastery.navigation.Destinations.BACK) },
+                )
+            }
+            composable(Destinations.GOALS) {
+                com.core.selfmastery.feature.goals.GoalsScreen(
+                    onBack = { navigate(com.core.selfmastery.navigation.Destinations.BACK) },
+                )
+            }
+            composable(Destinations.MAP) {
+                com.core.selfmastery.feature.map.MapScreen(
+                    onBack = { navigate(com.core.selfmastery.navigation.Destinations.BACK) },
+                )
+            }
+
+            // v1.1 wiring fix: these screens existed as dead code before.
+            composable(Destinations.TOOLS) {
+                com.core.selfmastery.feature.tools.ToolsScreen(onNavigate = navigate)
+            }
+            composable(Destinations.BROWSER) {
+                com.core.selfmastery.feature.browser.BrowserScreen(onNavigate = navigate)
+            }
+            composable(Destinations.VAULT) {
+                com.core.selfmastery.feature.vault.VaultScreen(onNavigate = navigate)
+            }
+            composable(Destinations.CORE_SYSTEMS) {
+                com.core.selfmastery.feature.settings.CoreSystemsScreen(
+                    onBack = { navigate(com.core.selfmastery.navigation.Destinations.BACK) },
+                )
             }
             composable(Destinations.PERMISSIONS) {
                 PermissionsScreen(onNavigate = navigate)
@@ -341,3 +390,6 @@ private fun RowScope.CoreNavItem(
         ),
     )
 }
+
+/** savedStateHandle key for the photo path returned by the in-app camera. */
+private const val KEY_CAPTURED_PHOTO = "captured_photo_path"

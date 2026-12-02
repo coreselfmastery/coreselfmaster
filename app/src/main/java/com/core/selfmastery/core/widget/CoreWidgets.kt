@@ -93,7 +93,7 @@ internal fun openApp(context: Context, route: String) = actionStartActivity(
 
 /** Resolves the owner's chosen accent for widget highlights. */
 internal fun accentOf(hex: String): ColorProvider = ColorProvider(
-    runCatching { Color(android.graphics.Color.parseColor(hex)) }.getOrDefault(Color(0xFFF5C542)),
+    runCatching { Color(android.graphics.Color.parseColor(hex)) }.getOrDefault(Color(0xFF2DD4BF)),
 )
 
 // ---------------------------------------------------------------------------

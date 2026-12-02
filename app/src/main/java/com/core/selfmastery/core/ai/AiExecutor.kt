@@ -72,7 +72,7 @@ class AiExecutor(private val container: AppContainer) {
     /** Main entry: parse, execute, log, reply. */
     suspend fun handle(input: String, agent: AiAgent = AiAgent.GENERAL): AiReply {
         val intent = IntentParser.parse(input)
-        val reply = runCatching { dispatch(intent, agent) }
+        val reply = runCatching { dispatch(intent, agent, input) }
             .recoverCatching { e ->
                 AiReply(
                     text = "That action failed: ${e.message ?: "unknown error"}. Nothing was changed.",
@@ -100,7 +100,7 @@ class AiExecutor(private val container: AppContainer) {
         return reply
     }
 
-    private suspend fun dispatch(intent: AiIntent, agent: AiAgent): AiReply = when (intent) {
+    private suspend fun dispatch(intent: AiIntent, agent: AiAgent, rawInput: String = ""): AiReply = when (intent) {
         is AiIntent.AddTask -> executeAddTask(intent)
         is AiIntent.AddReminder -> executeAddReminder(intent)
         is AiIntent.LogWater -> executeLogWater(intent)
@@ -122,9 +122,10 @@ class AiExecutor(private val container: AppContainer) {
         AiIntent.WaterStatus -> waterStatus()
         AiIntent.ProgressReport -> progressReport(agent)
         is AiIntent.WorkoutSuggestion -> workoutSuggestion(intent)
+        is AiIntent.PlayMusic -> executePlayMusic(intent)
         AiIntent.Counsel -> counsel(agent)
         AiIntent.Help -> help(agent)
-        AiIntent.Unknown -> unknown(agent)
+        AiIntent.Unknown -> tinyModelReply(rawInput, agent)
     }
 
     // ------------------------------------------------------------------
@@ -431,6 +432,57 @@ class AiExecutor(private val container: AppContainer) {
                     "direct requests — type \"help\" for the full list of what I can really do.\n")
                 if (capability != null) append("\n$capability")
             }.trim(),
+        )
+    }
+
+    /**
+     * THE TINY MODEL — instead of a bare "I didn't catch that", the compact
+     * on-device conversational model answers open questions offline with the
+     * owner's real numbers. It never pretends to be a big model: it says what
+     * it is when asked.
+     */
+    private suspend fun tinyModelReply(rawInput: String, agent: AiAgent): AiReply {
+        val ctx = readContext()
+        return AiReply(text = TinyModel.reply(rawInput, ctx, agent))
+    }
+
+    /**
+     * VOICE SONG REQUESTS — "play something heavy", "play X". Searches the
+     * owner's own imported library (title/artist) and starts playback
+     * immediately. Works from chat and from the voice assistant, including
+     * mid-workout.
+     */
+    private suspend fun executePlayMusic(intent: AiIntent.PlayMusic): AiReply {
+        val music = container.musicRepository
+        val controller = container.musicController
+        val query = intent.query
+        val tracks = music.searchTracks(query ?: "").first()
+        if (tracks.isEmpty()) {
+            val fallback = music.searchTracks("").first()
+            if (fallback.isEmpty()) {
+                return AiReply(
+                    text = "Your library is empty — import tracks in the Music screen first, " +
+                        "then say \"play <song>\" and I'll queue it.",
+                    navigateTo = "music",
+                )
+            }
+            val shuffled = fallback.shuffled()
+            controller.playQueue(shuffled.map { it.uri }, shuffled.map { it.title }, 0)
+            return AiReply(
+                text = if (query.isNullOrBlank()) {
+                    "Playing a shuffled mix from your library."
+                } else {
+                    "No match for \"$query\" — shuffled your library instead. Import more tracks for exact picks."
+                },
+                actionSummary = "Playing shuffled library mix",
+            )
+        }
+        val match = tracks.first()
+        controller.playQueue(tracks.map { it.uri }, tracks.map { it.title }, 0)
+        return AiReply(
+            text = "Playing \"${match.title}\"" +
+                (if (tracks.size > 1) " and ${tracks.size - 1} related track(s)" else "") + ".",
+            actionSummary = "Playing ${match.title}",
         )
     }
 }

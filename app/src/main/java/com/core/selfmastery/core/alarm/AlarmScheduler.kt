@@ -312,6 +312,18 @@ class AlarmScheduler(private val context: Context) {
                 scheduler.cancel(ReminderType.MORNING_PHOTO)
                 scheduler.cancel(ReminderType.POST_WORKOUT_PHOTO)
             }
+
+            // v1.1: nightly goals check with make-up-day enforcement.
+            if (settings.goalsReminderEnabled) {
+                scheduler.schedule(
+                    ReminderType.GOALS_CHECK,
+                    ReminderPlanner.nextDailyOccurrence(now, settings.goalsReminderMin),
+                    "Goals check",
+                    "",
+                )
+            } else {
+                scheduler.cancel(ReminderType.GOALS_CHECK)
+            }
         }
     }
 }
@@ -329,4 +341,5 @@ enum class ReminderType(val requestCode: Int) {
     MEAL_DINNER(1010),
     MORNING_PHOTO(1011),
     POST_WORKOUT_PHOTO(1012),
+    GOALS_CHECK(1013),
 }
