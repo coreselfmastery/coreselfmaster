@@ -29,6 +29,7 @@ sealed interface AiIntent {
     data class JournalNote(val text: String) : AiIntent
     object CheckIn : AiIntent
     data class OpenScreen(val route: String, val label: String) : AiIntent
+    data class PlayMusic(val query: String?) : AiIntent
     object DailyBriefing : AiIntent
     object WhatNow : AiIntent
     object WaterStatus : AiIntent
@@ -143,6 +144,13 @@ object IntentParser {
             }
         }
 
+        // --- play music (voice song requests) ---------------------------
+        if (lower.startsWith("play") && !startVerbs(lower)) {
+            val q = input.removePrefix("play").trim(' ', '.', '-', 't', 'h', 'e')
+                .replace(Regex("(?i)\bsome\b"), "").trim()
+            return AiIntent.PlayMusic(q.ifBlank { null })
+        }
+
         // --- open screens ---------------------------------------------------
         if (startVerbs(lower) || lower.startsWith("go to") || lower.startsWith("take me")) {
             ScreenRoute.forQuery(lower)?.let { return AiIntent.OpenScreen(it.first, it.second) }
@@ -255,6 +263,14 @@ object ScreenRoute {
         "analytic" to ("analytics" to "Analytics"),
         "settings" to ("settings" to "Settings"),
         "focus" to ("focus" to "Focus"),
+        "map" to ("map" to "Map & world"),
+        "world" to ("map" to "Map & world"),
+        "goal" to ("goals" to "Goals"),
+        "goals" to ("goals" to "Goals"),
+        "target" to ("goals" to "Goals"),
+        "vault" to ("vault" to "Secure Vault"),
+        "browser" to ("browser" to "Browser"),
+        "tools" to ("tools" to "Toolbox"),
     )
 
     fun forQuery(lower: String): Pair<String, String>? =

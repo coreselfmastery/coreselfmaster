@@ -113,4 +113,33 @@ class AppUsageRepository(private val context: Context) {
         }
         pm.getApplicationLabel(info).toString()
     }.getOrDefault(packageName.substringAfterLast('.').replaceFirstChar { it.uppercase() })
+
+    // ------------------------------------------------------------------
+    // v1.1 — App limits (social-media control)
+    // ------------------------------------------------------------------
+
+    /** Package currently in the foreground, or null. Used by the limit enforcer. */
+    suspend fun currentForegroundApp(): String? = withContext(Dispatchers.IO) {
+        if (!hasAccess()) return@withContext null
+        runCatching {
+            val now = System.currentTimeMillis()
+            val events = usageManager.queryEvents(now - 120_000L, now)
+            val event = android.app.usage.UsageEvents.Event()
+            var current: String? = null
+            while (events.hasNextEvent() && events.getNextEvent(event)) {
+                if (event.eventType == android.app.usage.UsageEvents.Event.ACTIVITY_RESUMED) {
+                    current = event.packageName
+                }
+            }
+            current?.takeIf { it != context.packageName }
+        }.getOrNull()
+    }
+
+    /** Minutes a package has been used today. */
+    suspend fun minutesUsedToday(packageName: String?): Int = withContext(Dispatchers.IO) {
+        if (packageName == null || !hasAccess()) return@withContext 0
+        val start = TimeUtils.startOfDayMillis(LocalDate.now())
+        val items = query(start, System.currentTimeMillis()).second
+        items.firstOrNull { it.packageName == packageName }?.minutes ?: 0
+    }
 }

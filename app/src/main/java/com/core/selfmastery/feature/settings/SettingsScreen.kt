@@ -14,6 +14,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -795,6 +796,33 @@ fun SettingsScreen(onNavigate: (String) -> Unit) {
         item { SectionHeader("Backup & export") }
         item {
             CoreCard {
+                // v1.1: every buried system switch, one tap away.
+                com.core.selfmastery.core.design.components.CoreClickableCard(
+                    onClick = { onNavigate(com.core.selfmastery.navigation.Destinations.CORE_SYSTEMS) },
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        com.core.selfmastery.core.design.components.IconBadge(
+                            Icons.Outlined.Tune,
+                            size = 40.dp,
+                        )
+                        Column(Modifier.weight(1f)) {
+                            Text("CORE systems", style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                "Voice assistant & voiceprint • AI providers (Gemini/Grok/Z.ai) • " +
+                                    "App lock • Browser privacy • Cloud sync • MCP • Automation (nudges, charging, goals check).",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        item {
+            CoreCard {
                 Text("Your data stays yours", style = MaterialTheme.typography.titleMedium)
                 Text(
                     "Export everything as a single JSON file to a location you choose — " +
@@ -853,7 +881,7 @@ fun SettingsScreen(onNavigate: (String) -> Unit) {
 }
 
 @Composable
-private fun SettingSwitch(title: String, subtitle: String, checked: Boolean, onChecked: (Boolean) -> Unit) {
+fun SettingSwitch(title: String, subtitle: String, checked: Boolean, onChecked: (Boolean) -> Unit) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier

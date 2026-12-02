@@ -30,6 +30,7 @@ import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.FitnessCenter
 import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Videocam
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Timer
@@ -156,6 +157,34 @@ fun FitnessScreen(onNavigate: (String) -> Unit) {
                         Text("Trainer: counter & timers", style = MaterialTheme.typography.titleMedium)
                         Text(
                             "Tap-to-count reps with voice, interval rounds for HIIT and holds, and a lap stopwatch.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        }
+
+        item {
+            // v1.1 VISION REP COUNTER: CORE watches through the camera and
+            // counts + calls every rep out loud. On-device pose detection.
+            com.core.selfmastery.core.design.components.CoreClickableCard(
+                onClick = { onNavigate(com.core.selfmastery.navigation.Destinations.VISION_COUNT) },
+                modifier = Modifier.padding(top = 10.dp),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    com.core.selfmastery.core.design.components.IconBadge(
+                        Icons.Outlined.Videocam,
+                        size = 44.dp,
+                    )
+                    Column(Modifier.weight(1f)) {
+                        Text("Vision rep counter", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            "Point the phone at yourself — CORE sees each rep, counts it and says it " +
+                                "out loud. Nothing is recorded or uploaded.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )

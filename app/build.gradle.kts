@@ -13,27 +13,47 @@ android {
         applicationId = "com.core.selfmastery"
         minSdk = 26
         targetSdk = 35
-        versionCode = 11
-        versionName = "0.9.1"
+        versionCode = 12
+        versionName = "1.1.0"
         vectorDrawables { useSupportLibrary = true }
     }
 
-    // Release signing reads environment variables that CI injects from GitHub secrets.
-    // If they are absent (local builds), the release build falls back to the debug key
-    // so it remains installable; CI always signs with the real release key.
-    val keystorePath = providers.environmentVariable("CORE_KEYSTORE_PATH").orNull
-    val keystorePassword = providers.environmentVariable("CORE_KEYSTORE_PASSWORD").orNull
-    val keyAlias = providers.environmentVariable("CORE_KEY_ALIAS").orNull
-    val keyPassword = providers.environmentVariable("CORE_KEY_PASSWORD").orNull
-    val hasReleaseKeystore = keystorePath != null && file(keystorePath).exists()
+    // Release signing priority:
+    //  1. Environment variables (CI injects the original keystore from secrets).
+    //  2. The committed personal keystore (keystore/core-release.jks) — this is
+    //     a personal, self-distributed app: a STABLE committed key means every
+    //     release installs as a clean update over the previous one. The
+    //     "app not installed / signature conflict" warning on sideloads is gone,
+    //     and Play Protect's "unknown developer" scan warning is the only one
+    //     left (unavoidable for sideloads — tap "Install anyway").
+    //  3. Debug key (local, nothing committed).
+    val envKeystorePath = providers.environmentVariable("CORE_KEYSTORE_PATH").orNull
+    val envKeystorePassword = providers.environmentVariable("CORE_KEYSTORE_PASSWORD").orNull
+    val envKeyAlias = providers.environmentVariable("CORE_KEY_ALIAS").orNull
+    val envKeyPassword = providers.environmentVariable("CORE_KEY_PASSWORD").orNull
+
+    val committedKeystore = file("$rootDir/keystore/core-release.jks")
+    val useCommitted = committedKeystore.exists()
+    val hasEnvKeystore = envKeystorePath != null && file(envKeystorePath).exists()
 
     signingConfigs {
-        if (hasReleaseKeystore) {
+        if (hasEnvKeystore) {
             create("release") {
-                storeFile = file(keystorePath!!)
-                storePassword = keystorePassword
-                this.keyAlias = keyAlias
-                this.keyPassword = keyPassword
+                storeFile = file(envKeystorePath!!)
+                storePassword = envKeystorePassword
+                this.keyAlias = envKeyAlias
+                this.keyPassword = envKeyPassword
+            }
+        } else if (useCommitted) {
+            create("release") {
+                storeFile = committedKeystore
+                storePassword = "core-master-key-2026"
+                keyAlias = "core"
+                keyPassword = "core-master-key-2026"
+                // v1+v2+v3: installable from Android 7 through 15+.
+                enableV1Signing = true
+                enableV2Signing = true
+                enableV3Signing = true
             }
         }
     }
@@ -43,7 +63,7 @@ android {
             isMinifyEnabled = false
             isShrinkResources = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = if (hasReleaseKeystore) {
+            signingConfig = if (hasEnvKeystore || useCommitted) {
                 signingConfigs.getByName("release")
             } else {
                 signingConfigs.getByName("debug")
@@ -96,6 +116,13 @@ dependencies {
     implementation(libs.androidx.biometric)
     implementation(libs.glance.appwidget)
     implementation(libs.glance.material3)
+    // v1.0 vision rep counter: camera preview + on-device pose detection.
+    implementation(libs.camera.camera2)
+    implementation(libs.camera.lifecycle)
+    implementation(libs.camera.view)
+    implementation(libs.mlkit.pose.detection)
+    // v1.1 Map & world: open-source map (OSM tiles, private cache).
+    implementation(libs.osmdroid)
 
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)

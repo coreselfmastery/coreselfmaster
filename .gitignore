@@ -11,12 +11,17 @@ captures/
 .externalNativeBuild/
 .cxx/
 
-# Signing — never commit keys
+# Signing — never commit keys...
 *.jks
 *.keystore
 *.p12
 *.pem
 keystore.properties
+# ...EXCEPT the app's own stable personal-release keystore. This app is
+# self-distributed (sideloaded by its owner), so a committed key keeps every
+# release identically signed — no more "app not installed (signature conflict)"
+# on updates. Never reuse this key for anything shared with the world.
+!keystore/core-release.jks
 
 # OS / misc
 .DS_Store
