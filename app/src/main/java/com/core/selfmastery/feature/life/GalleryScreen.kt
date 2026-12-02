@@ -37,9 +37,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -65,6 +62,7 @@ import com.core.selfmastery.core.database.entity.PhotoCategory
 import com.core.selfmastery.core.database.entity.ProgressPhotoEntity
 import com.core.selfmastery.core.design.components.CoreCard
 import com.core.selfmastery.core.design.components.ScreenHeader
+import com.core.selfmastery.core.design.components.rememberCoreToast
 import com.core.selfmastery.core.util.TimeUtils
 import com.core.selfmastery.navigation.Destinations
 import java.io.File
@@ -83,7 +81,7 @@ fun GalleryScreen(onNavigate: (String) -> Unit) {
     val latestWeight by vm.latestWeight.collectAsStateWithLifecycle()
     val filter by vm.filter.collectAsStateWithLifecycle()
     val message by vm.message.collectAsStateWithLifecycle()
-    val snackbar = remember { SnackbarHostState() }
+    val toast = rememberCoreToast()
 
     var showAdd by remember { mutableStateOf(false) }
     var meta by remember { mutableStateOf(AddMeta()) }
@@ -145,122 +143,120 @@ fun GalleryScreen(onNavigate: (String) -> Unit) {
 
     LaunchedEffect(message) {
         val text = message ?: return@LaunchedEffect
-        snackbar.showSnackbar(text)
+        toast(text)
         vm.consumeMessage()
     }
 
-    Scaffold(snackbarHost = { SnackbarHost(snackbar) }) { padding ->
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(3),
-            modifier = Modifier.padding(padding).fillMaxSize(),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                ScreenHeader(
-                    eyebrow = "LIFE • GALLERY",
-                    title = "Progress in pictures",
-                    subtitle = "Morning weight, work, meals and moments — kept only on this phone.",
-                    onBack = { onNavigate(com.core.selfmastery.navigation.Destinations.BACK) },
-                )
-            }
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(3),
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            ScreenHeader(
+                eyebrow = "LIFE • GALLERY",
+                title = "Progress in pictures",
+                subtitle = "Morning weight, work, meals and moments — kept only on this phone.",
+                onBack = { onNavigate(com.core.selfmastery.navigation.Destinations.BACK) },
+            )
+        }
 
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                CoreCard(Modifier.padding(vertical = 8.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Stat("Photos", allPhotos.size.toString(), Modifier.weight(1f))
-                        Stat(
-                            "Weight",
-                            latestWeight?.let { "%.1f kg".format(it) } ?: "—",
-                            Modifier.weight(1f),
-                        )
-                        Stat(
-                            "Days",
-                            allPhotos.map {
-                                TimeUtils.isoOf(
-                                    java.time.Instant.ofEpochMilli(it.timestamp)
-                                        .atZone(java.time.ZoneId.systemDefault())
-                                        .toLocalDate(),
-                                )
-                            }.distinct().size.toString(),
-                            Modifier.weight(1f),
-                        )
-                    }
-                    Spacer(Modifier.height(12.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(
-                            onClick = {
-                                meta = AddMeta(category = filter ?: PhotoCategory.WEIGHT)
-                                showAdd = true
-                            },
-                            modifier = Modifier.weight(1f),
-                        ) {
-                            Icon(Icons.Outlined.AddAPhoto, contentDescription = null)
-                            Spacer(Modifier.width(6.dp))
-                            Text("Add")
-                        }
-                        OutlinedButton(
-                            onClick = { onNavigate(Destinations.LIFE) },
-                            modifier = Modifier.weight(1f),
-                        ) { Text("Life dashboard") }
-                    }
-                }
-            }
-
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    item {
-                        FilterChip(
-                            selected = filter == null,
-                            onClick = { vm.setFilter(null) },
-                            label = { Text("All") },
-                        )
-                    }
-                    items(PhotoCategory.ALL.size) { index ->
-                        val category = PhotoCategory.ALL[index]
-                        FilterChip(
-                            selected = filter == category,
-                            onClick = { vm.setFilter(category) },
-                            label = { Text(PhotoCategory.label(category)) },
-                        )
-                    }
-                }
-            }
-
-            if (photos.isEmpty()) {
-                item(span = { GridItemSpan(maxLineSpan) }) {
-                    CoreCard(Modifier.padding(top = 10.dp)) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Icon(
-                                Icons.Outlined.CameraAlt,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            CoreCard(Modifier.padding(vertical = 8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Stat("Photos", allPhotos.size.toString(), Modifier.weight(1f))
+                    Stat(
+                        "Weight",
+                        latestWeight?.let { "%.1f kg".format(it) } ?: "—",
+                        Modifier.weight(1f),
+                    )
+                    Stat(
+                        "Days",
+                        allPhotos.map {
+                            TimeUtils.isoOf(
+                                java.time.Instant.ofEpochMilli(it.timestamp)
+                                    .atZone(java.time.ZoneId.systemDefault())
+                                    .toLocalDate(),
                             )
-                            Text("No photos yet", style = MaterialTheme.typography.titleMedium)
-                            Text(
-                                "Take a morning weight photo or an after-gym photo. " +
-                                    "Every image stays in this app's private storage.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            Spacer(Modifier.height(10.dp))
-                            Button(onClick = { showAdd = true }) { Text("Add first photo") }
-                        }
+                        }.distinct().size.toString(),
+                        Modifier.weight(1f),
+                    )
+                }
+                Spacer(Modifier.height(12.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        onClick = {
+                            meta = AddMeta(category = filter ?: PhotoCategory.WEIGHT)
+                            showAdd = true
+                        },
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Icon(Icons.Outlined.AddAPhoto, contentDescription = null)
+                        Spacer(Modifier.width(6.dp))
+                        Text("Add")
+                    }
+                    OutlinedButton(
+                        onClick = { onNavigate(Destinations.LIFE) },
+                        modifier = Modifier.weight(1f),
+                    ) { Text("Life dashboard") }
+                }
+            }
+        }
+
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                item {
+                    FilterChip(
+                        selected = filter == null,
+                        onClick = { vm.setFilter(null) },
+                        label = { Text("All") },
+                    )
+                }
+                items(PhotoCategory.ALL.size) { index ->
+                    val category = PhotoCategory.ALL[index]
+                    FilterChip(
+                        selected = filter == category,
+                        onClick = { vm.setFilter(category) },
+                        label = { Text(PhotoCategory.label(category)) },
+                    )
+                }
+            }
+        }
+
+        if (photos.isEmpty()) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                CoreCard(Modifier.padding(top = 10.dp)) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Icon(
+                            Icons.Outlined.CameraAlt,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                        Text("No photos yet", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            "Take a morning weight photo or an after-gym photo. " +
+                                "Every image stays in this app's private storage.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Spacer(Modifier.height(10.dp))
+                        Button(onClick = { showAdd = true }) { Text("Add first photo") }
                     }
                 }
-            } else {
-                items(photos, key = { it.id }) { photo ->
-                    PhotoCell(photo = photo, onClick = { detail = photo })
-                }
             }
+        } else {
+            items(photos, key = { it.id }) { photo ->
+                PhotoCell(photo = photo, onClick = { detail = photo })
+            }
+        }
 
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                Spacer(Modifier.height(80.dp))
-            }
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            Spacer(Modifier.height(80.dp))
         }
     }
 

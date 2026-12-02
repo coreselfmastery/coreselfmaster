@@ -88,7 +88,7 @@ data class TasksUiState(
         }
 }
 
-@kotlinx.coroutines.ExperimentalCoroutinesApi
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class TasksViewModel(container: AppContainer) : ViewModel() {
     private val repo: TaskRepository = container.taskRepository
 

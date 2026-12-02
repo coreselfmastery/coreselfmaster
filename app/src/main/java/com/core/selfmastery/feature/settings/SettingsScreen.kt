@@ -842,7 +842,7 @@ fun SettingsScreen(onNavigate: (String) -> Unit) {
                 Text("CORE SELF MASTERY", style = MaterialTheme.typography.titleLarge)
                 Text(
                     "Build Discipline. Master Yourself.\n\nA private personal system: local-only storage, " +
-                        "no accounts, no ads, no tracking, no network access.\n\nVersion 0.9.0",
+                        "no accounts, no ads, no tracking, no network access.\n\nVersion 0.9.1",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

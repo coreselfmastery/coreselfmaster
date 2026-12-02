@@ -21,29 +21,34 @@ music, soundscapes and progress analytics in one premium, quiet, offline app.
 | Accent | Core Gold `#F5C542` on Obsidian `#0A0B0E` |
 | Audience | Men training discipline, celibacy and self-mastery |
 
-## What's inside (v0.9.0)
+## What's inside (v0.9.1)
 
 - **First run** — a short, skippable setup: the offline promise, your name, your reason, theme and
   a low-end-friendly motion choice. Everything stays editable in Settings.
 - **Home** — live clock, current season, a living aurora hero, pulsing streak flame, animated
-  daily-ritual strip, animated water wave, 7-day momentum sparkline, your written reason, tasks,
-  and a stoic quote you can hear aloud or refresh.
+  **Today at a glance** rings (streak, tasks, water), animated daily-ritual strip, animated water
+  wave, 7-day momentum sparkline, your written reason, tasks, and a stoic quote you can hear aloud
+  or refresh.
 - **Discipline** — five seasons (Foundation → Legend), a personal pledge, animated streak counter,
   season progress ring, 8-week history grid, milestone celebrations, a structured **urge journal**
   (intensity, trigger, time-of-day patterns), a 90-second **urge-surf** timer, and a full
-  **Emergency urge-support mode** with non-judgment reset flow.
+  **Emergency urge-support mode** with non-judgment reset flow, plus a **weekly review ring
+  card** for check-ins, urges resisted and milestone progress.
 - **Fitness** — 87-exercise library across 16 categories, training-mode rail (gym & strength, yoga,
   stretching, cardio, core, recovery), **animated form demos** inside the library and the active
   session, spoken form cues, guided plans, a set stopwatch, a tap-to-count rep counter, pause,
-  rest timers and session history.
+  rest timers and session history, plus a dedicated **Trainer** screen with a tap-to-count rep
+  counter, interval timer and lap stopwatch.
 - **Wellness** — 7 breathing techniques with an expanding orb, phase-synced countdown, breath
-  sound, haptics and deep voice cues; 7 meditation practices with a soft chime; sleep schedule +
+  sound, haptics and deep voice cues; 7 meditation practices with a soft chime and a **pulsing
+  orb with a live progress ring** while a session runs; sleep schedule +
   a wind-down checklist that persists through the day and resets each morning + sleep journal;
   living hydration bottle with bubbles, water sound, direct goal presets from 1.5 L to 4.5 L and
   a 7-day chart; nutrition logger with kcal/protein.
 - **Library** — music player (import your own MP3/FLAC/WAV/AAC, categories, favorites, sleep timer,
-  lock-screen controls via Media3), a 3-layer noise mixer (white/pink/brown, generated on-device),
-  and a frequencies/binaural lab with honest labeling.
+  lock-screen controls via Media3) with a **live equalizer, seek bar and playback-speed chips**,
+  a 3-layer noise mixer (white/pink/brown, generated on-device), and a frequencies/binaural lab
+  with honest labeling.
 - **Tasks** — priorities, completion history. **Journal** — private, local, searchable, with a
   daily guided prompt and optional 1–5 mood on every entry.
 - **Progress** — weekly discipline, hydration, workout, mindfulness, **focus minutes**, task and
@@ -85,9 +90,22 @@ music, soundscapes and progress analytics in one premium, quiet, offline app.
   and what the app never does (no internet, no location, no contacts).
 - **Design system** — one type family, layered obsidian surfaces, gold accent, tokenised motion,
   render-thread press feedback, animated progress rings, sparks, bars and heat strips, shared
-  screen headers, forward/back navigation transitions, milestone confetti, and a bottom bar that
-  keeps its state. Every animation respects **Reduce motion**. Everything degrades gracefully on a
-  3 GB phone.
+  screen headers, **one app-wide snackbar** for every action, card entrance motion, forward/back
+  navigation transitions that return where you came from, milestone confetti, and a bottom bar
+  that keeps its state. Every animation respects **Reduce motion**. Everything degrades gracefully
+  on a 3 GB phone.
+
+## v0.9.1 — one modern UI everywhere
+
+- Folds the UI overhaul into the Life release: Home and Discipline ring cards, the Fitness
+  **Trainer**, the Meditation live ring, and the Music equalizer, seek bar and speed chips.
+- Life, Progress gallery and Japa now use the **same app-wide snackbar**, entrance motion and
+  shared header/back behaviour as the rest of the app. No screen owns a private snackbar anymore.
+- Life gains a **Today at a glance** ring card fed by measured water, step and breathing values,
+  matching Home and Discipline instead of showing a different summary style.
+- Back arrows now return to the screen you actually came from; Alarms and Reminders gained their
+  missing back action.
+- Version 0.9.1 (code 11). No new permissions, no network access, no schema change.
 
 ## v0.9.0 — the Life release
 
